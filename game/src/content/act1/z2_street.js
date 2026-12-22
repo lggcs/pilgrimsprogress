@@ -94,20 +94,16 @@
     exitTo: 'act1.pursuit',
     // The terrace runs on from the generator; the zone sets the things a street
     // is remembered by: the parish well the neighbours gather round, the signpost
-    // with its arm broken off, a tree, a trough, and the shop the crowd comes out
-    // of. Nothing is patched on rows 8-10: that is the road, and the road is the
-    // way on.
+    // with its arm broken off, a trough, and the shop the crowd comes out of.
+    // Nothing is patched on rows 8-10: that is the road, and the road is the way
+    // on. Nothing grassy is patched on at all: the tree and the signpost tiles are
+    // composited over grass, and grass in the middle of a paved street reads as a
+    // hole in the paving. The signpost that the dreamer can examine is a prop.
     patches: [
       { x: 11, y: 7, rows: ['GI'] },
-      { x: 44, y: 6, rows: ['g'] },
-      { x: 44, y: 7, rows: ['i'] },
-      { x: 56, y: 6, rows: ['h'] },
-      { x: 56, y: 7, rows: ['p'] },
       { x: 52, y: 12, rows: ['&'] },
       { x: 24, y: 11, rows: ['<'] },
-      { x: 76, y: 11, rows: ['<'] },
-      { x: 96, y: 6, rows: ['h'] },
-      { x: 96, y: 7, rows: ['p'] }
+      { x: 76, y: 11, rows: ['<'] }
     ],
     props: [
       { id: 'well', x: 11 * PG.TILE, y: 7 * PG.TILE, look: true },

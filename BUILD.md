@@ -200,18 +200,29 @@ bands and a light scatter; every shape with a silhouette is a `patches` entry th
 zone authors, so a zone reads as a place rather than as a seed. Set pieces are
 solid, and the road rows are never patched, so nothing can wall the way on.
 
-The town generator lays a taller stack than the road zones, because a terrace is
-a facade and the camera at 2× shows only eight rows: chimney and slate on row 0,
-slate to row 2, brick and sashes on 3–4, a shopfront or more sash on 5, a door or
-the plinth on 6, pavement and gas lamps on 7, **the road on rows 8–10**, railings
-and the near pavement on 11–13, and the near side's roofs from 14 down. A modulo
-on the column decides which house is which — a chimney every eleventh, a shop
-every twenty-third, a door every ninth, a lamp every seventeenth — so the terrace
-repeats the way a street does, and the landmarks are authored on top of it:
+The town generator composes a **house at a time**, because a terrace is houses
+and not bands. Each plan lays six houses whose widths share their party walls
+(a plan sums to 35 across a 30-column screen, so a screen seam always lands on a
+party wall); each house then fixes its own height — three storeys, or two with
+the eave one row lower — its own door bay, and whether it keeps a shop. A house
+is brick at the party walls, a sash in every window bay, one door in a bay of the
+ground floor, a stack on its party wall, and the painted plinth at the foot of
+the wall it shares. Rows: roofs above, **the facade on rows 4–6**, pavement and
+gas lamps on 7, the road on 8–10, the near kerb and railings on 11, the near
+pavement on 12–13, and the backs of the houses behind you from 14 down.
+
+The first version laid the terrace a row at a time and it was wrong in a way only
+a phone showed: a pane wherever the hash fell (a checkerboard of windows), a long
+stretch of blank brick, and a tree tile — composited over grass — dropped into the
+paving, so green showed through the street. Houses are composed now, the zone
+patches nothing grassy, and the harness asserts the four properties that were
+missing: a sash over every door, no facade blank for more than two columns, an
+eave line that steps, and no grass tile on the paving.
 - **the street** — a Victorian terrace of brick and slate with sash windows,
   panelled doors, chimney stacks, gas lamps and area railings, with the well and
-  the signpost the neighbours gather at, a trough, a shop window and a village
-  tree;
+  the signpost the neighbours gather at, a trough and shop windows. The trees and
+  the signpost's grassy tiles are *not* patched in: their art is composited over
+  grass, and the signpost the dreamer examines is a prop;
 - **the plain** (pursuit, talk) — hedgerows and dry wall, milestone, fallen
   trunk, wayside trees, blooms;
 - **the slough** — brambles on the rim, stumps standing out of the mud to steer
@@ -360,6 +371,9 @@ then drives the real game loop. It checks:
   animal and carriage stands on open ground, most of them are given something to
   do, a hen can path its way across the pavement, and the road is open from the
   spawn to the far rim;
+- the terrace is composed as houses: a sash sits over every front door, no facade
+  goes blank for more than two columns, the eave line steps, shops sit among the
+  houses, and no grass-composited tile is painted onto the paving;
 - walking east into the Slough sinks the player and brings Help without the
   player seeking it;
 - wading into the mire slows the player, and sinking takes seconds of walking

@@ -104,6 +104,35 @@
     return PG.util.hash2(x, y, seed + n);
   }
 
+  // A terrace is a row of houses, not a row of bands. Each plan's widths share
+  // their party walls, so a plan sums to 35 and the terrace is 30 columns wide;
+  // the seam between two screens therefore always falls on a party wall. Each
+  // house then decides its own height, its own door bay and whether it keeps a
+  // shop, from its own seed.
+  const TOWN_PLANS = [
+    [6, 6, 6, 6, 6, 5],
+    [7, 6, 5, 6, 6, 5],
+    [5, 7, 6, 6, 6, 5],
+    [6, 5, 7, 6, 6, 5],
+    [5, 6, 6, 7, 6, 5],
+    [6, 6, 5, 6, 7, 5]
+  ];
+
+  // Which house a column belongs to, and where the column sits inside it. A
+  // width of 6 spans columns 0-5 and the next house starts at column 5, so the
+  // party wall is one column that both houses share rather than two brick
+  // columns pretending to be a gap.
+  function townHouse(seed, x) {
+    const plan = TOWN_PLANS[seed % TOWN_PLANS.length];
+    let i = 0;
+    let left = 0;
+    while (i < plan.length - 1 && x > left + plan[i] - 1) {
+      left += plan[i] - 1;
+      i++;
+    }
+    return { i, w: plan[i], lx: x - left };
+  }
+
   // Each outdoor screen is three bands: a solid top (the thing you cannot walk
   // through -- a hedgerow, a row of cottage roofs, a wall, or the mountain), the
   // road on rows 9-11, and the verge under it. The generator lays those bands and
@@ -143,25 +172,49 @@
     }
 
     if (kind === 'town') {
-      // A Victorian street seen from the road. The far terrace: slate above,
-      // two storeys of brick and sash, a shopfront on the ground floor here and
-      // there, then the painted plinth it stands on. Doors, lamps and stacks fall
-      // on a rhythm rather than at random, because a terrace *is* a rhythm; the
-      // landmarks -- the well, the signpost, the shop -- are patches the zone
-      // authors. Below the cobbles: the near pavement, and the roofs of the near
-      // terrace, which is what the near side of a street looks like from here.
-      // The doors sit on row 6 so that a dreamer walking the road at row 9 has
-      // the shopfronts above him in frame rather than off the top of the screen.
-      const n = (x + seed * 7) % 30;
-      if (y === 0) return n % 11 === 3 ? '/' : (h < 0.55 ? '(' : ')');
-      if (y <= 2) return h < 0.5 ? '(' : ')';
-      if (y <= 4) return h < 0.66 ? '7' : '6';
-      if (y === 5) return n % 23 === 7 ? '%' : (h < 0.62 ? '7' : '6');
-      if (y === 6) return n % 9 === 4 ? '8' : '9';
-      if (y === 7) return n % 17 === 6 ? '?' : (h < 0.9 ? '-' : ':');
-      if (y === 11) return n % 13 < 3 ? '<' : (h < 0.9 ? '-' : ':');
-      if (y >= 14) return h < 0.5 ? '(' : ')';
+      // A Victorian terrace seen from the road, composed house by house. A house
+      // is brick at its party walls, a sash in each window bay, one front door in
+      // a bay of the ground floor, and a stack on the party wall at its right. A
+      // tall house is three storeys and a cottage two, so the eave line steps
+      // along the street; a shop gives the ground floor to a window. Laying the
+      // terrace a row at a time instead put a pane wherever the hash happened to
+      // fall, which read as scattered windows on one very long wall.
+      const house = townHouse(seed, x);
+      const tall = edge(seed, house.i, 0, 5) < 0.62;
+      const shop = tall && edge(seed, house.i, 1, 6) < 0.3;
+      const eave = tall ? 3 : 4;
+      const party = house.lx === 0 || house.lx === house.w - 1;
+      let door = house.i % 2 ? 3 : 1;
+      if (house.w >= 7 && house.i % 3 === 2) door = 5;
+      if (door > house.w - 2) door = 1;
+      const bay = !party && house.lx % 2 === 1;
+      const roof = (seed + house.i) % 2 ? '(' : ')';
+
+      if (y < eave) return roof;
+      if (y === eave) return house.lx === house.w - 1 ? '/' : roof;
+      if (y <= 6) {
+        if (party) return y === 6 ? '9' : '6';
+        if (y === 6) {
+          if (house.lx === door) return '8';
+          if (shop) return '%';
+          return bay ? '7' : '6';
+        }
+        return bay ? '7' : '6';
+      }
+      if (y === 7) {
+        // Lamps stand where two houses meet, but only on the party wall a house
+        // ends with: the other party column is the seam between two screens, and
+        // a lamp there would be a lamp with no wall behind it on the next screen.
+        if (house.lx === house.w - 1 && house.i % 2 === 0) return '?';
+        return h < 0.9 ? '-' : ':';
+      }
       if (y >= 8 && y <= 10) return h < 0.92 ? ':' : '-';
+      if (y === 11) return party ? '<' : (h < 0.85 ? '-' : ':');
+      // The near side of the street: the backs of the houses behind you, so the
+      // frame ends on slate and a course of brick rather than on a field of
+      // asphalt.
+      if (y === 14) return party ? '/' : roof;
+      if (y >= 15) return y === 16 ? '6' : roof;
       return h < 0.9 ? '-' : ':';
     }
 
@@ -266,6 +319,10 @@
       this.smokeT = 0.2;
       const m = this.map;
       for (let ty = 0; ty < m.h; ty++) {
+        // Only the far terrace smokes: the near side's stacks are on rows 14-16,
+        // behind the player, so a puff from one would climb out of the frame with
+        // no chimney in sight to explain it.
+        if (ty > 8) break;
         for (let tx = 0; tx < m.w; tx++) {
           if (m.grid[ty * m.w + tx] === 81) this.chimneys.push({ x: tx * T + 8, y: ty * T + 3 });
         }
@@ -477,7 +534,12 @@
         }
       }
 
-      PG.camera.follow(p.x, p.y - 8, mapW, this.map.h * T, dt);
+      // Outdoors the camera sits well above the dreamer's feet: a street is a
+      // thing you look up at, and at the old bias the shopfronts sat above the
+      // top of the frame, so all you saw was pavement and road. Indoors those
+      // rows would be plaster, so the lift applies outside only.
+      const lift = this.zone.kind === 'interior' ? 8 : 40;
+      PG.camera.follow(p.x, p.y - lift, mapW, this.map.h * T, dt);
     },
 
     talkTo(a) {

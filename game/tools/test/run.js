@@ -603,6 +603,33 @@ async function main() {
   const lamps = (streetRows.join('').match(/\?/g) || []).length;
   check('the terrace has doors in it', doors >= 8, doors + ' doors');
   check('the street is lit', lamps >= 4, lamps + ' lamps');
+  // Composition, not just population. A terrace is houses: a window sits over
+  // every door, no facade goes blank for a house's width, the eave line steps,
+  // and nothing grassy is painted onto the paving. These four are what the
+  // per-row generator got wrong -- windows fell wherever the hash fell, one long
+  // wall of brick was left, and a tree tile (composited over grass) was dropped
+  // into the pavement.
+  const doorCols = [];
+  for (let x = 0; x < streetRows[6].length; x++) if (streetRows[6][x] === '8') doorCols.push(x);
+  const overDoor = doorCols.filter((x) => streetRows[5][x] === '7').length;
+  check('every front door has a sash over it', overDoor === doorCols.length,
+    overDoor + ' of ' + doorCols.length);
+  let blank = 0;
+  let longest = 0;
+  for (let y = 4; y <= 6; y++) {
+    for (const ch of streetRows[y]) {
+      blank = (ch === '6' || ch === '9') ? blank + 1 : 0;
+      if (blank > longest) longest = blank;
+    }
+  }
+  check('no facade goes blank for a whole house', longest <= 2, longest + ' in a row');
+  const eaves = streetRows[4];
+  check('the eave line steps along the street',
+    /[()]/.test(eaves) && eaves.includes('7'));
+  const grass = (streetRows.slice(7, 14).join('').match(/[ghip]/g) || []).length;
+  check('nothing grassy stands on the paving', grass === 0, grass + ' grass tiles');
+  const shops = (streetRows[6].match(/%/g) || []).length;
+  check('the terrace keeps shops among the houses', shops >= 2, shops + ' shopfronts');
   const stranded = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
   check('every villager, animal and carriage stands on open ground',
     stranded.length === 0, stranded.map((a) => a.id + '@' + a.x + ',' + a.y).join(' '));
