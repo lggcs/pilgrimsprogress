@@ -86,6 +86,21 @@
     '%': { t: [4, 10], solid: true },
     '9': { t: [5, 10], solid: true },
 
+    // The village kit, ids 89-98: a slate roof in field and eave, a pantile roof
+    // in field and eave, red brick and render and painted boards, a cottage
+    // casement, and a sash and a door that carry their own stone surround so they
+    // sit in any wall.
+    ']': { t: [0, 11], solid: true },
+    '{': { t: [1, 11], solid: true },
+    '}': { t: [2, 11], solid: true },
+    '@': { t: [3, 11], solid: true },
+    'x': { t: [4, 11], solid: true },
+    'z': { t: [5, 11], solid: true },
+    '[': { t: [6, 11], solid: true },
+    '$': { t: [7, 11], solid: true },
+    '_': { t: [0, 12], solid: true },
+    '`': { t: [1, 12], solid: true },
+
     'F': { t: [0, 0], kind: 0, interior: true },
     'f': { v: [[0, 0], [1, 0]], kind: 0, interior: true },
     'R': { t: [2, 0], kind: 0, interior: true },
@@ -131,6 +146,41 @@
       i++;
     }
     return { i, w: plan[i], lx: x - left };
+  }
+
+  // A village street was not built in one go. Each house brings its own wall and
+  // its own roof, and the four walls cycle with the house index so that no two
+  // neighbours wear the same one: that, more than the heights, is what keeps the
+  // row from reading as a single building. The sash and the door carry their own
+  // stone surround, so one of each serves every material; the stock brick house
+  // keeps the brick-backed pair the street already had.
+  const TOWN_WALLS = [
+    { wall: '6', sash: '7', door: '8', plinth: '9' },
+    { wall: 'x', sash: '_', door: '`', plinth: 'x' },
+    { wall: 'z', sash: '_', door: '`', plinth: 'z' },
+    { wall: '[', sash: '_', door: '`', plinth: '[' }
+  ];
+  const SLATE_ROOF = { field: ']', eave: '{' };
+  const PANTILE_ROOF = { field: '}', eave: '@' };
+  const CASEMENT = '$';
+
+  // What one house decides for itself: how many storeys, which wall, which roof,
+  // which bays carry windows and where the front door stands. A cottage is two
+  // storeys with the eave a row lower and a warmer roof, which is enough for the
+  // eye to read two neighbours as two buildings.
+  function townStyle(seed, i, w) {
+    const three = edge(seed, i, 0, 5) < 0.55;
+    const eave = three ? (edge(seed, i, 1, 9) < 0.22 ? 2 : 3) : 4;
+    const bays = w >= 6 ? [2, w - 2] : [2];
+    return {
+      three,
+      eave,
+      bays,
+      wall: TOWN_WALLS[(i * 3 + seed) % TOWN_WALLS.length],
+      roof: three ? SLATE_ROOF : PANTILE_ROOF,
+      door: bays[edge(seed, i, 2, 6) < 0.5 ? 0 : bays.length - 1],
+      shop: w >= 6 && edge(seed, i, 3, 7) < 0.34
+    };
   }
 
   // Each outdoor screen is three bands: a solid top (the thing you cannot walk
@@ -180,26 +230,31 @@
       // terrace a row at a time instead put a pane wherever the hash happened to
       // fall, which read as scattered windows on one very long wall.
       const house = townHouse(seed, x);
-      const tall = edge(seed, house.i, 0, 5) < 0.62;
-      const shop = tall && edge(seed, house.i, 1, 6) < 0.3;
-      const eave = tall ? 3 : 4;
+      const s = townStyle(seed, house.i, house.w);
       const party = house.lx === 0 || house.lx === house.w - 1;
-      let door = house.i % 2 ? 3 : 1;
-      if (house.w >= 7 && house.i % 3 === 2) door = 5;
-      if (door > house.w - 2) door = 1;
-      const bay = !party && house.lx % 2 === 1;
-      const roof = (seed + house.i) % 2 ? '(' : ')';
+      const bay = s.bays.indexOf(house.lx) >= 0;
+      const top = y === s.eave + 1;
 
-      if (y < eave) return roof;
-      if (y === eave) return house.lx === house.w - 1 ? '/' : roof;
+      if (y < s.eave) return s.roof.field;
+      if (y === s.eave) {
+        // The stack stands on the party wall a house ends with; the other party
+        // column is the seam between two screens, where a stack would have no
+        // wall behind it on the next one. Only a slate roof gets one, because
+        // the stack tile is drawn through slate.
+        if (party && s.three && house.lx === house.w - 1) return '/';
+        return s.roof.eave;
+      }
       if (y <= 6) {
-        if (party) return y === 6 ? '9' : '6';
+        if (party) return y === 6 ? s.wall.plinth : s.wall.wall;
+        if (!bay) return y === 6 ? s.wall.plinth : s.wall.wall;
+        // Upstairs carries the windows, a smaller one at the very top; the ground
+        // floor is the door, the shop, or one window, never a pane in every bay.
+        if (top) return CASEMENT;
         if (y === 6) {
-          if (house.lx === door) return '8';
-          if (shop) return '%';
-          return bay ? '7' : '6';
+          if (house.lx === s.door) return s.wall.door;
+          if (s.shop) return '%';
         }
-        return bay ? '7' : '6';
+        return s.wall.sash;
       }
       if (y === 7) {
         // Lamps stand where two houses meet, but only on the party wall a house
@@ -213,8 +268,9 @@
       // The near side of the street: the backs of the houses behind you, so the
       // frame ends on slate and a course of brick rather than on a field of
       // asphalt.
-      if (y === 14) return party ? '/' : roof;
-      if (y >= 15) return y === 16 ? '6' : roof;
+      if (y === 14) return party && s.three ? '/' : s.roof.field;
+      if (y === 15) return s.roof.eave;
+      if (y === 16) return s.wall.wall;
       return h < 0.9 ? '-' : ':';
     }
 
@@ -536,9 +592,10 @@
 
       // Outdoors the camera sits well above the dreamer's feet: a street is a
       // thing you look up at, and at the old bias the shopfronts sat above the
-      // top of the frame, so all you saw was pavement and road. Indoors those
-      // rows would be plaster, so the lift applies outside only.
-      const lift = this.zone.kind === 'interior' ? 8 : 40;
+      // top of the frame, so all you saw was pavement and road. The lift is
+      // deep enough that a house's roof field shows above its eaves, not just
+      // the gutter. Indoors those rows would be plaster, so it applies outside.
+      const lift = this.zone.kind === 'interior' ? 8 : 48;
       PG.camera.follow(p.x, p.y - lift, mapW, this.map.h * T, dt);
     },
 

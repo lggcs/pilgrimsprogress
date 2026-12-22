@@ -1286,10 +1286,194 @@ def slate(shift=0):
     return rows_of(g)
 
 
+def slate_field(shift=0):
+    """The front slope of a slate roof, tiling in both directions: four courses
+    of four rows, the lap shadow under each course, joints staggered course to
+    course. There is no eaves board in it. That is its own tile, used once, on
+    the row where the roof meets the wall, so a three-course roof does not grow
+    three gutters."""
+    g = blank('d')
+    for y in range(16):
+        c = y // 4
+        for x in range(16):
+            xs = (x + shift + (c % 2) * 3) % 6
+            h = pick(xs, y, 41 + c)
+            if y % 4 == 3:
+                g[y][x] = 'b'
+            elif xs == 5:
+                g[y][x] = 't'
+            elif h > 0.82:
+                g[y][x] = 'w'
+    return rows_of(g)
+
+
+def slate_eave(shift=0):
+    """The bottom of a slate roof: painted eaves board, its shadow, the gutter,
+    and the shade the whole thing throws on the wall below. One row of tile, one
+    gutter -- a street of houses each ends its own roof."""
+    g = [list(r) for r in slate_field(shift)]
+    box(g, 12, 12, 0, 15, 'l')
+    box(g, 13, 13, 0, 15, 'd')
+    box(g, 14, 14, 0, 15, 't')
+    box(g, 15, 15, 0, 15, 'b')
+    return rows_of(g)
+
+
+def pantile_field(shift=0):
+    """A clay pantile roof, tiling in both directions: courses four rows deep,
+    the crown of every tile catching the light, the lap below it in shadow, the
+    joints staggered. Warm where the slate is cold, so the older cottages read as
+    other buildings rather than as more of the same one."""
+    g = blank('c')
+    for y in range(16):
+        c = y // 4
+        for x in range(16):
+            xs = (x + shift + (c % 2) * 4) % 8
+            if y % 4 == 3:
+                g[y][x] = 's'
+            elif xs in (0, 7):
+                g[y][x] = 'e'
+            elif xs in (3, 4):
+                g[y][x] = 'n'
+    return rows_of(g)
+
+
+def pantile_eave(shift=0):
+    """The bottom course of a pantile roof, its edge overhanging the wall with
+    the underside in shadow: no gutter here, the way a cottage roof finishes."""
+    g = [list(r) for r in pantile_field(shift)]
+    box(g, 12, 13, 0, 15, 'n')
+    box(g, 14, 14, 0, 15, 's')
+    box(g, 15, 15, 0, 15, 'b')
+    return rows_of(g)
+
+
+def red_brick(seed=181):
+    """Red brick beside the stock brick: the same courses and lime joints, a
+    warmer body, and a burnt header here and there, so two houses side by side
+    are two buildings and not one wall with a seam in it."""
+    g = blank('r')
+    for y in range(16):
+        band = (y // 4) % 2
+        for x in range(16):
+            if y % 4 == 3 or (x + band * 4) % 8 == 7:
+                g[y][x] = 'l'
+    for y in range(16):
+        if y % 4 == 3:
+            continue
+        band = (y // 4) % 2
+        for x in range(16):
+            if (x + band * 4) % 8 == 7:
+                continue
+            h = pick((x + band * 4) // 8, y // 4, seed)
+            if h > 0.93:
+                g[y][x] = 'n'
+            elif h > 0.70:
+                g[y][x] = 'm'
+            elif h < 0.14:
+                g[y][x] = 'c'
+    return rows_of(g)
+
+
+def render(seed=183):
+    """Lime render over brick: a smooth cream face, a scored joint every four
+    courses, and sand showing where the render has weathered thin. The scoring is
+    what keeps it from reading as paper."""
+    g = blank('l')
+    for y in range(16):
+        for x in range(16):
+            h = pick(x, y, seed)
+            if y % 8 == 7:
+                g[y][x] = 'n'
+            elif h > 0.95:
+                g[y][x] = 'n'
+            elif h < 0.04:
+                g[y][x] = 'w'
+    return rows_of(g)
+
+
+def weatherboard(seed=185):
+    """Painted boards, four to a tile: each board lit along its top edge, in
+    shadow along its lap, a knot showing through the paint now and then. Dark
+    green, because boards have to sit beside brick and render without looking
+    like either."""
+    g = blank('Z')
+    for y in range(16):
+        for x in range(16):
+            if y % 4 == 0:
+                g[y][x] = 'G'
+            elif y % 4 == 3:
+                g[y][x] = 'D'
+            elif pick(x, y, seed) > 0.965:
+                g[y][x] = 'D'
+    return rows_of(g)
+
+
+def casement():
+    """A two-light cottage casement: smaller than a sash, one glazing bar, a
+    stone lintel and sill. It carries its own stone surround to the edge of the
+    tile, so it sets into brick, render or boards without dragging the colour of
+    a wall it is not standing in."""
+    g = blank('t')
+    box(g, 0, 0, 0, 15, 'l')
+    box(g, 1, 1, 0, 15, 't')
+    box(g, 2, 12, 1, 14, 'J')
+    box(g, 3, 11, 2, 13, 'V')
+    box(g, 3, 4, 2, 13, 'U')
+    box(g, 3, 11, 7, 8, 'l')
+    box(g, 3, 3, 2, 13, 'l')
+    box(g, 11, 11, 2, 13, 'l')
+    box(g, 13, 13, 0, 15, 'l')
+    box(g, 14, 15, 0, 15, 'd')
+    return rows_of(g)
+
+
+def dressed_sash():
+    """A first-floor sash in a stone surround, the surround running to the tile's
+    edges so the window can stand in any of the walls. Stone dressings round the
+    windows are what a Victorian terrace had anyway; here they also mean one sash
+    serves every material."""
+    g = blank('t')
+    box(g, 0, 0, 0, 15, 'l')
+    box(g, 1, 1, 0, 15, 't')
+    box(g, 2, 13, 2, 13, 'J')
+    box(g, 3, 12, 3, 12, 'V')
+    box(g, 3, 4, 3, 12, 'U')
+    box(g, 3, 12, 7, 8, 'l')
+    box(g, 7, 8, 3, 12, 'l')
+    box(g, 3, 3, 3, 12, 'l')
+    box(g, 12, 12, 3, 12, 'l')
+    box(g, 14, 14, 0, 15, 'l')
+    box(g, 15, 15, 0, 15, 'd')
+    return rows_of(g)
+
+
+def dressed_door():
+    """A six-panel door in a painted doorcase with a lit fanlight and a stone
+    step, the whole doorway dressed in stone to the tile's edges so it, too, fits
+    any wall."""
+    g = blank('l')
+    box(g, 0, 0, 0, 15, 't')
+    box(g, 1, 1, 2, 13, 'l')
+    box(g, 2, 12, 1, 1, 't')
+    box(g, 2, 12, 14, 14, 't')
+    box(g, 2, 2, 3, 12, 'f')
+    box(g, 3, 3, 3, 12, 'y')
+    box(g, 4, 4, 2, 13, 'l')
+    box(g, 5, 12, 3, 12, 'm')
+    for px in (4, 9):
+        box(g, 6, 8, px, px + 2, 'e')
+        box(g, 10, 11, px, px + 2, 'e')
+    g[9][11] = 'y'
+    box(g, 13, 13, 0, 15, 'l')
+    box(g, 14, 15, 0, 15, 'd')
+    return rows_of(g)
+
+
 def chimney():
     """A stack rising through the slate, two pots on the cap and lead flashing
     where it meets the roof."""
-    g = [list(r) for r in slate(0)]
+    g = [list(r) for r in slate_field(0)]
     box(g, 2, 15, 4, 11, 'c')
     for y in range(2, 16):
         for x in range(4, 12):
@@ -1355,8 +1539,9 @@ def trough():
 
 def shop_window(seed=179):
     """A shopfront: a painted fascia with gilt lettering, a big glazed light with
-    mullions, and jars of something on the shelf behind the glass."""
-    g = [list(r) for r in brick(seed)]
+    mullions, and jars of something on the shelf behind the glass. The surround is
+    stone to the tile's edges, so a shop can stand in brick, render or boards."""
+    g = blank('l')
     box(g, 1, 2, 0, 15, 'm')
     box(g, 2, 2, 0, 15, 's')
     for x in (3, 5, 7, 9, 12):
@@ -1530,6 +1715,31 @@ FTILES[85] = shop_window()
 FNAMES[86] = 'brick plinth'
 FTILES[86] = plinth()
 
+# The village kit. A street of one brick and one sash is one building; a village
+# is several, so the walls and roofs come in more than one material and the roof
+# is split into a field that tiles in both directions and an eave that is laid
+# once, where the roof meets the wall.
+FNAMES[89] = 'slate roof'
+FTILES[89] = slate_field(0)
+FNAMES[90] = 'slate eave'
+FTILES[90] = slate_eave(0)
+FNAMES[91] = 'pantile roof'
+FTILES[91] = pantile_field(0)
+FNAMES[92] = 'pantile eave'
+FTILES[92] = pantile_eave(0)
+FNAMES[93] = 'red brick wall'
+FTILES[93] = red_brick()
+FNAMES[94] = 'rendered wall'
+FTILES[94] = render()
+FNAMES[95] = 'weatherboard wall'
+FTILES[95] = weatherboard()
+FNAMES[96] = 'casement window'
+FTILES[96] = casement()
+FNAMES[97] = 'sash window, stone dressed'
+FTILES[97] = dressed_sash()
+FNAMES[98] = 'town door, stone dressed'
+FTILES[98] = dressed_door()
+
 
 def shape(tiles, names, tid):
     rows = tiles[tid]
@@ -1584,7 +1794,7 @@ def verify(path, ids=None):
     return diff(path, TILES, NAMES, ids or sorted(TILES))
 
 
-FIELD_IDS = [1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87))
+FIELD_IDS = [1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87)) + list(range(89, 99))
 
 
 def verify_field(path, ids=None):

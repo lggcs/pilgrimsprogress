@@ -599,33 +599,66 @@ async function main() {
   section('the street is inhabited');
   g.world.load('act1.street', { silent: true, noSave: true });
   const streetRows = g.world.map.zone.rows;
-  const doors = (streetRows.join('').match(/8/g) || []).length;
+  const doors = (streetRows.join('').match(/[8`]/g) || []).length;
   const lamps = (streetRows.join('').match(/\?/g) || []).length;
   check('the terrace has doors in it', doors >= 8, doors + ' doors');
   check('the street is lit', lamps >= 4, lamps + ' lamps');
-  // Composition, not just population. A terrace is houses: a window sits over
-  // every door, no facade goes blank for a house's width, the eave line steps,
-  // and nothing grassy is painted onto the paving. These four are what the
-  // per-row generator got wrong -- windows fell wherever the hash fell, one long
-  // wall of brick was left, and a tree tile (composited over grass) was dropped
-  // into the pavement.
+  // Composition, not just population. A village street is more than one building:
+  // windows stand in bays and stack, more than one wall and one roof run along it,
+  // every door has a window over it, and each roof ends in a single eave rather
+  // than growing a gutter every sixteen pixels. These are what the per-row
+  // generator got wrong -- a pane wherever the hash fell, one brick wall for the
+  // whole street, and a drip edge on every course.
+  const WINDOW = '7_$';
   const doorCols = [];
-  for (let x = 0; x < streetRows[6].length; x++) if (streetRows[6][x] === '8') doorCols.push(x);
-  const overDoor = doorCols.filter((x) => streetRows[5][x] === '7').length;
-  check('every front door has a sash over it', overDoor === doorCols.length,
+  for (let x = 0; x < streetRows[6].length; x++) {
+    if (streetRows[6][x] === '8' || streetRows[6][x] === '`') doorCols.push(x);
+  }
+  const overDoor = doorCols.filter((x) => WINDOW.indexOf(streetRows[5][x]) >= 0).length;
+  check('every front door has a window over it', overDoor === doorCols.length,
     overDoor + ' of ' + doorCols.length);
-  let blank = 0;
-  let longest = 0;
+  let unstacked = 0;
+  for (let x = 0; x < streetRows[5].length; x++) {
+    const up = WINDOW.indexOf(streetRows[5][x]) >= 0;
+    const top = WINDOW.indexOf(streetRows[4][x]) >= 0;
+    // A window on the upper floor with wall under it is a pane that fell where
+    // the hash put it. A cottage's top window is under its eave, which is fine.
+    if (top && !up) unstacked++;
+  }
+  check('windows stack in bays, they do not scatter', unstacked === 0,
+    unstacked + ' windows with no window under them');
+  const WALL = '6xz[9';
+  const walls = new Set();
+  let longestRun = 0;
   for (let y = 4; y <= 6; y++) {
+    let run = 0;
+    let last = '';
     for (const ch of streetRows[y]) {
-      blank = (ch === '6' || ch === '9') ? blank + 1 : 0;
-      if (blank > longest) longest = blank;
+      if (WALL.indexOf(ch) < 0 || ch !== last) { run = 0; last = ch; }
+      if (WALL.indexOf(ch) < 0) continue;
+      walls.add(ch);
+      run += 1;
+      if (run > longestRun) longestRun = run;
     }
   }
-  check('no facade goes blank for a whole house', longest <= 2, longest + ' in a row');
-  const eaves = streetRows[4];
-  check('the eave line steps along the street',
-    /[()]/.test(eaves) && eaves.includes('7'));
+  check('the terrace is built of more than one wall', walls.size >= 3,
+    Array.from(walls).sort().join(' '));
+  check('no one wall runs away with the terrace', longestRun <= 3,
+    longestRun + ' columns in a row');
+  const roofs = new Set();
+  for (let y = 0; y <= 4; y++) {
+    for (const ch of streetRows[y]) if ('{}@]'.indexOf(ch) >= 0) roofs.add(ch);
+  }
+  check('the street wears more than one roof', roofs.size >= 2,
+    Array.from(roofs).sort().join(' '));
+  let drip = 0;
+  for (let x = 0; x < streetRows[0].length; x++) {
+    for (let y = 1; y <= 6; y++) {
+      if ('{@'.indexOf(streetRows[y][x]) >= 0 && '{@'.indexOf(streetRows[y - 1][x]) >= 0) drip++;
+    }
+  }
+  check('each roof ends in one eave, not a stack of drip edges', drip === 0,
+    drip + ' stacked eaves');
   const grass = (streetRows.slice(7, 14).join('').match(/[ghip]/g) || []).length;
   check('nothing grassy stands on the paving', grass === 0, grass + ' grass tiles');
   const shops = (streetRows[6].match(/%/g) || []).length;

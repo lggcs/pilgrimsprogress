@@ -1,7 +1,7 @@
 # The Dreamer's Road — Act I build notes
 
 Status: **playable vertical slice**, 2026-12-22. Boots and plays end to end in the
-headless harness (585 checks) and has been walked on an Android phone from the
+headless harness (596 checks) and has been walked on an Android phone from the
 title screen to the Slough. The Slough's Help beat was unreachable; fixed the
 same day (see "Slough" below).
 
@@ -164,10 +164,10 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
   legs instead of stopping at a square patch of floor. A piece must therefore
   never stand on a rug cell: its transparent parts would show boards through the
   rug instead;
-- the field tileset is 64 tiles on an 8-column, 128×176 page, ids 1–3, 9–10,
-  17–20, 25–26 and 33–86. The loose ids are the ones painted before there was a
-  spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
-  pixel-exact. It holds four kits:
+- the field tileset is 64 tiles on an 8-column, 128×208 page, ids 1–3, 9–10,
+  17–20, 25–26, 33–86 and 89–98. The loose ids are the ones painted before there
+  was a spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
+  pixel-exact. It holds five kits:
   - **the street**: a two-tile thatched gable, a plaster wall with a mullioned
     window and a plank door, a plain wall, a two-tile well, a two-tile signpost,
     fence rail and post, hedge, drystone wall, milestone, tree canopy and trunk,
@@ -180,6 +180,14 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
     32 colours as everything else — brick is the tan and the red, mortar the lime,
     slate the grey-blue and its shadow — so a Victorian terrace sits on the same
     street as a thatched cottage without the palette turning into a paintbox;
+  - **the village** (ids 89–98, added when one brick terrace read as one long
+    building): a slate roof *field* and its eave tile, a pantile roof field and
+    its eave, a red brick wall, a rendered wall with scored joints, a weatherboard
+    wall, a plain casement, and a stone-dressed sash and door. Field and eave are
+    separate tiles — the earlier slate and pantile tiles had an eaves board baked
+    into every course, so three rows of roof showed three gutters. The fields are
+    four-row courses, which divides 16 exactly, so they stack vertically without a
+    seam and the eave tile is laid once, at the bottom row;
   - **the slough**: mire and scum, a bog pool, reeds, marsh sedge, a dead stump
     standing in the mud, a bramble, a half-sunken beam, churned boot-marked mud,
     a mud bank, and the old stone causeway;
@@ -191,9 +199,10 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
 Ground and set pieces are separate cells. Every set piece is composited over
 the exact grass, mire or road it stands on — a hedge's skirt is grass, a stump's
 roots are mud — so a piece never floats on a square patch of a different ground.
-The atlas grew to 128×160 for the field kit and 128×176 for the town; ids 33–59
-were already taken by the cottage, so the bog and the mountain continue at 60 and
-the town takes 76 without moving any id.
+The atlas grew to 128×160 for the field kit, 128×176 for the town and 128×208 for
+the village kit; ids 33–59 were already taken by the cottage, so the bog and the
+mountain continue at 60 and the town takes 76 without moving any id. Ids 87–88 and
+99–104 stay blank so a later kit can grow in between.
 
 Every outdoor screen is 30×17 tiles. `tileAt()` in `src/game/world.js` lays the
 bands and a light scatter; every shape with a silhouette is a `patches` entry the
@@ -203,21 +212,31 @@ solid, and the road rows are never patched, so nothing can wall the way on.
 The town generator composes a **house at a time**, because a terrace is houses
 and not bands. Each plan lays six houses whose widths share their party walls
 (a plan sums to 35 across a 30-column screen, so a screen seam always lands on a
-party wall); each house then fixes its own height — three storeys, or two with
-the eave one row lower — its own door bay, and whether it keeps a shop. A house
-is brick at the party walls, a sash in every window bay, one door in a bay of the
-ground floor, a stack on its party wall, and the painted plinth at the foot of
-the wall it shares. Rows: roofs above, **the facade on rows 4–6**, pavement and
-gas lamps on 7, the road on 8–10, the near kerb and railings on 11, the near
-pavement on 12–13, and the backs of the houses behind you from 14 down.
+party wall); each house then fixes everything else from its own seed: three
+storeys or two, its wall material, its roof, which bay holds the door, and whether
+it keeps a shop. The wall cycles through four kits — stock brick, stone-dressed
+red brick, rendered and scored, white weatherboard — on `(i * 3 + seed) % 4`, so
+neighbours are never the same material twice and no single wall runs the length of
+the screen. Roofs alternate slate and pantile the same way: a field of four-row
+courses with one eave tile at the bottom, and a stack on the party wall only where
+the roof is slate. Windows come in two bays per house (one on a narrow cottage),
+stacked vertically, a casement on the top floor and a sash below, with the door or
+the shopfront in the ground floor of one bay. Rows: **roofs on 0–3**, the facade on
+**4–6**, pavement and gas lamps on 7, the road on 8–10, the near kerb and railings
+on 11, the near pavement on 12–13, and the backs of the houses behind you from 14
+down. The camera lifts 48 px above the dreamer's feet outdoors, so a phone shows
+**rows 2–10**: one row of roof field above every eave, the whole facade, the
+pavement and the road. Before the lift a player at the spawn saw the eaves and
+nothing above them, and the slate and pantile read as one long grey band.
 
 The first version laid the terrace a row at a time and it was wrong in a way only
 a phone showed: a pane wherever the hash fell (a checkerboard of windows), a long
 stretch of blank brick, and a tree tile — composited over grass — dropped into the
 paving, so green showed through the street. Houses are composed now, the zone
-patches nothing grassy, and the harness asserts the four properties that were
-missing: a sash over every door, no facade blank for more than two columns, an
-eave line that steps, and no grass tile on the paving.
+patches nothing grassy, and the harness asserts what the phone said was missing:
+a sash over every door, windows stacked in bays instead of scattered, at least
+three wall materials with none of them running more than three columns, at least
+two roof materials, and no second eave tile stacked under a roof.
 - **the street** — a Victorian terrace of brick and slate with sash windows,
   panelled doors, chimney stacks, gas lamps and area railings, with the well and
   the signpost the neighbours gather at, a trough and shop windows. The trees and
@@ -431,7 +450,7 @@ pilgrimsprogress/
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
     src/content/act1/ z1_home … z8_gate
     src/main.js       boot, screens, update/draw routing
-    assets/           font.png, tiles_field.png (128×176), tiles_interior.png,
+    assets/           font.png, tiles_field.png (128×208), tiles_interior.png,
                       sprites/*.png (twelve 72x96 sheets + dog, cat, chicken and
                       carriage strips), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,

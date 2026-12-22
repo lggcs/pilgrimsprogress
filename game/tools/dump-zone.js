@@ -64,7 +64,7 @@ const width = rows[0].length;
 // the bottom of the map shows fewer rows above him.
 const zoom = zone.zoom || 2;
 const vh = PG.H / zoom;
-const lift = (zone.kind || '') === 'interior' ? 8 : 40;
+const lift = (zone.kind || '') === 'interior' ? 8 : 48;
 const p = zone.start || { x: 0, y: 0 };
 const camY = Math.max(0, Math.min(p.y - lift - vh / 2, rows.length * 16 - vh));
 const topRow = Math.floor(camY / 16);
