@@ -115,6 +115,17 @@
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.talk.open',
     exitTo: 'act1.slough',
+    // Further from the city the road empties: one tree, a trunk to lean on, a
+    // broken run of wall, and a second tree at the end where the ground starts
+    // to soften towards the slough.
+    patches: [
+      { x: 22, y: 13, rows: ['j'] },
+      { x: 56, y: 4, rows: ['h'] },
+      { x: 56, y: 5, rows: ['p'] },
+      { x: 92, y: 13, rows: ['bbbbbbbbbbbb'] },
+      { x: 116, y: 4, rows: ['h'] },
+      { x: 116, y: 5, rows: ['p'] }
+    ],
     cast: [
       { id: 'pliable', sprite: 'pliable', x: 300, y: 10 * PG.TILE + 10, scene: 'act1.talk.doubt' }
     ]

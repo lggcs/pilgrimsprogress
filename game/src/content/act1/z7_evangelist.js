@@ -81,6 +81,17 @@
       { kind: 'plain', seed: 73 },
       { kind: 'plain', seed: 74 }
     ],
+    // The road after Sinai. The wayside cross the road is remembered by stands on
+    // its own stone footing at the top of the rise; a fence and a tree keep the
+    // plain from reading as empty.
+    patches: [
+      { x: 28, y: 6, rows: ['O'] },
+      { x: 28, y: 7, rows: ['P'] },
+      { x: 28, y: 8, rows: ['Q'] },
+      { x: 64, y: 13, rows: ['cdcdcdcdcdcdcd'] },
+      { x: 88, y: 4, rows: ['h'] },
+      { x: 88, y: 5, rows: ['p'] }
+    ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.evangelist.return',
     exitTo: 'act1.gate',

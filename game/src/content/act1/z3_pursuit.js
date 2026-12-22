@@ -145,6 +145,19 @@
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.pursuit.meet',
     exitTo: 'act1.talk',
+    // The open plain: a milestone at the fork, a fallen trunk to sit on, two
+    // wayside trees, a hurdle fence and a stretch of dry wall. Nothing here
+    // blocks the road, so the two men can come up on him at a run.
+    patches: [
+      { x: 22, y: 13, rows: ['e'] },
+      { x: 52, y: 13, rows: ['j'] },
+      { x: 70, y: 4, rows: ['h'] },
+      { x: 70, y: 5, rows: ['p'] },
+      { x: 96, y: 14, rows: ['cdcdcdcdcdcdcdcd'] },
+      { x: 120, y: 13, rows: ['bbbbbbbbbbbb'] },
+      { x: 140, y: 4, rows: ['h'] },
+      { x: 140, y: 5, rows: ['p'] }
+    ],
     cast: [
       { id: 'obstinate', sprite: 'obstinate', x: 220, y: 10 * PG.TILE + 6, scene: 'act1.pursuit.obstinate' },
       { id: 'pliable', sprite: 'pliable', x: 258, y: 10 * PG.TILE + 10, scene: 'act1.pursuit.meet' }

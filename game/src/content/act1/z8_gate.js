@@ -136,9 +136,15 @@
       { kind: 'gate', seed: 83 },
       { kind: 'gate', seed: 84 }
     ],
+    // The gate stands in the wall: two posts with a lantern on the left one, and
+    // the wicket itself between them. Goodwill keeps it from the road below.
     patches: [
-      { x: 96, y: 4, rows: ['WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW'] },
-      { x: 96, y: 5, rows: ['WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW'] }
+      { x: 55, y: 4, rows: ['JK'] },
+      { x: 55, y: 5, rows: ['JK'] },
+      { x: 55, y: 6, rows: ['LL'] },
+      { x: 26, y: 13, rows: ['cdcdcdcdcdcdcd'] },
+      { x: 92, y: 5, rows: ['h'] },
+      { x: 92, y: 6, rows: ['p'] }
     ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.gate.knock',

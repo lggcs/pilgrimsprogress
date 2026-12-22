@@ -111,8 +111,23 @@
       { kind: 'mire', seed: 54 },
       { kind: 'plain', seed: 55 }
     ],
+    // The slough proper: an old stone causeway at the entrance that breaks after
+    // a few paces, dead stumps standing out of the mud to steer by, a half-buried
+    // beam, standing water and marsh grass, brambles along the rim, and the mud
+    // bank he climbs out onto. The road across the mire stays mire, or Help never
+    // comes.
     patches: [
-      { x: 62, y: 9, rows: ['-:--:--:--:--:--:--:--:--:--::-'.slice(0, 22)] }
+      { x: 31, y: 12, rows: ['55555555'] },
+      { x: 50, y: 6, rows: ['0'] },
+      { x: 58, y: 8, rows: ['VVV'] },
+      { x: 62, y: 12, rows: ['22'] },
+      { x: 66, y: 12, rows: ['0'] },
+      { x: 72, y: 11, rows: ['33'] },
+      { x: 84, y: 5, rows: ['0'] },
+      { x: 96, y: 13, rows: ['VVVV'] },
+      { x: 104, y: 13, rows: ['0'] },
+      { x: 110, y: 6, rows: ['222'] },
+      { x: 120, y: 2, rows: ['1111111111'] }
     ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.slough.fall',

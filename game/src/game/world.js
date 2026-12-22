@@ -23,6 +23,55 @@
     'o': { t: [1, 3], solid: true },
     'D': { t: [2, 3], solid: true },
 
+    // The field kit, ids 33-75 of the field atlas. A hedge, a wall, a cottage and
+    // a boulder are solid: things you walk round. The bog's own ground -- reeds,
+    // sedge, churned mud, pools, a sunken beam, a mud bank -- keeps kind 1 so the
+    // slough still takes the player's feet, and only the old stepping stones are
+    // kind 0.
+    'a': { t: [0, 5], solid: true },
+    'b': { t: [1, 5], solid: true },
+    'c': { t: [6, 4], solid: true },
+    'd': { t: [7, 4], solid: true },
+    'e': { t: [4, 5], solid: true },
+    'g': { t: [2, 5], solid: true },
+    'h': { t: [5, 5], solid: true },
+    'i': { t: [3, 5], solid: true },
+    'j': { t: [2, 9], solid: true },
+    'k': { t: [4, 8], solid: true },
+    'l': { t: [1, 8], solid: true },
+    'm': { t: [2, 8], solid: true },
+    'n': { t: [3, 8], solid: true },
+    'p': { t: [6, 5], solid: true },
+    'q': { t: [5, 8], solid: true },
+    's': { t: [7, 5], solid: true },
+    't': { t: [3, 6], solid: true },
+    'u': { t: [4, 6], solid: true },
+    'v': { t: [0, 4], solid: true },
+    'y': { t: [1, 4], solid: true },
+    'A': { t: [2, 4], solid: true },
+    'E': { t: [3, 4], solid: true },
+    'G': { t: [4, 4], solid: true },
+    'H': { t: [1, 9], solid: true },
+    'I': { t: [5, 4], solid: true },
+    'J': { t: [5, 6], solid: true },
+    'K': { t: [6, 6], solid: true },
+    'L': { t: [7, 6], solid: true },
+    'M': { t: [6, 8], solid: true },
+    'N': { t: [7, 8], solid: true },
+    'O': { t: [0, 7], solid: true },
+    'P': { t: [1, 7], solid: true },
+    'Q': { t: [0, 9], solid: true },
+    'U': { t: [0, 6], kind: 0 },
+    'V': { t: [1, 6], kind: 1 },
+    'Y': { t: [5, 7], kind: 1 },
+    'Z': { t: [0, 8], kind: 1 },
+    '0': { t: [3, 7], solid: true },
+    '1': { t: [4, 7], solid: true },
+    '2': { t: [7, 7], kind: 1 },
+    '3': { t: [6, 7], kind: 1 },
+    '4': { t: [2, 7], kind: 1 },
+    '5': { t: [2, 6], kind: 0 },
+
     'F': { t: [0, 0], kind: 0, interior: true },
     'f': { v: [[0, 0], [1, 0]], kind: 0, interior: true },
     'R': { t: [2, 0], kind: 0, interior: true },
@@ -41,46 +90,86 @@
     return PG.util.hash2(x, y, seed + n);
   }
 
+  // Each outdoor screen is three bands: a solid top (the thing you cannot walk
+  // through -- a hedgerow, a row of cottage roofs, a wall, or the mountain), the
+  // road on rows 9-11, and the verge under it. The generator lays those bands and
+  // a light scatter; every shape with a silhouette -- a cottage, a well, a cross,
+  // a stump -- is a patch the zone authors, so a zone reads as a place and not as
+  // a seed.
+  function tileAt(kind, seed, x, y) {
+    const h = edge(seed, x, y, 1);
+    const g = edge(seed, x, y, 2);
+    const road = y >= 9 && y <= 11;
+
+    if (kind === 'mire') {
+      // The road across the mire is mire. A dry road let a player walk the whole
+      // slough without sinking, so Help never arrived at all.
+      if (road) return h < 0.45 ? ';' : '~';
+      if (y <= 1) return h < 0.55 ? '1' : 'a';
+      if (y === 2) return h < 0.45 ? '4' : 'Y';
+      if (y >= 15) return h < 0.55 ? '4' : '~';
+      if (g < 0.05) return '0';
+      if (g < 0.09) return '2';
+      if (g < 0.15) return 'Y';
+      if (g < 0.19) return 'V';
+      if (g < 0.25) return 'Z';
+      if (g < 0.28) return '3';
+      return h < 0.45 ? ';' : '~';
+    }
+
+    if (kind === 'plain') {
+      if (y <= 1) return h < 0.82 ? 'a' : 'b';
+      if (y === 2) return h < 0.55 ? 'U' : (h < 0.92 ? '.' : 's');
+      if (road) return h < 0.5 ? '=' : '-';
+      if (y >= 15) return h < 0.12 ? 'o' : (h < 0.5 ? '.' : ',');
+      if (g < 0.035) return 'U';
+      if (g < 0.05) return 's';
+      if (g < 0.075) return '*';
+      return h < 0.5 ? '.' : ',';
+    }
+
+    if (kind === 'town') {
+      // A street of cottages: one row of thatch, three rows of plaster with
+      // windows and doors cut into them, cobbles from the doors out to the road.
+      if (y === 0) return h < 0.5 ? 'v' : 'y';
+      if (y <= 3) return h < 0.14 ? 'E' : (h < 0.44 ? 'A' : 'H');
+      if (y >= 15) return h < 0.5 ? ':' : '.';
+      return h < 0.5 ? ':' : '-';
+    }
+
+    if (kind === 'gate') {
+      // A walled approach: one coursed wall along the top of the map, capped. The
+      // gate itself is a patch, so the zone decides where its wicket stands.
+      if (y === 0) return 'N';
+      if (y <= 3) return 'M';
+      if (road) return ':';
+      return h < 0.5 ? '.' : ',';
+    }
+
+    if (kind === 'mount') {
+      // The foot of Sinai: a cliff hanging over the way for the whole crossing,
+      // with grass on its shoulder so it is a mountain and not a wall.
+      if (y <= 1) return h < 0.6 ? 'u' : 'q';
+      if (y <= 4) return h < 0.7 ? 't' : 'q';
+      if (road) return h < 0.5 ? '=' : '-';
+      if (y >= 15) return h < 0.4 ? 'o' : '.';
+      if (g < 0.05) return 'l';
+      return h < 0.5 ? '.' : ',';
+    }
+
+    if (kind === 'interior') {
+      if (y <= 2) return 'W';
+      if (y === 3) return h < 0.5 ? 'F' : 'f';
+      return h < 0.04 ? 'r' : h < 0.5 ? 'F' : 'f';
+    }
+    return '.';
+  }
+
   function genScreen(kind, seed) {
     const rows = [];
     for (let y = 0; y < ROWS; y++) {
       let line = '';
-      for (let x = 0; x < SCREEN_TILES; x++) {
-        const h = edge(seed, x, y, 1);
-        const road = y >= 9 && y <= 11;
-        let ch;
-        if (kind === 'plain') {
-          if (y <= 1) ch = h < 0.55 ? '#' : '^';
-          else if (y >= 15) ch = h < 0.35 ? 'o' : '.';
-          else if (road) ch = h < 0.5 ? '=' : '-';
-          else if (h > 0.94) ch = '*';
-          else if (h > 0.9) ch = '^';
-          else ch = h < 0.5 ? '.' : ',';
-        } else if (kind === 'mire') {
-          // The road across the mire is mire. A dry road let a player walk the
-          // whole slough without sinking, so Help never arrived at all.
-          if (road) ch = h < 0.55 ? ';' : '~';
-          else if (y <= 1) ch = h < 0.5 ? 'w' : '!';
-          else if (y >= 15) ch = h < 0.4 ? 'w' : '~';
-          else ch = h < 0.22 ? ';' : h < 0.3 ? '!' : '~';
-        } else if (kind === 'town') {
-          if (y <= 3) ch = 'W';
-          else if (road) ch = h < 0.5 ? ':' : '-';
-          else if (h > 0.93) ch = 'X';
-          else ch = ':';
-        } else if (kind === 'interior') {
-          if (y <= 2) ch = 'W';
-          else if (y === 3) ch = h < 0.5 ? 'F' : 'f';
-          else ch = h < 0.04 ? 'r' : h < 0.5 ? 'F' : 'f';
-        } else if (kind === 'gate') {
-          if (y <= 4) ch = 'W';
-          else if (road) ch = ':';
-          else ch = h < 0.5 ? '.' : ',';
-        } else {
-          ch = '.';
-        }
-        line += ch;
-      }
+      for (let x = 0; x < SCREEN_TILES; x++) line += tileAt(kind, seed, x, y);
       rows.push(line);
     }
     return rows;

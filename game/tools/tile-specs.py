@@ -48,6 +48,11 @@ P = {
 TILES = {}
 NAMES = {}
 
+# Field tiles live in their own atlas and their own namespace: id 33 is a
+# cottage roof outdoors and a bed head indoors, so one dict cannot hold both.
+FTILES = {}
+FNAMES = {}
+
 # --------------------------------------------------------------- ground ----
 
 # The floorboards the rooms stand on. Two 7-px boards per tile, seam on rows 7
@@ -529,32 +534,816 @@ NAMES[48] = 'pail'
 TILES[48] = PAIL
 
 
-def check_shape(tid):
-    rows = TILES[tid]
-    assert len(rows) == 16, 'tile %d (%s) has %d rows' % (tid, NAMES[tid], len(rows))
+# ------------------------------------------------------------------ field --
+# The outdoor atlas never had a spec: ids 1..28 were painted straight into the
+# PNG, so nothing could diff them and the field could only ever be replaced
+# whole. That is why it has read as ground noise since the first pass. The
+# ground is authored here now, and every set piece is composited over the exact
+# ground it stands on, the way the cottage furniture is -- so a hedge runs on
+# through the gap in a fence instead of stopping at a square patch of grass.
+
+P.update({
+    'Z': '#2f4a24',  # grass, base
+    'G': '#4a6f2e',  # grass, blade
+    'D': '#1b2a17',  # grass and bog, deep shade
+    'F': '#b7c46a',  # bloom
+    'V': '#24405f',  # water and window glass, deep
+    'U': '#5d86a8',  # water and window glass, lit
+    'J': '#241a12',  # timber, near-black
+})
+
+
+def pick(x, y, seed):
+    """A stable 0..1 for one cell: a tile is authored once, and every render of
+    it is the same picture."""
+    h = ((x * 73856093) ^ (y * 19349663) ^ (seed * 83492791)) & 0xffffffff
+    h = (h * 2654435761) & 0xffffffff
+    return ((h >> 9) & 0x3fff) / 16383.0
+
+
+def blank(ch):
+    return [[ch] * 16 for _ in range(16)]
+
+
+def rows_of(g):
+    return [''.join(r) for r in g]
+
+
+def box(g, y0, y1, x0, x1, ch):
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            g[y][x] = ch
+
+
+def bg(tile, w=16):
+    return [''.join(tile[y % 16][x % 16] for x in range(w)) for y in range(16)]
+
+
+def grass(seed):
+    """Calm grass. The old ground was dense speckle, so a set piece standing in
+    it could not be told from the field around it."""
+    g = blank('Z')
+    for y in range(16):
+        for x in range(16):
+            if pick(x, y, seed) > 0.955:
+                g[y][x] = 'G'
+                if x < 15:
+                    g[y][x + 1] = 'D'
+    return rows_of(g)
+
+
+GRASS_A = grass(11)
+GRASS_B = grass(29)
+
+
+def clump():
+    """The tuft the hash scatters, so the grass has one deliberate accent."""
+    g = [list(r) for r in GRASS_A]
+    for x, top in ((6, 6), (7, 4), (8, 5), (9, 7)):
+        for y in range(top, 12):
+            g[y][x] = 'G'
+    for dy, dx in ((4, 7), (3, 8), (5, 9), (6, 8)):
+        g[dy][dx] = 'F'
+    box(g, 12, 12, 5, 10, 'D')
+    return rows_of(g)
+
+
+def road(seed, ruts=False):
+    g = blank('e')
+    for y in range(16):
+        for x in range(16):
+            h = pick(x, y, seed)
+            if h < 0.035:
+                g[y][x] = 'c'
+            elif h > 0.975:
+                g[y][x] = 'n'
+    if ruts:
+        for y in (4, 5, 10, 11):
+            for x in range(16):
+                if pick(x, y, seed + 5) < 0.7:
+                    g[y][x] = 's'
+    return rows_of(g)
+
+
+def mire(seed, pool=False):
+    g = blank('D' if pool else 's')
+    for y in range(16):
+        for x in range(16):
+            if pool:
+                if pick(x // 2, y // 2, seed) < 0.32:
+                    g[y][x] = 'k'
+            elif pick(x // 3, y, seed) > 0.70:
+                g[y][x] = 'D'
+            if pick(x, y, seed + 3) > 0.985:
+                g[y][x] = 'n'
+    return rows_of(g)
+
+
+def water(seed):
+    g = blank('V')
+    for y in range(16):
+        for x in range(16):
+            if pick(x // 2, y, seed) > 0.93:
+                g[y][x] = 'U'
+    return rows_of(g)
+
+
+MIRE = mire(19)
+
+
+def cobbles(shift, seed):
+    g = blank('d')
+    for y in range(16):
+        band = (y // 4) % 2
+        for x in range(16):
+            cx = (x + shift + band * 2) % 4
+            if y % 4 == 3 or cx == 3:
+                g[y][x] = 's'
+            elif y % 4 == 0:
+                g[y][x] = 't'
+    for y in range(16):
+        for x in range(16):
+            if pick(x, y, seed) > 0.97:
+                g[y][x] = 'k'
+    return rows_of(g)
+
+
+def flags(seed):
+    g = blank('d')
+    for y in range(16):
+        for x in range(16):
+            if y % 8 == 0 or x % 8 == 0:
+                g[y][x] = 's'
+            elif y % 8 == 1 or x % 8 == 1:
+                g[y][x] = 't'
+            elif pick(x, y, seed) > 0.965:
+                g[y][x] = 's'
+    return rows_of(g)
+
+
+def hedge(seed=41):
+    """The boundary at the top of the field, with an irregular skirt so it does
+    not end on the tile edge."""
+    g = blank('D')
+    for x in range(16):
+        for y in range(0, 16):
+            h = pick(x, y, seed)
+            g[y][x] = 'G' if h < 0.45 else ('Z' if h < 0.78 else 'D')
+            if h > 0.965:
+                g[y][x] = 'F'
+    for x in range(16):
+        skirt = 12 + (x * 7 + 3) % 4
+        for y in range(skirt, 16):
+            g[y][x] = 'Z' if (x + y) % 3 else 'D'
+    return rows_of(g)
+
+
+def drystone(seed=43):
+    g = blank('d')
+    for y in range(16):
+        band = (y // 5) % 2
+        for x in range(16):
+            cx = (x + band * 5) % 10
+            if y % 5 == 4 or cx == 9:
+                g[y][x] = 'J'
+            elif y % 5 == 0:
+                g[y][x] = 't'
+    for x in range(16):
+        skirt = 13 + (x * 5 + 1) % 3
+        for y in range(skirt, 16):
+            g[y][x] = 'Z' if (x + y) % 3 else 'D'
+    return rows_of(g)
+
+
+def roof(side):
+    """Half a thatched gable: the slope falls away from the ridge, which sits on
+    the boundary between the two tiles. Above the thatch is the shadow of the
+    next roof, so a row of houses reads as a street rather than a wall."""
+    g = blank('l')
+    for x in range(16):
+        d = (15 - x) if side == 'l' else x
+        top = d // 3
+        if top:
+            box(g, 0, top - 1, x, x, 'J')
+        box(g, top, top, x, x, 'k')
+        for y in range(top + 1, top + 6):
+            g[y][x] = 'n' if (y + x) % 3 else 'c'
+        box(g, top + 6, top + 6, x, x, 's')
+        box(g, top + 7, top + 7, x, x, 'J')
+    return rows_of(g)
+
+
+def cottage(inner):
+    """Plaster and a timber sill under the roof, with the window or door cut in."""
+    g = blank('l')
+    box(g, 0, 0, 0, 15, 'J')
+    box(g, 1, 1, 0, 15, 's')
+    for y in range(2, 15):
+        for x in range(16):
+            if pick(x, y, 51) > 0.985:
+                g[y][x] = 's'
+    for y, row in enumerate(inner, start=3):
+        for x, ch in enumerate(row):
+            if ch != ' ':
+                g[y][x] = ch
+    box(g, 15, 15, 0, 15, 'J')
+    return rows_of(g)
+
+
+WINDOW_IN = [
+    '  cccccccc   ',
+    '  cUUUUcUUc  ',
+    '  cUUUUcUUc  ',
+    '  cUUUUcUUc  ',
+    '  cUUUUcUUc  ',
+    '  cUUUUcUUc  ',
+    '  cccccccc   ',
+    '  llll llll  ',
+    '             ',
+    '             ',
+]
+
+DOOR_IN = [
+    '   cccccc    ',
+    '   ceeeeck   ',
+    '   ceeeeck   ',
+    '   ceeeeck   ',
+    '   cefeeck   ',
+    '   ceeeeck   ',
+    '   ceeeeck   ',
+    '   cccccck   ',
+    '             ',
+    '             ',
+]
+
+
+def well():
+    g = [[' '] * 32 for _ in range(16)]
+    box(g, 0, 1, 4, 27, 'J')
+    box(g, 2, 3, 3, 28, 's')
+    for y in range(4, 11):
+        box(g, y, y, 3, 4, 'c')
+        box(g, y, y, 27, 28, 'c')
+    box(g, 4, 8, 15, 16, 'c')
+    box(g, 9, 11, 13, 18, 'e')
+    box(g, 9, 9, 13, 18, 'J')
+    box(g, 12, 15, 6, 25, 'd')
+    box(g, 12, 12, 6, 25, 't')
+    box(g, 13, 13, 8, 23, 'J')
+    return rows_of(g)
+
+
+def fence_rail():
+    g = [list(r) for r in GRASS_A]
+    box(g, 6, 7, 0, 15, 'c')
+    box(g, 6, 6, 0, 15, 'n')
+    box(g, 8, 8, 0, 15, 's')
+    box(g, 10, 11, 0, 15, 'c')
+    box(g, 10, 10, 0, 15, 'n')
+    box(g, 12, 12, 0, 15, 's')
+    return rows_of(g)
+
+
+def fence_post():
+    g = [list(r) for r in GRASS_A]
+    box(g, 5, 15, 6, 9, 'c')
+    box(g, 5, 15, 6, 6, 'n')
+    box(g, 15, 15, 6, 9, 's')
+    for x in (6, 7, 9):
+        g[5][x] = 'c'
+    return rows_of(g)
+
+
+def signpost(part):
+    g = [list(r) for r in GRASS_A]
+    box(g, 0, 15, 7, 9, 'c')
+    box(g, 0, 15, 7, 7, 'n')
+    box(g, 0, 15, 9, 9, 's')
+    if part == 'arms':
+        box(g, 4, 6, 1, 8, 'c')
+        box(g, 4, 4, 1, 8, 'n')
+        box(g, 6, 6, 1, 8, 's')
+        box(g, 8, 10, 8, 15, 'c')
+        box(g, 8, 8, 8, 15, 'n')
+        box(g, 10, 10, 8, 15, 's')
+        for x in (2, 4, 6):
+            g[5][x] = 'J'
+        for x in (11, 13):
+            g[9][x] = 'J'
+    else:
+        box(g, 15, 15, 6, 10, 's')
+    return rows_of(g)
+
+
+def milestone():
+    g = [list(r) for r in GRASS_A]
+    box(g, 5, 15, 4, 11, 'd')
+    box(g, 5, 6, 4, 11, 't')
+    box(g, 7, 7, 5, 10, 'k')
+    box(g, 8, 11, 7, 8, 'k')
+    box(g, 15, 15, 4, 11, 's')
+    return rows_of(g)
+
+
+def tree(part):
+    g = [list(r) for r in GRASS_A]
+    if part == 'canopy':
+        box(g, 0, 14, 0, 15, 'D')
+        for y in range(16):
+            for x in range(16):
+                h = pick(x, y, 61)
+                if (x - 8) ** 2 + (y - 8) ** 2 > 110:
+                    g[y][x] = 'Z'
+                elif h < 0.45:
+                    g[y][x] = 'G'
+                elif h > 0.955:
+                    g[y][x] = 'F'
+    else:
+        box(g, 0, 11, 6, 9, 'e')
+        box(g, 0, 11, 6, 6, 'c')
+        box(g, 0, 11, 9, 9, 's')
+        box(g, 12, 12, 5, 10, 'e')
+        box(g, 13, 13, 4, 11, 's')
+    return rows_of(g)
+
+
+def bush():
+    g = [list(r) for r in GRASS_A]
+    for y in range(16):
+        for x in range(16):
+            if (x - 8) ** 2 / 30.0 + (y - 13) ** 2 / 12.0 < 1.0:
+                h = pick(x, y, 71)
+                g[y][x] = 'G' if h < 0.5 else ('Z' if h < 0.8 else 'D')
+    return rows_of(g)
+
+
+def blooms():
+    g = [list(r) for r in GRASS_A]
+    for x, y in ((3, 4), (4, 5), (10, 3), (11, 4), (6, 10), (12, 11), (2, 12)):
+        g[y][x] = 'F'
+        g[y + 1][x] = 'G'
+    return rows_of(g)
+
+
+def reeds():
+    g = [list(r) for r in MIRE]
+    for x, top in ((3, 3), (5, 6), (8, 2), (10, 5), (12, 4), (14, 7)):
+        for y in range(top, 13):
+            g[y][x] = 'G'
+        g[top][x] = 'F'
+    return rows_of(g)
+
+
+def stepping_stone():
+    g = [list(r) for r in MIRE]
+    box(g, 8, 11, 4, 11, 'd')
+    box(g, 8, 8, 4, 11, 't')
+    box(g, 12, 12, 4, 11, 'k')
+    return rows_of(g)
+
+
+def cliff(part):
+    g = blank('d')
+    if part == 'face':
+        for y in (3, 8, 13):
+            box(g, y, y, 0, 15, 't')
+        for x, top in ((4, 2), (9, 5), (13, 1)):
+            for y in range(top, min(16, top + 6)):
+                g[y][x] = 'J'
+    else:
+        for y in range(16):
+            for x in range(16):
+                h = pick(x, y, 81)
+                if y < 3 + (x * 5 + 2) % 3:
+                    g[y][x] = 'G' if h < 0.5 else 'Z'
+                elif y < 6:
+                    g[y][x] = 'D' if h < 0.5 else 'd'
+                elif y % 4 == 0:
+                    g[y][x] = 't'
+    return rows_of(g)
+
+
+def gate_post(side):
+    g = [list(r) for r in GRASS_A]
+    if side == 'l':
+        box(g, 0, 15, 1, 6, 'd')
+        box(g, 0, 2, 1, 6, 't')
+        box(g, 3, 3, 1, 6, 'J')
+        box(g, 4, 5, 4, 10, 'd')
+        box(g, 4, 4, 4, 10, 't')
+        g[6][5] = 'f'
+        g[7][5] = 'y'
+        g[8][5] = 'f'
+    else:
+        box(g, 0, 15, 9, 14, 'd')
+        box(g, 0, 2, 9, 14, 't')
+        box(g, 3, 3, 9, 14, 'J')
+        box(g, 4, 5, 5, 11, 'd')
+        box(g, 4, 4, 5, 11, 't')
+    return rows_of(g)
+
+
+def wicket():
+    g = [list(r) for r in GRASS_A]
+    box(g, 2, 15, 0, 15, 'J')
+    box(g, 2, 3, 0, 15, 's')
+    for x in (2, 6, 10, 14):
+        box(g, 4, 14, x, x, 'c')
+    box(g, 8, 9, 0, 15, 'c')
+    box(g, 14, 14, 0, 15, 's')
+    return rows_of(g)
+
+
+def cross(part):
+    g = [list(r) for r in GRASS_A]
+    if part == 'arms':
+        box(g, 6, 8, 1, 14, 'e')
+        box(g, 6, 6, 1, 14, 'c')
+        box(g, 8, 8, 1, 14, 's')
+        box(g, 9, 9, 1, 14, 'J')
+    else:
+        box(g, 0, 15, 6, 9, 'e')
+        box(g, 0, 15, 6, 6, 'c')
+        box(g, 0, 15, 9, 9, 's')
+        box(g, 15, 15, 5, 10, 'J')
+    return rows_of(g)
+
+
+def mud_bank():
+    g = [list(r) for r in MIRE]
+    for y in range(16):
+        for x in range(16):
+            edge = 6 + (x * 5 + 1) % 4
+            if y >= edge:
+                h = pick(x, y, 91)
+                g[y][x] = 'G' if h < 0.5 else ('Z' if h < 0.8 else 'D')
+    return rows_of(g)
+
+
+def stump():
+    """A dead tree standing in the mire. The slough needed something a player can
+    read as a landmark while the screen holds them in place: flat mud from edge
+    to edge gave no sense of where they were."""
+    g = [list(r) for r in MIRE]
+    box(g, 4, 13, 5, 10, 'e')
+    box(g, 4, 13, 5, 5, 'c')
+    box(g, 4, 13, 10, 10, 's')
+    box(g, 3, 3, 6, 9, 'e')
+    box(g, 2, 2, 7, 8, 'e')
+    box(g, 2, 2, 7, 8, 'G')
+    box(g, 3, 3, 6, 7, 'G')
+    for x, y in ((2, 13), (3, 14), (4, 12), (11, 12), (12, 14), (13, 13)):
+        g[y][x] = 'e'
+    for x, y in ((3, 15), (4, 15), (11, 15), (12, 15)):
+        g[y][x] = 'D'
+    return rows_of(g)
+
+
+def thorn(seed=101):
+    """A bramble. The field's bush is a friendly round shape; this is the thing
+    that grows where nothing else will, and it is what the way out of the slough
+    is scratched through."""
+    g = [list(r) for r in GRASS_A]
+    for y in range(3, 15):
+        for x in range(1, 15):
+            if ((x - 8) ** 2) / 36.0 + ((y - 10) ** 2) / 22.0 < 1.0:
+                h = pick(x, y, seed)
+                g[y][x] = 'D' if h < 0.55 else ('Z' if h < 0.8 else 'J')
+    for x, y in ((2, 9), (5, 3), (9, 2), (13, 6), (14, 11), (12, 14), (4, 13), (7, 12)):
+        g[y][x] = 'w'
+    return rows_of(g)
+
+
+def sedge():
+    """Marsh grass: a fan of blades out of the water with a seed head on the tall
+    ones, so the mire has an edge that is not a lawn."""
+    g = [list(r) for r in MIRE]
+    for x, top, lean in ((3, 6, -1), (5, 3, 0), (7, 4, 0), (9, 2, 0), (11, 5, 1), (13, 8, 1)):
+        for y in range(top, 14):
+            xx = max(0, min(15, x + (lean if y < top + 4 else 0)))
+            g[y][xx] = 'G'
+        g[top][x] = 'n'
+    return rows_of(g)
+
+
+def sunken_beam():
+    """A half-buried timber: something stood here before the mud did. It reads as
+    a fallen beam, not a bridge, because the middle of it is under the slough."""
+    g = [list(r) for r in MIRE]
+    box(g, 6, 10, 1, 14, 'e')
+    box(g, 6, 6, 1, 14, 'c')
+    box(g, 10, 10, 1, 14, 's')
+    box(g, 7, 9, 1, 2, 'n')
+    for x in (4, 9, 12):
+        g[7][x] = 'J'
+    for x in range(5, 11):
+        g[9][x] = 's'
+        g[10][x] = 's'
+    for x in (3, 12, 13):
+        g[11][x] = 'D'
+    return rows_of(g)
+
+
+def bog_pool():
+    """Deep standing water in the bog, with bubbles coming up. Without pools the
+    slough is a brown field; the pools are what make it a slough."""
+    g = blank('k')
+    for y in range(16):
+        for x in range(16):
+            h = pick(x // 2, y // 2, 111)
+            g[y][x] = 'V' if h > 0.52 else ('k' if h > 0.2 else 'D')
+    for x, y in ((6, 5), (9, 8), (4, 10), (11, 12)):
+        g[y][x] = 'n'
+        if y:
+            g[y - 1][x] = 'U'
+    return rows_of(g)
+
+
+def churned(seed=113):
+    """Boot-trodden mud. These are the marks the slough leaves on anyone who
+    crosses it, and the marks of a player the mire has held."""
+    g = [list(r) for r in MIRE]
+    for cx, cy in ((4, 5), (10, 9), (6, 12)):
+        box(g, cy, cy + 1, cx, cx + 1, 'k')
+        box(g, cy - 1, cy - 1, cx, cx + 1, 'D')
+    for x, y in ((7, 7), (12, 4), (3, 9)):
+        g[y][x] = 'n'
+    return rows_of(g)
+
+
+def boulder(seed=121):
+    g = [list(r) for r in GRASS_A]
+    for y in range(16):
+        for x in range(16):
+            dx, dy = (x - 8) / 6.5, (y - 11) / 5.0
+            if dx * dx + dy * dy < 1.0:
+                h = pick(x, y, seed)
+                g[y][x] = 't' if dy < -0.45 else ('d' if h < 0.8 else 's')
+    return rows_of(g)
+
+
+def boulder_big():
+    g = [[' '] * 32 for _ in range(16)]
+    for y in range(16):
+        for x in range(32):
+            dx, dy = (x - 15.5) / 13.0, (y - 10.5) / 6.5
+            if dx * dx + dy * dy < 1.0:
+                h = pick(x, y, 123)
+                g[y][x] = 't' if dy < -0.45 else ('d' if h < 0.72 else 's')
+    return rows_of(g)
+
+
+def dead_tree():
+    """Bare branches. The plain gets the tree that has lost its crown, and the
+    foot of Sinai is the same trunk, which is how the book shows that place --
+    burning, and nothing on it alive."""
+    g = [list(r) for r in GRASS_A]
+    box(g, 2, 15, 7, 9, 'e')
+    box(g, 2, 15, 7, 7, 'c')
+    box(g, 2, 15, 9, 9, 's')
+    for x0, y0, x1, y1 in ((7, 5, 3, 2), (9, 7, 13, 3), (8, 10, 4, 8), (9, 11, 12, 9)):
+        steps = max(abs(x1 - x0), abs(y1 - y0))
+        for i in range(steps + 1):
+            g[y0 + (y1 - y0) * i // steps][x0 + (x1 - x0) * i // steps] = 'e'
+    box(g, 15, 15, 6, 10, 's')
+    return rows_of(g)
+
+
+def crag(seed=131):
+    """A rock outcrop with grass on its shoulder, so a cliff line can step out and
+    back instead of running dead straight across the screen."""
+    g = blank('d')
+    for y in range(16):
+        for x in range(16):
+            h = pick(x, y, seed)
+            edge = 2 + (x * 3 + 1) % 5
+            if y < edge:
+                g[y][x] = 'G' if h < 0.5 else 'Z'
+            elif y < edge + 3:
+                g[y][x] = 't' if h < 0.6 else 'd'
+            elif y % 5 == 0:
+                g[y][x] = 't'
+            elif h > 0.93:
+                g[y][x] = 'J'
+    return rows_of(g)
+
+
+def wall(seed=141):
+    """Coursed stone for the gate's wall: squared blocks with mortar, so it reads
+    as built, unlike the drystone the field hedges along."""
+    g = blank('d')
+    for y in range(16):
+        band = (y // 4) % 2
+        for x in range(16):
+            cx = (x + band * 3) % 8
+            if y % 4 == 3 or cx == 7:
+                g[y][x] = 's'
+            elif y % 4 == 0:
+                g[y][x] = 't'
+            elif pick(x, y, seed) > 0.97:
+                g[y][x] = 't'
+    return rows_of(g)
+
+
+def coping():
+    """The cap course, so a wall can be one tile tall or six and still finish on a
+    line instead of on broken stone."""
+    g = [list(r) for r in wall()]
+    box(g, 0, 1, 0, 15, 't')
+    box(g, 2, 2, 0, 15, 'J')
+    for x in (3, 7, 11):
+        g[0][x] = 'd'
+        g[1][x] = 'd'
+    return rows_of(g)
+
+
+def cross_base():
+    g = [list(r) for r in GRASS_A]
+    box(g, 9, 13, 3, 12, 'd')
+    box(g, 9, 9, 3, 12, 't')
+    box(g, 13, 13, 3, 12, 's')
+    box(g, 10, 12, 7, 8, 'J')
+    return rows_of(g)
+
+
+def fallen_log(seed=151):
+    g = [list(r) for r in GRASS_A]
+    box(g, 5, 11, 0, 15, 'e')
+    box(g, 5, 5, 0, 15, 'c')
+    box(g, 11, 11, 0, 15, 's')
+    box(g, 6, 10, 0, 1, 'n')
+    for x in range(16):
+        if pick(x, 0, seed) > 0.6:
+            g[6][x] = 'G'
+    for x in (3, 8, 12):
+        g[8][x] = 'J'
+    box(g, 12, 12, 1, 14, 'D')
+    return rows_of(g)
+
+
+FIELD_GRASS_W = bg(GRASS_A, 32)
+BIG_BOULDER = cut(over(FIELD_GRASS_W, boulder_big()), 0)
+
+FNAMES[1] = 'grass'
+FTILES[1] = GRASS_A
+FNAMES[2] = 'grass, second scatter'
+FTILES[2] = GRASS_B
+FNAMES[3] = 'grass clump'
+FTILES[3] = clump()
+
+FNAMES[9] = 'road'
+FTILES[9] = road(12)
+FNAMES[10] = 'road, ruts'
+FTILES[10] = road(13, ruts=True)
+
+FNAMES[17] = 'mire'
+FTILES[17] = MIRE
+FNAMES[18] = 'mire, scum'
+FTILES[18] = mire(14)
+FNAMES[19] = 'bog pool'
+FTILES[19] = mire(15, pool=True)
+FNAMES[20] = 'water'
+FTILES[20] = water(16)
+
+FNAMES[25] = 'cobbles'
+FTILES[25] = cobbles(0, 17)
+FNAMES[26] = 'flagstone'
+FTILES[26] = flags(18)
+
+FNAMES[33] = 'roof, left'
+FTILES[33] = roof('l')
+FNAMES[34] = 'roof, right'
+FTILES[34] = roof('r')
+FNAMES[35] = 'cottage wall, window'
+FTILES[35] = cottage(WINDOW_IN)
+FNAMES[36] = 'cottage wall, door'
+FTILES[36] = cottage(DOOR_IN)
+
+FNAMES[37] = 'well, left'
+FTILES[37] = cut(over(FIELD_GRASS_W, well()), 0)
+FNAMES[38] = 'well, right'
+FTILES[38] = cut(over(FIELD_GRASS_W, well()), 1)
+
+FNAMES[39] = 'fence rail'
+FTILES[39] = fence_rail()
+FNAMES[40] = 'fence post'
+FTILES[40] = fence_post()
+
+FNAMES[41] = 'hedge'
+FTILES[41] = hedge()
+FNAMES[42] = 'drystone wall'
+FTILES[42] = drystone()
+
+FNAMES[43] = 'signpost, arms'
+FTILES[43] = signpost('arms')
+FNAMES[44] = 'signpost, post'
+FTILES[44] = signpost('post')
+
+FNAMES[45] = 'milestone'
+FTILES[45] = milestone()
+FNAMES[46] = 'tree, canopy'
+FTILES[46] = tree('canopy')
+FNAMES[47] = 'tree, trunk'
+FTILES[47] = tree('trunk')
+FNAMES[48] = 'bush'
+FTILES[48] = bush()
+
+FNAMES[49] = 'blooms'
+FTILES[49] = blooms()
+FNAMES[50] = 'reeds'
+FTILES[50] = reeds()
+FNAMES[51] = 'stepping stone'
+FTILES[51] = stepping_stone()
+FNAMES[52] = 'cliff face'
+FTILES[52] = cliff('face')
+FNAMES[53] = 'cliff top'
+FTILES[53] = cliff('top')
+FNAMES[54] = 'gate post, left'
+FTILES[54] = gate_post('l')
+FNAMES[55] = 'gate post, right'
+FTILES[55] = gate_post('r')
+FNAMES[56] = 'wicket'
+FTILES[56] = wicket()
+
+FNAMES[57] = 'cross, arms'
+FTILES[57] = cross('arms')
+FNAMES[58] = 'cross, upright'
+FTILES[58] = cross('upright')
+FNAMES[59] = 'mud bank'
+FTILES[59] = mud_bank()
+
+# The slough kit. Mud alone read as a brown field, so the bog gets the things a
+# bog is made of: dead wood standing in it, brambles at its rim, marsh grass,
+# standing water, and the marks of everyone who went in and came out.
+FNAMES[60] = 'swamp stump'
+FTILES[60] = stump()
+FNAMES[61] = 'thorn bush'
+FTILES[61] = thorn()
+FNAMES[62] = 'sedge'
+FTILES[62] = sedge()
+FNAMES[63] = 'sunken beam'
+FTILES[63] = sunken_beam()
+FNAMES[64] = 'bog pool'
+FTILES[64] = bog_pool()
+FNAMES[65] = 'churned mud'
+FTILES[65] = churned()
+
+# The mountain, the gate wall, the cross's footing and the wayside log.
+FNAMES[66] = 'boulder'
+FTILES[66] = boulder()
+FNAMES[67] = 'boulder, large left'
+FTILES[67] = cut(over(FIELD_GRASS_W, boulder_big()), 0)
+FNAMES[68] = 'boulder, large right'
+FTILES[68] = cut(over(FIELD_GRASS_W, boulder_big()), 1)
+FNAMES[69] = 'dead tree'
+FTILES[69] = dead_tree()
+FNAMES[70] = 'crag'
+FTILES[70] = crag()
+FNAMES[71] = 'gate wall'
+FTILES[71] = wall()
+FNAMES[72] = 'wall coping'
+FTILES[72] = coping()
+FNAMES[73] = 'cross base'
+FTILES[73] = cross_base()
+FNAMES[74] = 'cottage wall, plain'
+FTILES[74] = cottage([])
+FNAMES[75] = 'fallen log'
+FTILES[75] = fallen_log()
+
+
+def shape(tiles, names, tid):
+    rows = tiles[tid]
+    assert len(rows) == 16, 'tile %d (%s) has %d rows' % (tid, names[tid], len(rows))
     for i, r in enumerate(rows):
         assert len(r) == 16, 'tile %d (%s) row %d is %d chars: %r' % (
-            tid, NAMES[tid], i, len(r), r)
+            tid, names[tid], i, len(r), r)
         for ch in r:
             assert ch in P, 'tile %d (%s) row %d uses unmapped char %r' % (
-                tid, NAMES[tid], i, ch)
+                tid, names[tid], i, ch)
 
 
-def verify(path, ids=None):
+def check_shape(tid):
+    shape(TILES, NAMES, tid)
+
+
+def check_field(tid):
+    shape(FTILES, FNAMES, tid)
+
+
+def diff(path, tiles, names, ids):
     w, h, img = check_art.read_png(path)
-    ids = ids or sorted(TILES)
     bad = 0
     for tid in ids:
-        check_shape(tid)
+        shape(tiles, names, tid)
         cx = ((tid - 1) % 8) * 16
         cy = ((tid - 1) // 8) * 16
         if cx + 16 > w or cy + 16 > h:
             print('tile %2d %-18s no cell at %d,%d (atlas %dx%d)'
-                  % (tid, NAMES[tid], cx, cy, w, h))
+                  % (tid, names[tid], cx, cy, w, h))
             bad += 1
             continue
         miss = 0
-        for y, row in enumerate(TILES[tid]):
+        for y, row in enumerate(tiles[tid]):
             rb = img[cy + y]
             for x, ch in enumerate(row):
                 r, g, b, a = rb[(cx + x) * 4:(cx + x) * 4 + 4]
@@ -566,12 +1355,23 @@ def verify(path, ids=None):
                         print('  tile %d (%d,%d) want %s got #%02x%02x%02x a=%d'
                               % (tid, x, y, want, r, g, b, a))
         print('tile %2d %-18s at (%3d,%3d): %s'
-              % (tid, NAMES[tid], cx, cy, 'EXACT' if miss == 0 else 'DIFFERS %d px' % miss))
+              % (tid, names[tid], cx, cy, 'EXACT' if miss == 0 else 'DIFFERS %d px' % miss))
         bad += miss
     return bad == 0
 
 
-def atlas_row(row):
+def verify(path, ids=None):
+    return diff(path, TILES, NAMES, ids or sorted(TILES))
+
+
+FIELD_IDS = [1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 76))
+
+
+def verify_field(path, ids=None):
+    return diff(path, FTILES, FNAMES, ids or FIELD_IDS)
+
+
+def atlas_row(row, tiles=FTILES, names=FNAMES):
     """Print one atlas row (8 tiles, 128 px wide) as draw_map rows.
 
     A cell with no spec is a space, which draw_map leaves untouched, so a row
@@ -581,13 +1381,39 @@ def atlas_row(row):
         line = ''
         for col in range(8):
             tid = row * 8 + col + 1
-            if tid in TILES:
-                check_shape(tid)
-                line += TILES[tid][y]
+            if tid in tiles:
+                shape(tiles, names, tid)
+                line += tiles[tid][y]
             else:
                 line += ' ' * 16
         out.append(line)
     print(json.dumps(out, separators=(',', ':')))
+
+
+def page(first, last, c0=0, c1=None):
+    """Print atlas rows first..last as one draw_map: the legend, then every row
+    in order. A cell with no spec is a space, which draw_map leaves alone.
+
+    c0..c1 narrows the print to a slice of columns, so a wide atlas row can be
+    painted in blocks whose text is short enough to retype without dropping a
+    line."""
+    if c1 is None:
+        c1 = 7
+    legend = {k: v for k, v in P.items() if k != '.'}
+    print('LEGEND ' + json.dumps(legend, sort_keys=True))
+    out = []
+    for row in range(first, last + 1):
+        for y in range(16):
+            line = ''
+            for col in range(c0, c1 + 1):
+                tid = row * 8 + col + 1
+                if tid in FTILES:
+                    check_field(tid)
+                    line += FTILES[tid][y]
+                else:
+                    line += ' ' * 16
+            out.append(line)
+    print('ROWS ' + json.dumps(out))
 
 
 if __name__ == '__main__':
@@ -595,8 +1421,19 @@ if __name__ == '__main__':
     if cmd == 'rows':
         check_shape(int(sys.argv[2]))
         print(json.dumps(TILES[int(sys.argv[2])]))
+    elif cmd == 'frows':
+        check_field(int(sys.argv[2]))
+        print(json.dumps(FTILES[int(sys.argv[2])]))
     elif cmd == 'atlasrow':
         atlas_row(int(sys.argv[2]))
+    elif cmd == 'page':
+        page(int(sys.argv[2]), int(sys.argv[3]),
+             int(sys.argv[4]) if len(sys.argv) > 4 else 0,
+             int(sys.argv[5]) if len(sys.argv) > 5 else None)
+    elif cmd == 'field':
+        ok = verify_field(sys.argv[2])
+        print('ATLAS %s' % ('EXACT' if ok else 'DIFFERS'))
+        sys.exit(0 if ok else 1)
     else:
         ids = [int(a) for a in sys.argv[3:]] or None
         ok = verify(sys.argv[2], ids)

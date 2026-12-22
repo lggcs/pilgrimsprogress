@@ -142,9 +142,47 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
   legs instead of stopping at a square patch of floor. A piece must therefore
   never stand on a rug cell: its transparent parts would show boards through the
   rug instead;
-- the field tileset is 16 ground tiles and no set pieces, so the six outdoor
-  zones read as ground noise until hedges, fence, well, signpost and the gate
-  exist.
+- the field tileset is 53 tiles on an 8-column, 128×160 page, ids 1–3, 9–10,
+  17–20, 25–26 and 33–75. The loose ids are the ones painted before there was a
+  spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
+  pixel-exact. It holds three kits:
+  - **the street**: a two-tile thatched gable, a plaster wall with a mullioned
+    window and a plank door, a plain wall, a two-tile well, a two-tile signpost,
+    fence rail and post, hedge, drystone wall, milestone, tree canopy and trunk,
+    a bush and clumps of blooms;
+  - **the slough**: mire and scum, a bog pool, reeds, marsh sedge, a dead stump
+    standing in the mud, a bramble, a half-sunken beam, churned boot-marked mud,
+    a mud bank, and the old stone causeway;
+  - **Sinai and the gate**: cliff face and cliff top, crag, small and large
+    boulders, a dead tree, coursed wall with a cap course, the two gate posts
+    (a lantern on the left one), the wicket, and the wayside cross with its
+    stone footing.
+
+Ground and set pieces are separate cells. Every set piece is composited over
+the exact grass, mire or road it stands on — a hedge's skirt is grass, a stump's
+roots are mud — so a piece never floats on a square patch of a different ground.
+The atlas grew to 128×160 for the kit; ids 33–59 were already taken by the
+cottage, so the bog and the mountain continue at 60 without moving any id.
+
+Every outdoor screen is 30×17 tiles in three bands: a solid top (hedgerow,
+cottage roofs, gate wall or the mountain), the road on rows 9–11, and the verge
+under it. `tileAt()` in `src/game/world.js` lays those bands and a light scatter;
+every shape with a silhouette is a `patches` entry the zone authors, so a zone
+reads as a place rather than as a seed. Set pieces are solid, and the road rows
+are never patched, so nothing can wall the way on:
+- **the street** — a row of cottages with thatch, window and door, the well and
+  the signpost the neighbours gather at, a garden fence and a village tree;
+- **the plain** (pursuit, talk) — hedgerows and dry wall, milestone, fallen
+  trunk, wayside trees, blooms;
+- **the slough** — brambles on the rim, stumps standing out of the mud to steer
+  by, pools, sedge, reeds, the beam and the broken causeway. The road across it
+  stays mire, or Help never comes;
+- **Sinai** — a cliff hanging over the road for the whole crossing, crags,
+  boulders and a dead tree;
+- **the gate** — a coursed wall with a cap course, two posts, and the wicket
+  itself, with Goodwill on the road below it;
+- **the cross** — arms, upright and footing, on the rise past Sinai.
+
 
 The house is authored rather than generated: three 13×9 rooms (parlour with the
 hearth, sleeping corner with the bed and the cradle, the door out) laid side by
@@ -209,8 +247,9 @@ Reaching the gate ends the slice with an "END OF ACT I" card and sets
 
 - **Character art** — all ten figures are on 24×32 sheets, but no one has judged
   the six new ones on a phone yet (see "Art status").
-- **Level art** — the cottage is authored; the six outdoor zones are still
-  generated ground with no set pieces (see "Tiles").
+- **Level art** — the cottage and all six outdoor zones are authored now, but no
+  one has walked the new street, slough, mountain or gate on a phone (see
+  "Tiles"). The tile atlas diffs exact; the composition has not been judged.
 - **Slough feel** — the mechanic now engages, but no human has judged its
   difficulty or touch feel yet; the numbers are still provisional.
 - **Read-aloud** — a `readAloud` setting exists in state; no voice is shipped.
@@ -348,10 +387,11 @@ on that verdict:
 2. whether one fixed expression per figure is enough, or a second cell should be
    spent on a change of face mid-scene.
 
-The level art is the other open half: the cottage is authored room by room, but
-the six outdoor zones are still generated ground. Hedges, a fence, the well and
-signpost of the street, the mountain and the gate need the same authored
-treatment — see "Tiles".
+The level art is now authored in both halves: the cottage room by room, and the
+six outdoor zones from a field kit of 43 set pieces. What is open is judgement,
+not work: whether the street reads as a street, whether the slough is legible
+enough to cross without being lost in it, and whether Sinai hangs over the road
+the way the book describes. Those need a phone.
 
 The Slough's pace and hold are still open from the previous pass: the numbers were
 set by feel and no one has judged them on a phone since.

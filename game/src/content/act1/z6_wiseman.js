@@ -132,15 +132,25 @@
   PG.content.zone('act1.wiseman', {
     name: 'The Turning to Morality',
     act: 1,
-    kind: 'plain',
+    kind: 'mount',
     tileset: 'field',
     screens: [
-      { kind: 'plain', seed: 61 },
-      { kind: 'plain', seed: 62 },
-      { kind: 'plain', seed: 63 },
-      { kind: 'plain', seed: 64 },
-      { kind: 'plain', seed: 65 },
-      { kind: 'plain', seed: 66 }
+      { kind: 'mount', seed: 61 },
+      { kind: 'mount', seed: 62 },
+      { kind: 'mount', seed: 63 },
+      { kind: 'mount', seed: 64 },
+      { kind: 'mount', seed: 65 },
+      { kind: 'mount', seed: 66 }
+    ],
+    // Sinai stands over the road for the whole crossing -- cliff, crag and loose
+    // stone -- because the mountain is the argument. A dead tree at the foot and
+    // a split boulder where the path narrows keep the eye moving.
+    patches: [
+      { x: 34, y: 13, rows: ['l'] },
+      { x: 64, y: 13, rows: ['k'] },
+      { x: 92, y: 13, rows: ['mn'] },
+      { x: 118, y: 5, rows: ['qq'] },
+      { x: 150, y: 12, rows: ['l'] }
     ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.wiseman.meet',

@@ -92,6 +92,18 @@
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.street.open',
     exitTo: 'act1.pursuit',
+    // The well and the signpost the neighbours gather round, a garden fence, and
+    // a village tree: the street is the one place in the act where the way out is
+    // crowded with other people's property.
+    patches: [
+      { x: 11, y: 7, rows: ['GI'] },
+      { x: 44, y: 7, rows: ['g'] },
+      { x: 44, y: 8, rows: ['i'] },
+      { x: 20, y: 14, rows: ['cdcdcdcdcdcdcd'] },
+      { x: 56, y: 5, rows: ['h'] },
+      { x: 56, y: 6, rows: ['p'] },
+      { x: 78, y: 13, rows: ['bbbbbbbbbbbbbbbb'] }
+    ],
     props: [
       { id: 'well', x: 12 * PG.TILE, y: 6 * PG.TILE, look: true },
       { id: 'signpost', x: 44 * PG.TILE, y: 8 * PG.TILE, look: true }
