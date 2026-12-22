@@ -850,18 +850,12 @@ async function main() {
   g.stack.pop();
 
   section('sprite sheets');
-  const redrawn = ['christian_burden', 'christian', 'wife', 'child'];
-  const legacy = ['obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill'];
-  redrawn.forEach((n) => {
+  const figures = ['christian_burden', 'christian', 'wife', 'child',
+    'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill'];
+  figures.forEach((n) => {
     const img = g.assets.img(n);
     check('sheet ' + n + ' is a 72x96 nine-cell sheet',
       !!img && img.width === g.actor.SHEET_W && img.height === g.actor.SHEET_H,
-      img ? img.width + 'x' + img.height : 'no image');
-  });
-  legacy.forEach((n) => {
-    const img = g.assets.img(n);
-    check('unredrawn ' + n + ' is still one 16x24 cell',
-      !!img && img.width === 16 && img.height === 24,
       img ? img.width + 'x' + img.height : 'no image');
   });
 
@@ -890,7 +884,7 @@ async function main() {
   check('a walking figure alternates walk frames', new Set(cols).size === 2, cols.join(''));
 
   // The blitter must take one cell out of the sheet, not the whole image, and it
-  // must keep doing so for the six figures that have not been redrawn.
+  // must keep its fallback for any 16x24 image that turns up in the atlas.
   const calls = [];
   const probeCtx = {
     save() {}, restore() {}, translate() {}, scale() {},
@@ -902,11 +896,15 @@ async function main() {
   check('a sheet figure blits one 24x32 cell at 2x',
     calls.length === 1 && calls[0].join(',') === '0,0,24,32,48,64', JSON.stringify(calls));
 
-  const aged = g.actor.make({ id: 'aged', sprite: 'obstinate', x: 100, y: 100 });
+  // Every figure ships on a sheet now, so the fallback is exercised with a
+  // synthetic 16x24 image rather than by leaving one figure un-redrawn.
+  g.assets.images.legacy_probe = { width: 16, height: 24 };
+  const aged = g.actor.make({ id: 'aged', sprite: 'legacy_probe', x: 100, y: 100 });
   calls.length = 0;
   g.actor.draw(probeCtx, aged, { x: 0, y: 0, zoom: 2 });
-  check('an unredrawn figure still blits its whole 16x24 cell',
+  check('a 16x24 image still blits its whole cell, centred in the 24x32 frame',
     calls.length === 1 && calls[0].join(',') === '0,0,16,24,32,48', JSON.stringify(calls));
+  delete g.assets.images.legacy_probe;
 
   // The room has to wear the scene: the expression is only worth drawing if the
   // figure the conversation is about actually shows it, and only that figure.

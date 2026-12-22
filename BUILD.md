@@ -5,8 +5,8 @@ headless harness (577 checks) and has been walked on an Android phone from the
 title screen to the Slough. The Slough's Help beat was unreachable; fixed the
 same day (see "Slough" below).
 
-The art is **half reworked**: four figures are on the new 24×32 sheets, six are
-still placeholders. See "Art status" before judging the look.
+All **ten figures are redrawn** on the 24×32 sheet format. See "Art status" for
+how each one is built.
 
 ## Run it
 
@@ -52,12 +52,16 @@ The first figure pass was rejected:
 > "the graphics suck. Does not even look like actual people, no faces, the burden
 > looks like a fat belly, etc. We should revisit this after the act 1 prototype."
 
-**Four figures are redrawn; six are still the old placeholders.** Christian under
-the burden, Christian, the wife and the child are 24×32 sheet figures. Obstinate,
-Pliable, Help, Wiseman, Evangelist and Goodwill are still the rejected 16×24
-single cells; the blitter reads the image size and centres a legacy frame in the
-new cell, so the mix boots and the act plays end to end. The remaining six are the
-next art pass.
+**All ten figures are redrawn on 24×32 sheets.** The cottage four — Christian
+under the burden, Christian, the wife, the child — came first. The six the road
+adds were cut from the same bodies and patches: Obstinate (a sneer, brown hide,
+bare head), Pliable (eager, open-mouthed, green tunic), Help (kind, blue, level
+mouth), Mr. Worldly Wiseman (a smug half-smile, grey hair, red robe over a belt,
+a planted staff), Evangelist (solemn, pale robe, white beard) and Goodwill (the
+gatekeeper, welcome, green robe, dark beard). Each one wears exactly one
+expression, so he reads as a person with a temperament rather than as a palette
+swap. The blitter still recognises a 16×24 image and centres it in the new cell,
+but no figure in the atlas is one anymore.
 
 ### The figure sheet
 
@@ -104,9 +108,26 @@ One PNG per figure, 72×96 RGBA: three 24×32 columns by three rows.
   it hangs on the shoulder blade and past the silhouette, with a strap crossing
   the chest. The thing that read as a fat belly was a sack drawn over the stomach.
 
+- **A beard is a skin patch, not a drawing.** `beard()` recolours `S`/`s` to `d`
+  (= the hair colour) inside a span list on rows 10–12, so the chin keeps the
+  shape the face already had and the beard cannot break the silhouette. The back
+  of the head is computed *before* the beard is applied — a beard has no back —
+  and the expression cell is re-bearded after compositing, because a head patch
+  overwrites those rows.
+- **A staff is planted, not carried.** `plant_staff()` paints one `q` column
+  after the walk frames are derived, so the stick does not slide with the body
+  and the legs step behind it. The column sits at x 20 (front), x 19 (side) and
+  x 3 (back) and runs from row 8 to the ground.
+- **A robe is the woman's body with a belt.** `belt()` recolours the tunic row at
+  the waist to the leather colour, and the side view swaps the leg block for a
+  hem: the robed figures — Wiseman, Evangelist, Goodwill — read as standing under
+  cloth rather than as three more tunics.
+
 `tools/art-specs.py` is the source of truth. `check` validates every cell,
-`band <name> 0|1|2` prints one sheet row as `draw_map` input, and
-`verify <png> <name>` diffs an export against the spec pixel by pixel. All four
+`whole <name>` prints a figure's entire 96-row sheet as one `draw_map` (for a
+first render), `band <name> 0|1|2 [first last]` prints one sheet row — or one row
+range, for patching a strip of an otherwise finished sheet — and
+`verify <png> <name>` diffs an export against the spec pixel by pixel. All ten
 sheets currently verify `EXACT (0 mismatched pixels)`.
 
 ### Tiles
@@ -186,8 +207,10 @@ Reaching the gate ends the slice with an "END OF ACT I" card and sets
 
 ## What is stubbed or deferred
 
-- **Character art** — six of the ten figures are still the rejected 16×24
-  cells; the four cottage figures are on the new 24×32 sheets (see "Art status").
+- **Character art** — all ten figures are on 24×32 sheets, but no one has judged
+  the six new ones on a phone yet (see "Art status").
+- **Level art** — the cottage is authored; the six outdoor zones are still
+  generated ground with no set pieces (see "Tiles").
 - **Slough feel** — the mechanic now engages, but no human has judged its
   difficulty or touch feel yet; the numbers are still provisional.
 - **Read-aloud** — a `readAloud` setting exists in state; no voice is shipped.
@@ -307,7 +330,7 @@ pilgrimsprogress/
     src/content/act1/ z1_home … z8_gate
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png, tiles_interior.png,
-                      sprites/*.png (four 72x96 sheets, six 16x24 legacy), icons/
+                      sprites/*.png (ten 72x96 sheets), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
                       test/run.js
 ```
@@ -317,13 +340,18 @@ clear the site's data (or use SAVE & TITLE → new game).
 
 ## Next step
 
-Play it on the phone and judge the cottage four — Christian under the burden,
-Christian, the wife and the child — in the room where their scenes happen. Two
-decisions hang on that verdict:
+Play it on the phone and judge the six road figures — Obstinate, Pliable, Help,
+Wiseman, Evangelist and Goodwill — where their scenes happen. Two decisions hang
+on that verdict:
 
-1. whether the 24×32 sheet format and the derived walk read right at 2× zoom, and
-2. whether the remaining six figures can be cut from the same bodies and patches,
-   or whether a figure needs its own silhouette.
+1. whether the robe-and-beard bodies read as distinct men at 2× zoom, and
+2. whether one fixed expression per figure is enough, or a second cell should be
+   spent on a change of face mid-scene.
+
+The level art is the other open half: the cottage is authored room by room, but
+the six outdoor zones are still generated ground. Hedges, a fence, the well and
+signpost of the street, the mountain and the gate need the same authored
+treatment — see "Tiles".
 
 The Slough's pace and hold are still open from the previous pass: the numbers were
 set by feel and no one has judged them on a phone since.

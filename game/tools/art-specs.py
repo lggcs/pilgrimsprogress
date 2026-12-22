@@ -212,6 +212,31 @@ WOMAN_FRONT = [
     '....kkkkk....kkkkk......',
 ]
 
+
+# A robe: the woman's dress is already a floor-length garment, so the men who
+# wear one borrow it with a belt at the waist. At twelve pixels across a belt is
+# the only thing that tells a man's robe from a woman's gown.
+def belt(rows, y=21):
+    out = list(rows)
+    out[y] = out[y].replace('T', 'q')
+    return out
+
+
+ROBED_FRONT = belt(WOMAN_FRONT)
+
+# The same robe in profile: the standing man's torso, then a skirt where his legs
+# were, hemmed at the ankle to match the front.
+ROBED_SIDE = ADULT_SIDE[:24] + [
+    '.....kTTTTTTTTTTk.......',
+    '.....kTTTTTTTTTTk.......',
+    '.....kTTTTTTTTTTk.......',
+    '.....kttttttttttk.......',
+    '......kBBBBk............',
+    '......kBBBBk............',
+    '......kBBBBk............',
+    '......kkkkk.............',
+]
+
 # A child: shorter than an adult, and the head is wider than the shoulders --
 # the proportion, not the height, is what reads as a child. A head only 8 px
 # across leaves 4 px of skin, which cannot hold two eyes and a mouth.
@@ -337,6 +362,40 @@ def compose(front, patch):
     return list(patch) + list(front[len(patch):])
 
 
+# A beard is not a second head: it is the same oval with the sideburns, the
+# cheeks and the jaw turned to hair. Kept above row 13 so the mouth -- and so
+# the mouth's mood -- survives every face, and never applied to the back view,
+# which is hair from the crown down already.
+BEARD_FRONT = [(10, 7, 7), (10, 16, 16), (11, 8, 9), (11, 14, 15), (12, 8, 15)]
+BEARD_SIDE = [(10, 8, 9), (11, 8, 13)]
+
+
+def beard(rows, spans):
+    grid = [list(r) for r in rows]
+    for y, x0, x1 in spans:
+        for x in range(x0, x1 + 1):
+            if grid[y][x] in 'Ss':
+                grid[y][x] = 'd'
+    return [''.join(r) for r in grid]
+
+
+# A stick is planted in the ground, so it goes on after the walk frames are
+# derived: the legs step behind it and the stick stays where it was set down.
+# From behind the same hand is on the other side of the figure.
+STAFF_SPANS = {
+    'front': [(y, 20) for y in range(8, 32)],
+    'side': [(y, 19) for y in range(8, 32)],
+    'back': [(y, 3) for y in range(8, 32)],
+}
+
+
+def plant_staff(rows, view):
+    grid = [list(r) for r in rows]
+    for y, x in STAFF_SPANS[view]:
+        grid[y][x] = 'q'
+    return [''.join(r) for r in grid]
+
+
 # ---------------------------------------------------------------------------
 # Figures. `faces` are extra front-stand heads, drawn from row 0 of the cell.
 # ---------------------------------------------------------------------------
@@ -399,16 +458,135 @@ FACE_CHILD_AFRAID = [
     '.......kSSmmmmSSk.......',
 ]
 
+# The six who come to the dreamer on the road. Each carries its own set of the
+# same three rows -- brow, mouth, and the one pixel that lifts a corner -- so a
+# figure can be read from the face alone when the portrait is cropped in the
+# dialogue box.
+#
+# Obstinate: a solid brow ridge and a mouth pulled tight. Angry is brow, not eye.
+FACE_SNEER = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhhhhhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSSmmSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
+# Pliable: young and pleased with himself, so the mouth is an open grin.
+FACE_EAGER = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSmmmmmmSSk......',
+    '......kSSSmmmmSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
+# Help: the corners one row above the mouth's middle. That single row is the
+# difference between a smile and the same face at rest.
+FACE_KIND = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSmSSmSSSk......',
+    '......kSSSSmmSSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
+# Wiseman: only one corner lifts, and it lifts above the mouth line.
+FACE_SMUG = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSmSSSk......',
+    '......kSSSmmmmSSSk......',
+    '......kSSSSSSSSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
+# Evangelist: the brows level and the mouth carried a row low, which is what a
+# grave, closed mouth looks like on a head this size.
+FACE_SOLEMN = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSmmmmSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
+# Goodwill: the brows raised a row off the eyes, which reads as welcome rather
+# than as the neutral face with a smile drawn on it.
+FACE_WELCOME = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHShhSShhSHk......',
+    '......kSSSSSSSSSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSmmmmSSSk......',
+    '......kSSSSmmSSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
 FIGURES = {}
 
 
 def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
-           sack=False, body='adult', faces=()):
+           sack=False, body='adult', faces=(), bearded=False, staff=False):
     if body == 'adult':
         front, side = ADULT_FRONT, ADULT_SIDE
         head_rows = (3, 12)
     elif body == 'woman':
         front, side = WOMAN_FRONT, ADULT_SIDE
+        head_rows = (3, 12)
+    elif body == 'robed':
+        front, side = ROBED_FRONT, ROBED_SIDE
         head_rows = (3, 12)
     elif body == 'child':
         front, side = CHILD_FRONT, CHILD_SIDE
@@ -417,9 +595,15 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         raise ValueError(body)
 
     back = to_back(front, head_rows)
+    if bearded:
+        front = beard(front, BEARD_FRONT)
+        side = beard(side, BEARD_SIDE)
+        back = plant_staff(back, 'back') if staff else back
     # The face is cut from the plain body: the burden goes on afterwards, so a
     # strap or a corner of the sack that reaches the jaw is on the face cell too.
     face_cell = compose(front, faces[0]) if faces else None
+    if face_cell and bearded:
+        face_cell = beard(face_cell, BEARD_FRONT)
     if sack:
         front = burden(front, 'front')
         back = burden(back, 'back')
@@ -430,7 +614,7 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
     legend = {
         '.': None, 'k': K, 'T': tunic, 't': tunic2, 'L': leg, 'B': boot,
         'H': hair, 'h': hair2, 'S': skin2, 's': skin, 'w': EYE, 'p': K,
-        'm': K,
+        'm': K, 'd': hair,
         'c': '#94703f', 'q': '#45301d', 'e': '#8ec9df',
     }
     cells = {
@@ -444,6 +628,11 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         'side-step': step(side, [2, -2]),
         'side-face': blank(),
     }
+    if staff:
+        for key in ('front-stand', 'front-step', 'front-face'):
+            cells[key] = plant_staff(cells[key], 'front')
+        for key in ('side-stand', 'side-step'):
+            cells[key] = plant_staff(cells[key], 'side')
     FIGURES[name] = {'legend': legend, 'cells': cells}
     return FIGURES[name]
 
@@ -467,6 +656,40 @@ figure('child',
        skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
        tunic='#c4b9a3', tunic2='#8e846f', leg='#45301d', boot='#241a12',
        body='child', faces=[FACE_CHILD_AFRAID])
+
+# The six who meet him outside the house. Two coats and one workman's smock,
+# three robes -- the robe is what makes Wiseman, Evangelist and Goodwill read as
+# men of standing rather than as neighbours, and the belt is what keeps the robe
+# from reading as the woman's gown.
+figure('obstinate',
+       skin='#6f4527', skin2='#a06d45', hair='#2a1d14', hair2='#3f2c1e',
+       tunic='#8a6a3a', tunic2='#5f4826', leg='#45301d', boot='#241a12',
+       bearded=True, faces=[FACE_SNEER])
+
+figure('pliable',
+       skin='#7a4f2e', skin2='#b07a4f', hair='#8a6a3a', hair2='#a98b56',
+       tunic='#5c7a4a', tunic2='#3d5230', leg='#45301d', boot='#241a12',
+       faces=[FACE_EAGER])
+
+figure('help',
+       skin='#8a5a33', skin2='#b8845a', hair='#4a3a2a', hair2='#5f4a34',
+       tunic='#4a6478', tunic2='#33465a', leg='#45301d', boot='#241a12',
+       faces=[FACE_KIND])
+
+figure('wiseman',
+       skin='#8a5f3c', skin2='#b58a63', hair='#8e8b86', hair2='#a9a6a0',
+       tunic='#6a2f3a', tunic2='#431d25', leg='#45301d', boot='#241a12',
+       body='robed', bearded=True, staff=True, faces=[FACE_SMUG])
+
+figure('evangelist',
+       skin='#7a5232', skin2='#a8764c', hair='#b9b4a8', hair2='#8e8b86',
+       tunic='#cfc6b0', tunic2='#a89e88', leg='#45301d', boot='#241a12',
+       body='robed', bearded=True, faces=[FACE_SOLEMN])
+
+figure('goodwill',
+       skin='#6f4527', skin2='#a06d45', hair='#2a1d14', hair2='#3f2c1e',
+       tunic='#3f5442', tunic2='#2a3a2d', leg='#45301d', boot='#241a12',
+       body='robed', bearded=True, faces=[FACE_WELCOME])
 
 
 # ---------------------------------------------------------------------------
@@ -549,6 +772,22 @@ def band(name, band_index, first=0, last=None):
                                 for y in range(first, last + 1)]))
 
 
+def whole(name):
+    """Print the entire 72x96 sheet as one draw_map: all 96 rows, in sheet order.
+
+    A figure that has never been drawn needs every row, and three bands in three
+    calls is three chances to draw one of them at the wrong y. One call of 96
+    rows lands the whole sheet or nothing.
+    """
+    import json
+    fig = FIGURES[name]
+    legend = {k: v for k, v in fig['legend'].items() if k != '.'}
+    print('LEGEND ' + json.dumps(legend, sort_keys=True))
+    rows = [''.join(fig['cells'][k][y] for k in ORDER[r * 3:r * 3 + 3]).rstrip('.') or '.'
+            for r in range(3) for y in range(CELL_H)]
+    print('ROWS ' + json.dumps(rows))
+
+
 def verify(png, name):
     fig = FIGURES[name]
     w, h, img = check_art.read_png(png)
@@ -589,6 +828,8 @@ if __name__ == '__main__':
         band(sys.argv[2], int(sys.argv[3]),
              int(sys.argv[4]) if len(sys.argv) > 4 else 0,
              int(sys.argv[5]) if len(sys.argv) > 5 else None)
+    elif cmd == 'whole':
+        whole(sys.argv[2])
     elif cmd == 'verify':
         sys.exit(0 if verify(sys.argv[2], sys.argv[3]) else 1)
     else:
