@@ -213,30 +213,30 @@ The town generator composes a **house at a time**, because a terrace is houses
 and not bands. Each plan lays six houses whose widths share their party walls
 (a plan sums to 35 across a 30-column screen, so a screen seam always lands on a
 party wall); each house then fixes everything else from its own seed: three
-storeys or two, its wall material, its roof, which bay holds the door, and whether
-it keeps a shop. The wall cycles through four kits — stock brick, stone-dressed
-red brick, rendered and scored, white weatherboard — on `(i * 3 + seed) % 4`, so
-neighbours are never the same material twice and no single wall runs the length of
-the screen. Roofs alternate slate and pantile the same way: a field of four-row
-courses with one eave tile at the bottom, and a stack on the party wall only where
-the roof is slate. Windows come in two bays per house (one on a narrow cottage),
-stacked vertically, a casement on the top floor and a sash below, with the door or
-the shopfront in the ground floor of one bay. Rows: **roofs on 0–3**, the facade on
-**4–6**, pavement and gas lamps on 7, the road on 8–10, the near kerb and railings
-on 11, the near pavement on 12–13, and the backs of the houses behind you from 14
-down. The camera lifts 48 px above the dreamer's feet outdoors, so a phone shows
-**rows 2–10**: one row of roof field above every eave, the whole facade, the
-pavement and the road. Before the lift a player at the spawn saw the eaves and
-nothing above them, and the slate and pantile read as one long grey band.
+storeys or two, which bay holds the door, and whether it keeps a shop. The street
+is dressed to one era, not to a sampler: **two walls** — London stock brick and
+stucco render — alternate house by house, **one roof**, slate, and **one window**,
+a white sash in a stone surround, on every storey of every house, with the same
+stone surround on the panelled door. Variety comes from width, height, the door
+bay, the shop and the plinth, not from materials; a street of four wall colours and
+two roof colours read as a patchwork, and the brown pantile terraces merged into
+one long roof over several houses. The atlas keeps the red brick, weatherboard,
+pantile and casement tiles for the blocks further up the road, where a village does
+change its building stock. Rows: **roofs on 0–3**, the facade on **4–6**, pavement
+and gas lamps on 7, the road on 8–10, the near kerb and railings on 11, the near
+pavement on 12–13, and the backs of the houses behind you from 14 down. The camera
+lifts 48 px above the dreamer's feet outdoors, so a phone shows **rows 2–10**: one
+row of roof field above every eave, the whole facade, the pavement and the road.
+Before the lift a player at the spawn saw the eaves and nothing above them.
 
 The first version laid the terrace a row at a time and it was wrong in a way only
 a phone showed: a pane wherever the hash fell (a checkerboard of windows), a long
 stretch of blank brick, and a tree tile — composited over grass — dropped into the
 paving, so green showed through the street. Houses are composed now, the zone
 patches nothing grassy, and the harness asserts what the phone said was missing:
-a sash over every door, windows stacked in bays instead of scattered, at least
-three wall materials with none of them running more than three columns, at least
-two roof materials, and no second eave tile stacked under a roof.
+a sash over every door, windows stacked in bays instead of scattered, exactly two
+wall materials with the wall changing house by house, one slate over the whole
+street, and no second eave tile stacked under a roof.
 - **the street** — a Victorian terrace of brick and slate with sash windows,
   panelled doors, chimney stacks, gas lamps and area railings, with the well and
   the signpost the neighbours gather at, a trough and shop windows. The trees and

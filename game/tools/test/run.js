@@ -627,29 +627,32 @@ async function main() {
   }
   check('windows stack in bays, they do not scatter', unstacked === 0,
     unstacked + ' windows with no window under them');
-  const WALL = '6xz[9';
-  const walls = new Set();
-  let longestRun = 0;
-  for (let y = 4; y <= 6; y++) {
-    let run = 0;
-    let last = '';
-    for (const ch of streetRows[y]) {
-      if (WALL.indexOf(ch) < 0 || ch !== last) { run = 0; last = ch; }
-      if (WALL.indexOf(ch) < 0) continue;
-      walls.add(ch);
-      run += 1;
-      if (run > longestRun) longestRun = run;
-    }
+  // Row 5 is wall and window on every house, so it is where the material reads.
+  // A street of one era keeps to its few materials; what must not happen is one
+  // material running the length of it, because then the houses read as a single
+  // building with windows stuck on.
+  const WALL = '6z';
+  const seq = [];
+  for (const ch of streetRows[5]) if (WALL.indexOf(ch) >= 0) seq.push(ch);
+  const walls = new Set(seq);
+  const runs = [];
+  let last = '';
+  let flips = 0;
+  for (const ch of seq) {
+    if (ch !== last) { runs.push(1); if (last) flips++; } else runs[runs.length - 1]++;
+    last = ch;
   }
-  check('the terrace is built of more than one wall', walls.size >= 3,
+  check('the street keeps to two walls, not a sampler', walls.size === 2,
     Array.from(walls).sort().join(' '));
-  check('no one wall runs away with the terrace', longestRun <= 3,
-    longestRun + ' columns in a row');
+  check('the wall changes house by house, not in one slab',
+    flips >= 3 && Math.max(...runs) <= 8,
+    flips + ' changes, longest run ' + Math.max(...runs));
   const roofs = new Set();
   for (let y = 0; y <= 4; y++) {
     for (const ch of streetRows[y]) if ('{}@]'.indexOf(ch) >= 0) roofs.add(ch);
   }
-  check('the street wears more than one roof', roofs.size >= 2,
+  check('the street is roofed in one slate, not two colours of tile',
+    roofs.has(']') && roofs.has('{') && !roofs.has('}') && !roofs.has('@'),
     Array.from(roofs).sort().join(' '));
   let drip = 0;
   for (let x = 0; x < streetRows[0].length; x++) {

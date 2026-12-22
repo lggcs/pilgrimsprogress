@@ -148,26 +148,21 @@
     return { i, w: plan[i], lx: x - left };
   }
 
-  // A village street was not built in one go. Each house brings its own wall and
-  // its own roof, and the four walls cycle with the house index so that no two
-  // neighbours wear the same one: that, more than the heights, is what keeps the
-  // row from reading as a single building. The sash and the door carry their own
-  // stone surround, so one of each serves every material; the stock brick house
-  // keeps the brick-backed pair the street already had.
+  // A street has the grammar of its era, so the materials are the era's, not a
+  // sampler: stock brick or stucco, slate over both, a white sash in a stone
+  // surround on every upper floor, and a panelled door in the same surround. Two
+  // walls, one roof, one window. What makes the houses different is their width,
+  // their height, which bay holds the door and whether they keep a shop.
   const TOWN_WALLS = [
-    { wall: '6', sash: '7', door: '8', plinth: '9' },
-    { wall: 'x', sash: '_', door: '`', plinth: 'x' },
-    { wall: 'z', sash: '_', door: '`', plinth: 'z' },
-    { wall: '[', sash: '_', door: '`', plinth: '[' }
+    { wall: '6', sash: '_', door: '`', plinth: '9' },
+    { wall: 'z', sash: '_', door: '`', plinth: 'z' }
   ];
   const SLATE_ROOF = { field: ']', eave: '{' };
-  const PANTILE_ROOF = { field: '}', eave: '@' };
-  const CASEMENT = '$';
 
-  // What one house decides for itself: how many storeys, which wall, which roof,
-  // which bays carry windows and where the front door stands. A cottage is two
-  // storeys with the eave a row lower and a warmer roof, which is enough for the
-  // eye to read two neighbours as two buildings.
+  // What one house decides for itself: how many storeys, which wall, which bays
+  // carry windows and where the front door stands. The wall alternates with the
+  // house, so two neighbours never wear the same one, and the eave steps with the
+  // storeys, so a terrace of one roof still reads as several buildings.
   function townStyle(seed, i, w) {
     const three = edge(seed, i, 0, 5) < 0.55;
     const eave = three ? (edge(seed, i, 1, 9) < 0.22 ? 2 : 3) : 4;
@@ -176,8 +171,8 @@
       three,
       eave,
       bays,
-      wall: TOWN_WALLS[(i * 3 + seed) % TOWN_WALLS.length],
-      roof: three ? SLATE_ROOF : PANTILE_ROOF,
+      wall: TOWN_WALLS[i % TOWN_WALLS.length],
+      roof: SLATE_ROOF,
       door: bays[edge(seed, i, 2, 6) < 0.5 ? 0 : bays.length - 1],
       shop: w >= 6 && edge(seed, i, 3, 7) < 0.34
     };
@@ -233,23 +228,20 @@
       const s = townStyle(seed, house.i, house.w);
       const party = house.lx === 0 || house.lx === house.w - 1;
       const bay = s.bays.indexOf(house.lx) >= 0;
-      const top = y === s.eave + 1;
 
       if (y < s.eave) return s.roof.field;
       if (y === s.eave) {
         // The stack stands on the party wall a house ends with; the other party
         // column is the seam between two screens, where a stack would have no
-        // wall behind it on the next one. Only a slate roof gets one, because
-        // the stack tile is drawn through slate.
+        // wall behind it on the next one.
         if (party && s.three && house.lx === house.w - 1) return '/';
         return s.roof.eave;
       }
       if (y <= 6) {
         if (party) return y === 6 ? s.wall.plinth : s.wall.wall;
         if (!bay) return y === 6 ? s.wall.plinth : s.wall.wall;
-        // Upstairs carries the windows, a smaller one at the very top; the ground
-        // floor is the door, the shop, or one window, never a pane in every bay.
-        if (top) return CASEMENT;
+        // The bay carries one sash per storey, the same sash all the way up; the
+        // ground floor of the bay is the door, the shop, or that sash.
         if (y === 6) {
           if (house.lx === s.door) return s.wall.door;
           if (s.shop) return '%';
