@@ -691,6 +691,19 @@ figure('goodwill',
        tunic='#3f5442', tunic2='#2a3a2d', leg='#45301d', boot='#241a12',
        body='robed', bearded=True, faces=[FACE_WELCOME])
 
+# The Street's own people. They are not in the story and never say a line of
+# their own, but a street with nobody in it is a set, not a place: the woman at
+# her door who laughs, and the carter who stops his horse to watch.
+figure('street_woman',
+       skin='#7a4f2e', skin2='#b07a4f', hair='#3d2c1c', hair2='#5a3f26',
+       tunic='#4a5468', tunic2='#2f3646', leg='#3a3f4c', boot='#241a12',
+       body='woman', faces=[FACE_SMUG])
+
+figure('street_man',
+       skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
+       tunic='#7a6a45', tunic2='#54492e', leg='#45301d', boot='#241a12',
+       bearded=True, faces=[FACE_EAGER])
+
 
 # ---------------------------------------------------------------------------
 

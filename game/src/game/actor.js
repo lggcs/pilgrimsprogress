@@ -31,6 +31,13 @@
         flip: false,
         scene: def.scene || null,
         look: def.look || null,
+        // A creature or a vehicle is a strip: frames laid side by side, feet on
+        // the cell's bottom row. `cellW` is what tells the blitter which of the
+        // three kinds of image it has been handed.
+        cellW: def.cellW || 0,
+        wander: def.wander || null,
+        patrol: def.patrol || null,
+        wait: 0,
         block: def.block !== false,
         radius: def.radius || 22,
         hidden: !!def.hidden,
@@ -113,11 +120,19 @@
       const sinkDrop = inMire ? Math.round(PG.slough.sink * 3) : 0;
       const jiggle = inMire && PG.slough.stuck ? Math.round(Math.sin(PG.loop.time * 14) * 1.5) : 0;
       const sheet = img.width === SHEET_W && img.height === SHEET_H;
-      const w = sheet ? SPR_W : 16;
-      const h = sheet ? SPR_H : 24;
+      // A strip is one row of equal cells: the dog, the cat, the hen, the gig.
+      // The cell width comes from the cast entry, because a carriage and a
+      // chicken are the same kind of image and only the numbers differ.
+      const cw = a.cellW || 0;
+      const strip = !sheet && cw > 0 && img.height === SPR_H && img.width % cw === 0;
+      const w = strip ? cw : (sheet ? SPR_W : 16);
+      const h = strip ? SPR_H : (sheet ? SPR_H : 24);
       let sx = 0;
       let sy = 0;
-      if (sheet) {
+      if (strip) {
+        const frames = Math.max(1, Math.round(img.width / cw));
+        sx = (frames > 1 ? Math.floor(a.bobT / 2) % frames : 0) * cw;
+      } else if (sheet) {
         // Whoever is speaking wears their trouble on their face for the length of
         // the scene; the rest of the room stays neutral.
         const speaker = PG.dlg && PG.dlg.active && PG.dlg.speakerInfo ? PG.dlg.speakerInfo() : null;

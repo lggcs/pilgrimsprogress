@@ -89,24 +89,59 @@
       { kind: 'town', seed: 23 },
       { kind: 'town', seed: 24 }
     ],
-    start: { x: 40, y: 10 * PG.TILE + 12 },
+    start: { x: 40 * PG.TILE, y: 9 * PG.TILE + 12 },
     entry: 'act1.street.open',
     exitTo: 'act1.pursuit',
-    // The well and the signpost the neighbours gather round, a garden fence, and
-    // a village tree: the street is the one place in the act where the way out is
-    // crowded with other people's property.
+    // The terrace runs on from the generator; the zone sets the things a street
+    // is remembered by: the parish well the neighbours gather round, the signpost
+    // with its arm broken off, a tree, a trough, and the shop the crowd comes out
+    // of. Nothing is patched on rows 8-10: that is the road, and the road is the
+    // way on.
     patches: [
       { x: 11, y: 7, rows: ['GI'] },
-      { x: 44, y: 7, rows: ['g'] },
-      { x: 44, y: 8, rows: ['i'] },
-      { x: 20, y: 14, rows: ['cdcdcdcdcdcdcd'] },
-      { x: 56, y: 5, rows: ['h'] },
-      { x: 56, y: 6, rows: ['p'] },
-      { x: 78, y: 13, rows: ['bbbbbbbbbbbbbbbb'] }
+      { x: 44, y: 6, rows: ['g'] },
+      { x: 44, y: 7, rows: ['i'] },
+      { x: 56, y: 6, rows: ['h'] },
+      { x: 56, y: 7, rows: ['p'] },
+      { x: 52, y: 12, rows: ['&'] },
+      { x: 24, y: 11, rows: ['<'] },
+      { x: 76, y: 11, rows: ['<'] },
+      { x: 96, y: 6, rows: ['h'] },
+      { x: 96, y: 7, rows: ['p'] }
     ],
     props: [
-      { id: 'well', x: 12 * PG.TILE, y: 6 * PG.TILE, look: true },
-      { id: 'signpost', x: 44 * PG.TILE, y: 8 * PG.TILE, look: true }
+      { id: 'well', x: 11 * PG.TILE, y: 7 * PG.TILE, look: true },
+      { id: 'signpost', x: 44 * PG.TILE, y: 7 * PG.TILE, look: true }
+    ],
+    // The neighbours, the trades, and the animals. Every one of them moves: the
+    // women drift about their doors, the carter walks his round, the boy runs the
+    // length of the road, the dog follows nobody in particular, the hens work the
+    // gutter, and the gig comes down the middle of the street and turns round at
+    // the end of it.
+    cast: [
+      { id: 'wife_a', sprite: 'street_woman', x: 35 * PG.TILE, y: 7 * PG.TILE + 12,
+        wander: { x0: 31 * PG.TILE, x1: 40 * PG.TILE, y0: 6 * PG.TILE + 10, y1: 7 * PG.TILE + 14 } },
+      { id: 'wife_b', sprite: 'street_woman', x: 92 * PG.TILE, y: 7 * PG.TILE + 12,
+        wander: { x0: 88 * PG.TILE, x1: 98 * PG.TILE, y0: 6 * PG.TILE + 10, y1: 7 * PG.TILE + 14 } },
+      { id: 'carter', sprite: 'street_man', x: 45 * PG.TILE, y: 7 * PG.TILE + 12,
+        patrol: { x0: 42 * PG.TILE, x1: 54 * PG.TILE, y: 7 * PG.TILE + 12, dir: 1 } },
+      { id: 'carter_b', sprite: 'street_man', x: 70 * PG.TILE, y: 12 * PG.TILE + 10,
+        patrol: { x0: 62 * PG.TILE, x1: 82 * PG.TILE, y: 12 * PG.TILE + 10, dir: 1 } },
+      { id: 'boy', sprite: 'child', x: 39 * PG.TILE, y: 9 * PG.TILE + 10, speed: 66,
+        wander: { x0: 34 * PG.TILE, x1: 47 * PG.TILE, y0: 8 * PG.TILE + 6, y1: 10 * PG.TILE + 12 } },
+      { id: 'neighbour_a', sprite: 'pliable', x: 30 * PG.TILE, y: 7 * PG.TILE + 12 },
+      { id: 'neighbour_b', sprite: 'obstinate', x: 48 * PG.TILE, y: 7 * PG.TILE + 12 },
+      { id: 'gig', sprite: 'carriage', x: 24 * PG.TILE, y: 9 * PG.TILE + 11, cellW: 48, speed: 92,
+        patrol: { x0: 18 * PG.TILE, x1: 106 * PG.TILE, y: 9 * PG.TILE + 11, dir: 1 } },
+      { id: 'dog', sprite: 'dog', x: 33 * PG.TILE, y: 11 * PG.TILE + 12, cellW: 24, speed: 76,
+        wander: { x0: 28 * PG.TILE, x1: 50 * PG.TILE, y0: 9 * PG.TILE, y1: 13 * PG.TILE + 12 } },
+      { id: 'cat', sprite: 'cat', x: 26 * PG.TILE, y: 12 * PG.TILE + 14, cellW: 24 },
+      { id: 'hen_a', sprite: 'chicken', x: 61 * PG.TILE, y: 12 * PG.TILE + 12, cellW: 24, speed: 40,
+        wander: { x0: 58 * PG.TILE, x1: 66 * PG.TILE, y0: 11 * PG.TILE, y1: 13 * PG.TILE + 10 } },
+      { id: 'hen_b', sprite: 'chicken', x: 64 * PG.TILE, y: 12 * PG.TILE + 8, cellW: 24, speed: 40,
+        wander: { x0: 58 * PG.TILE, x1: 66 * PG.TILE, y0: 12 * PG.TILE, y1: 13 * PG.TILE + 10 } },
+      { id: 'hen_c', sprite: 'chicken', x: 68 * PG.TILE, y: 12 * PG.TILE + 4, cellW: 24, speed: 40,
+        wander: { x0: 58 * PG.TILE, x1: 66 * PG.TILE, y0: 11 * PG.TILE, y1: 13 * PG.TILE + 10 } }
     ]
   });
 })(window.PG);

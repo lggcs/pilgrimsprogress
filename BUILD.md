@@ -1,12 +1,13 @@
 # The Dreamer's Road — Act I build notes
 
 Status: **playable vertical slice**, 2026-12-22. Boots and plays end to end in the
-headless harness (577 checks) and has been walked on an Android phone from the
+headless harness (585 checks) and has been walked on an Android phone from the
 title screen to the Slough. The Slough's Help beat was unreachable; fixed the
 same day (see "Slough" below).
 
-All **ten figures are redrawn** on the 24×32 sheet format. See "Art status" for
-how each one is built.
+All **twelve figures are redrawn** on the 24×32 sheet format, and the street's
+animals and carriage are drawn as wide strips. See "Art status" for how each one
+is built.
 
 ## Run it
 
@@ -52,16 +53,37 @@ The first figure pass was rejected:
 > "the graphics suck. Does not even look like actual people, no faces, the burden
 > looks like a fat belly, etc. We should revisit this after the act 1 prototype."
 
-**All ten figures are redrawn on 24×32 sheets.** The cottage four — Christian
+**All twelve figures are redrawn on 24×32 sheets.** The cottage four — Christian
 under the burden, Christian, the wife, the child — came first. The six the road
 adds were cut from the same bodies and patches: Obstinate (a sneer, brown hide,
 bare head), Pliable (eager, open-mouthed, green tunic), Help (kind, blue, level
 mouth), Mr. Worldly Wiseman (a smug half-smile, grey hair, red robe over a belt,
 a planted staff), Evangelist (solemn, pale robe, white beard) and Goodwill (the
-gatekeeper, welcome, green robe, dark beard). Each one wears exactly one
-expression, so he reads as a person with a temperament rather than as a palette
-swap. The blitter still recognises a 16×24 image and centres it in the new cell,
-but no figure in the atlas is one anymore.
+gatekeeper, welcome, green robe, dark beard). The two the street adds are
+neighbours rather than pilgrims — a woman in a grey-blue gown with her hair
+pinned up and a smile she does not mean, and a bearded carter in a tan smock.
+Each one wears exactly one expression, so he reads as a person with a
+temperament rather than as a palette swap. The blitter still recognises a 16×24
+image and centres it in the new cell, but no figure in the atlas is one anymore.
+
+### The strip sprite
+
+Animals and vehicles are wider than they are tall, so `tools/creature-specs.py`
+draws them as **strips**: one PNG of 24×32 or 32-tall cells laid side by side,
+feet on the bottom row, and the zone declares the cell width — `{ sprite: 'dog',
+cellW: 24 }`. The blitter tells the three formats apart by the image itself:
+
+| image | meaning |
+| --- | --- |
+| 72×96 | the figure sheet (three rows of three 24×32 cells) |
+| 32 tall, width divisible by `cellW` | a strip; frame `n` is `cellW` wide |
+| anything else | a legacy 16×24 cell, centred in the 24×32 frame |
+
+A strip with more than one frame alternates on `bobT`, the same clock the figure
+walk frames use, so a dog trots and a gig's wheels turn while it is moving and
+holds still when it stops. That is the whole animation: two frames, no tween,
+which is what pixel art wants. `python3 tools/creature-specs.py verify
+assets/sprites/carriage.png carriage` diffs the export against the spec.
 
 ### The figure sheet
 
@@ -142,14 +164,22 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
   legs instead of stopping at a square patch of floor. A piece must therefore
   never stand on a rug cell: its transparent parts would show boards through the
   rug instead;
-- the field tileset is 53 tiles on an 8-column, 128×160 page, ids 1–3, 9–10,
-  17–20, 25–26 and 33–75. The loose ids are the ones painted before there was a
+- the field tileset is 64 tiles on an 8-column, 128×176 page, ids 1–3, 9–10,
+  17–20, 25–26 and 33–86. The loose ids are the ones painted before there was a
   spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
-  pixel-exact. It holds three kits:
+  pixel-exact. It holds four kits:
   - **the street**: a two-tile thatched gable, a plaster wall with a mullioned
     window and a plank door, a plain wall, a two-tile well, a two-tile signpost,
     fence rail and post, hedge, drystone wall, milestone, tree canopy and trunk,
     a bush and clumps of blooms;
+  - **the town** (ids 76–86, added for the street): stock brick in its running
+    bond and the lime mortar between the courses, a white sash window, a six-panel
+    door, two slate courses laid a half-tile apart, a chimney stack, a gas lamp on
+    its post with its glass lit, iron area railings, a horse trough, a shop window,
+    and the painted plinth a terrace stands on. The kit is built from the same
+    32 colours as everything else — brick is the tan and the red, mortar the lime,
+    slate the grey-blue and its shadow — so a Victorian terrace sits on the same
+    street as a thatched cottage without the palette turning into a paintbox;
   - **the slough**: mire and scum, a bog pool, reeds, marsh sedge, a dead stump
     standing in the mud, a bramble, a half-sunken beam, churned boot-marked mud,
     a mud bank, and the old stone causeway;
@@ -161,17 +191,27 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
 Ground and set pieces are separate cells. Every set piece is composited over
 the exact grass, mire or road it stands on — a hedge's skirt is grass, a stump's
 roots are mud — so a piece never floats on a square patch of a different ground.
-The atlas grew to 128×160 for the kit; ids 33–59 were already taken by the
-cottage, so the bog and the mountain continue at 60 without moving any id.
+The atlas grew to 128×160 for the field kit and 128×176 for the town; ids 33–59
+were already taken by the cottage, so the bog and the mountain continue at 60 and
+the town takes 76 without moving any id.
 
-Every outdoor screen is 30×17 tiles in three bands: a solid top (hedgerow,
-cottage roofs, gate wall or the mountain), the road on rows 9–11, and the verge
-under it. `tileAt()` in `src/game/world.js` lays those bands and a light scatter;
-every shape with a silhouette is a `patches` entry the zone authors, so a zone
-reads as a place rather than as a seed. Set pieces are solid, and the road rows
-are never patched, so nothing can wall the way on:
-- **the street** — a row of cottages with thatch, window and door, the well and
-  the signpost the neighbours gather at, a garden fence and a village tree;
+Every outdoor screen is 30×17 tiles. `tileAt()` in `src/game/world.js` lays the
+bands and a light scatter; every shape with a silhouette is a `patches` entry the
+zone authors, so a zone reads as a place rather than as a seed. Set pieces are
+solid, and the road rows are never patched, so nothing can wall the way on.
+
+The town generator lays a taller stack than the road zones, because a terrace is
+a facade and the camera at 2× shows only eight rows: chimney and slate on row 0,
+slate to row 2, brick and sashes on 3–4, a shopfront or more sash on 5, a door or
+the plinth on 6, pavement and gas lamps on 7, **the road on rows 8–10**, railings
+and the near pavement on 11–13, and the near side's roofs from 14 down. A modulo
+on the column decides which house is which — a chimney every eleventh, a shop
+every twenty-third, a door every ninth, a lamp every seventeenth — so the terrace
+repeats the way a street does, and the landmarks are authored on top of it:
+- **the street** — a Victorian terrace of brick and slate with sash windows,
+  panelled doors, chimney stacks, gas lamps and area railings, with the well and
+  the signpost the neighbours gather at, a trough, a shop window and a village
+  tree;
 - **the plain** (pursuit, talk) — hedgerows and dry wall, milestone, fallen
   trunk, wayside trees, blooms;
 - **the slough** — brambles on the rim, stumps standing out of the mud to steer
@@ -196,11 +236,14 @@ window was the hole: it is glass in a wall, not a doorway, and while it stayed
 walkable he could step up through it onto the plaster and walk the length of the
 house behind the woodwork.
 
-The interior renders at **2×** (`zoom: 2` on the zone): the camera, the tile
-blitter and the sprite blitter all scale, so a 16-px tile fills 32 px and the
-viewport holds 15 tiles, which is a room rather than a hall at 480×270. One
-3×2 hearth rug lies in the parlour and nowhere else; a second rug in each room
-read as scatter.
+Every zone renders at **2×**: `world.load` sets `PG.camera.zoom = zone.zoom || 2`,
+and the camera, the tile blitter and the sprite blitter all scale, so a 16-px tile
+fills 32 px and the viewport holds 15 × 8.4 tiles at 480×270. It began as an
+interior-only trick — a room rather than a hall — but the same 2× is what makes an
+outdoor frame read as a place: at 1× a Victorian terrace is a strip of 16-px
+squares, at 2× it is brick and a sash window. A zone may still override the
+factor; nothing currently does. One 3×2 hearth rug lies in the parlour and nowhere
+else; a second rug in each room read as scatter.
 
 The way out is **the doorway, not the rim**. Indoors the far edge of the map is
 a wall now: walking to it stops him, so the house can be crossed as often as you
@@ -245,10 +288,10 @@ Reaching the gate ends the slice with an "END OF ACT I" card and sets
 
 ## What is stubbed or deferred
 
-- **Character art** — all ten figures are on 24×32 sheets, but no one has judged
-  the six new ones on a phone yet (see "Art status").
+- **Character art** — all twelve figures are on 24×32 sheets, but no one has
+  judged the eight road-and-street ones on a phone yet (see "Art status").
 - **Level art** — the cottage and all six outdoor zones are authored now, but no
-  one has walked the new street, slough, mountain or gate on a phone (see
+  one has walked the new terrace, slough, mountain or gate on a phone (see
   "Tiles"). The tile atlas diffs exact; the composition has not been judged.
 - **Slough feel** — the mechanic now engages, but no human has judged its
   difficulty or touch feel yet; the numbers are still provisional.
@@ -311,6 +354,12 @@ then drives the real game loop. It checks:
 - a sheet figure blits one 24×32 cell out of its 72×96 page, an unredrawn figure
   still blits its whole 16×24 cell, and while a scene runs the speaker shows the
   expression cell while the rest of the room stays neutral;
+- a strip sprite blits one cell of its own width — the gig is 96×32 read as two
+  48-wide frames — and alternates them while it walks;
+- the street is inhabited: the terrace has doors and lamps in it, every villager,
+  animal and carriage stands on open ground, most of them are given something to
+  do, a hen can path its way across the pavement, and the road is open from the
+  spawn to the far rim;
 - walking east into the Slough sinks the player and brings Help without the
   player seeking it;
 - wading into the mire slows the player, and sinking takes seconds of walking
@@ -368,8 +417,9 @@ pilgrimsprogress/
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
     src/content/act1/ z1_home … z8_gate
     src/main.js       boot, screens, update/draw routing
-    assets/           font.png, tiles_field.png, tiles_interior.png,
-                      sprites/*.png (ten 72x96 sheets), icons/
+    assets/           font.png, tiles_field.png (128×176), tiles_interior.png,
+                      sprites/*.png (twelve 72x96 sheets + dog, cat, chicken and
+                      carriage strips), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
                       test/run.js
 ```
@@ -379,19 +429,23 @@ clear the site's data (or use SAVE & TITLE → new game).
 
 ## Next step
 
-Play it on the phone and judge the six road figures — Obstinate, Pliable, Help,
-Wiseman, Evangelist and Goodwill — where their scenes happen. Two decisions hang
-on that verdict:
+Play it on the phone and judge the street, then the eight faces the road and the
+street add — Obstinate, Pliable, Help, Wiseman, Evangelist, Goodwill, the
+neighbour and the carter — wherever their scenes happen. Three decisions hang on
+that verdict:
 
-1. whether the robe-and-beard bodies read as distinct men at 2× zoom, and
+1. whether the robe-and-beard bodies read as distinct men at 2× zoom,
 2. whether one fixed expression per figure is enough, or a second cell should be
-   spent on a change of face mid-scene.
+   spent on a change of face mid-scene, and
+3. whether a street of thirteen moving people, three hens, a dog, a cat and a gig
+   reads as alive or as busy.
 
 The level art is now authored in both halves: the cottage room by room, and the
-six outdoor zones from a field kit of 43 set pieces. What is open is judgement,
-not work: whether the street reads as a street, whether the slough is legible
-enough to cross without being lost in it, and whether Sinai hangs over the road
-the way the book describes. Those need a phone.
+six outdoor zones from a field kit of 53 set pieces, with a Victorian terrace of
+eleven more for the street. What is open is judgement, not work: whether the
+street reads as a street at 2×, whether the slough is legible enough to cross
+without being lost in it, and whether Sinai hangs over the road the way the book
+describes. Those need a phone.
 
 The Slough's pace and hold are still open from the previous pass: the numbers were
 set by feel and no one has judged them on a phone since.

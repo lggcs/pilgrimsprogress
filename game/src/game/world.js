@@ -72,6 +72,20 @@
     '4': { t: [2, 7], kind: 1 },
     '5': { t: [2, 6], kind: 0 },
 
+    // The town kit, ids 76-86: brick, sash, slate roof, chimney, lamp, railings,
+    // trough, shopfront and the painted plinth a terrace stands on.
+    '6': { t: [3, 9], solid: true },
+    '7': { t: [4, 9], solid: true },
+    '8': { t: [5, 9], solid: true },
+    '(': { t: [6, 9], solid: true },
+    ')': { t: [7, 9], solid: true },
+    '/': { t: [0, 10], solid: true },
+    '?': { t: [1, 10], solid: true },
+    '<': { t: [2, 10], solid: true },
+    '&': { t: [3, 10], solid: true },
+    '%': { t: [4, 10], solid: true },
+    '9': { t: [5, 10], solid: true },
+
     'F': { t: [0, 0], kind: 0, interior: true },
     'f': { v: [[0, 0], [1, 0]], kind: 0, interior: true },
     'R': { t: [2, 0], kind: 0, interior: true },
@@ -129,12 +143,26 @@
     }
 
     if (kind === 'town') {
-      // A street of cottages: one row of thatch, three rows of plaster with
-      // windows and doors cut into them, cobbles from the doors out to the road.
-      if (y === 0) return h < 0.5 ? 'v' : 'y';
-      if (y <= 3) return h < 0.14 ? 'E' : (h < 0.44 ? 'A' : 'H');
-      if (y >= 15) return h < 0.5 ? ':' : '.';
-      return h < 0.5 ? ':' : '-';
+      // A Victorian street seen from the road. The far terrace: slate above,
+      // two storeys of brick and sash, a shopfront on the ground floor here and
+      // there, then the painted plinth it stands on. Doors, lamps and stacks fall
+      // on a rhythm rather than at random, because a terrace *is* a rhythm; the
+      // landmarks -- the well, the signpost, the shop -- are patches the zone
+      // authors. Below the cobbles: the near pavement, and the roofs of the near
+      // terrace, which is what the near side of a street looks like from here.
+      // The doors sit on row 6 so that a dreamer walking the road at row 9 has
+      // the shopfronts above him in frame rather than off the top of the screen.
+      const n = (x + seed * 7) % 30;
+      if (y === 0) return n % 11 === 3 ? '/' : (h < 0.55 ? '(' : ')');
+      if (y <= 2) return h < 0.5 ? '(' : ')';
+      if (y <= 4) return h < 0.66 ? '7' : '6';
+      if (y === 5) return n % 23 === 7 ? '%' : (h < 0.62 ? '7' : '6');
+      if (y === 6) return n % 9 === 4 ? '8' : '9';
+      if (y === 7) return n % 17 === 6 ? '?' : (h < 0.9 ? '-' : ':');
+      if (y === 11) return n % 13 < 3 ? '<' : (h < 0.9 ? '-' : ':');
+      if (y >= 14) return h < 0.5 ? '(' : ')';
+      if (y >= 8 && y <= 10) return h < 0.92 ? ':' : '-';
+      return h < 0.9 ? '-' : ':';
     }
 
     if (kind === 'gate') {
@@ -251,9 +279,10 @@
         this.actors.push(PG.actor.make(c));
       });
 
-      // A zone may ask to be drawn magnified (the cottage interiors do); the
-      // camera, the tile blitter and the actors all read it from here.
-      PG.camera.zoom = z.zoom || 1;
+      // The whole game is drawn magnified: a 16-px tile fills 32 px, so a phone
+      // shows a street or a room rather than a field with a matchstick man in
+      // it. A zone may still override the factor, but none needs to.
+      PG.camera.zoom = z.zoom || 2;
       PG.camera.reset(this.player.x, this.player.y, this.map.w * T, this.map.h * T);
       PG.state.zone = z.id;
       PG.state.act = z.act || PG.state.act;
@@ -367,7 +396,13 @@
       // so deciding "moving" from the path made the mire un-sinkable on a phone.
       p.moving = !!(kx || ky) || p.path.length > 0;
 
-      this.actors.forEach((a) => PG.actor.update(a, dt, this));
+      this.actors.forEach((a) => {
+        // A street with nobody moving in it is a backdrop. The cast may ask to
+        // drift inside a box (a queue outside a shop, a hen in a yard) or to walk
+        // a line and turn round (a carriage down the middle of the road).
+        if (!this.talking) this.roam(a, dt);
+        PG.actor.update(a, dt, this);
+      });
 
       if (this.pendingTalk) {
         const a = this.pendingTalk;
@@ -415,6 +450,27 @@
       a.flip = a.x > this.player.x;
       if (a.scene) this.startScene(a.scene);
       else if (a.look) this.startScene('look.' + a.id);
+    },
+
+    // Idle life. A wanderer picks a fresh spot inside its box whenever it has
+    // arrived and has stood a moment; a patroller walks a line, turns, and comes
+    // back. Both go through the same pathfinder the player uses, so a villager
+    // never walks through a wall or off the kerb.
+    roam(a, dt) {
+      if (a.patrol) {
+        if (a.path.length) return;
+        const p = a.patrol;
+        const toward = p.dir >= 0 ? p.x1 : p.x0;
+        if (PG.actor.moveTo(a, toward, p.y, this)) p.dir = -p.dir;
+        return;
+      }
+      if (!a.wander) return;
+      a.wait = (a.wait || 0) - dt;
+      if (a.path.length || a.wait > 0) return;
+      const w = a.wander;
+      const tx = w.x0 + Math.random() * (w.x1 - w.x0);
+      const ty = w.y0 + Math.random() * (w.y1 - w.y0);
+      a.wait = PG.actor.moveTo(a, tx, ty, this) ? 1.4 + Math.random() * 2.8 : 0.5;
     },
 
     // Indoors the way out is a place, not a rim: the doorway the zone declares, in

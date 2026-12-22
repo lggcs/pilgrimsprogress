@@ -1181,6 +1181,200 @@ def fallen_log(seed=151):
     return rows_of(g)
 
 
+TOWN_COBBLES = cobbles(0, 17)
+TOWN_FLAGS = flags(18)
+
+
+def brick(seed=171):
+    """London stock brick: 8x4 courses, lime mortar, a scatter of darker headers
+    and the odd red brick, so a terrace wall is built rather than filled. The
+    mortar joints are the only lines, which is what keeps a 16-px tile legible
+    once the camera doubles it."""
+    g = blank('c')
+    for y in range(16):
+        band = (y // 4) % 2
+        for x in range(16):
+            if y % 4 == 3 or (x + band * 4) % 8 == 7:
+                g[y][x] = 'l'
+    for y in range(16):
+        band = (y // 4) % 2
+        for x in range(16):
+            if y % 4 == 3 or (x + band * 4) % 8 == 7:
+                continue
+            h = pick((x + band * 4) // 8, y // 4, seed)
+            if h > 0.93:
+                g[y][x] = 'r'
+            elif h > 0.70:
+                g[y][x] = 'e'
+            elif h < 0.14:
+                g[y][x] = 'n'
+    return rows_of(g)
+
+
+def sash_window(seed=173):
+    """A first-floor sash: stone lintel and sill, four lights, white bars, and a
+    band of sky in the upper panes so the glass is not a black hole."""
+    g = [list(r) for r in brick(seed)]
+    box(g, 1, 1, 1, 14, 'l')
+    box(g, 2, 13, 2, 13, 'J')
+    box(g, 3, 12, 3, 12, 'V')
+    box(g, 4, 4, 3, 12, 'U')
+    g[5][4] = 'U'
+    g[5][5] = 'U'
+    g[5][10] = 'U'
+    box(g, 3, 12, 7, 8, 'l')
+    box(g, 7, 8, 3, 12, 'l')
+    box(g, 3, 3, 3, 12, 'l')
+    box(g, 12, 12, 3, 12, 'l')
+    box(g, 14, 14, 1, 14, 'l')
+    box(g, 15, 15, 2, 13, 't')
+    return rows_of(g)
+
+
+def town_door(seed=175):
+    """A six-panel door in a painted doorcase, a brass fanlight over it and a
+    stone step under it. One tile: the sill row sits on the pavement."""
+    g = [list(r) for r in brick(seed)]
+    box(g, 1, 1, 2, 13, 'l')
+    box(g, 2, 12, 2, 2, 'l')
+    box(g, 2, 12, 13, 13, 'l')
+    box(g, 2, 2, 3, 12, 'f')
+    box(g, 3, 3, 3, 12, 'y')
+    box(g, 4, 4, 2, 13, 'l')
+    box(g, 5, 12, 3, 12, 'm')
+    for px in (4, 9):
+        box(g, 6, 8, px, px + 2, 'e')
+        box(g, 10, 11, px, px + 2, 'e')
+    g[9][11] = 'y'
+    box(g, 13, 13, 1, 14, 'l')
+    box(g, 14, 15, 1, 14, 't')
+    return rows_of(g)
+
+
+def plinth(seed=177):
+    """The bottom of a terrace wall: brick, a stone string course, then the dado
+    painted black the way a Victorian pavement wall was."""
+    g = [list(r) for r in brick(seed)]
+    box(g, 10, 10, 0, 15, 'l')
+    box(g, 11, 15, 0, 15, 'J')
+    for x in range(16):
+        if pick(x, 11, seed + 3) > 0.85:
+            g[12][x] = 'd'
+    box(g, 15, 15, 0, 15, 'd')
+    return rows_of(g)
+
+
+def slate(shift=0):
+    """The front slope of a slate roof seen from the street: the ridge along the
+    top of the tile, courses three rows deep, the shadow under each course, and
+    the eaves board at the bottom. Two shifts break up a long terrace."""
+    g = blank('d')
+    for y in range(16):
+        for x in range(16):
+            xs = (x + shift) % 16
+            c = y // 3
+            if y < 2:
+                g[y][x] = 'w' if y == 0 else 't'
+            elif y % 3 == 2:
+                g[y][x] = 'b'
+            elif (xs + c * 5) % 7 == 6:
+                g[y][x] = 't'
+            else:
+                g[y][x] = 'd'
+    box(g, 14, 14, 0, 15, 'w')
+    box(g, 15, 15, 0, 15, 'J')
+    return rows_of(g)
+
+
+def chimney():
+    """A stack rising through the slate, two pots on the cap and lead flashing
+    where it meets the roof."""
+    g = [list(r) for r in slate(0)]
+    box(g, 2, 15, 4, 11, 'c')
+    for y in range(2, 16):
+        for x in range(4, 12):
+            if y % 3 == 1 or (x + (y // 3) * 2) % 4 == 3:
+                g[y][x] = 'l'
+    box(g, 1, 2, 3, 12, 't')
+    box(g, 1, 1, 4, 5, 'e')
+    box(g, 1, 1, 9, 10, 'e')
+    box(g, 0, 0, 4, 5, 'J')
+    box(g, 0, 0, 9, 10, 'J')
+    box(g, 2, 2, 5, 10, 's')
+    return rows_of(g)
+
+
+def gas_lamp():
+    """A cast-iron lamp standard: lantern, fluted post, the whole thing standing
+    on the cobbles it lights."""
+    g = [list(r) for r in TOWN_COBBLES]
+    box(g, 14, 15, 6, 9, 'J')
+    box(g, 13, 13, 6, 9, 'd')
+    box(g, 12, 12, 7, 8, 't')
+    box(g, 6, 11, 7, 8, 'b')
+    box(g, 6, 11, 7, 7, 'd')
+    box(g, 1, 5, 4, 11, 'J')
+    box(g, 2, 4, 5, 10, 'y')
+    box(g, 3, 3, 5, 10, 'f')
+    box(g, 0, 0, 5, 10, 'b')
+    g[2][5] = 'b'
+    g[2][10] = 'b'
+    g[4][5] = 'b'
+    g[4][10] = 'b'
+    return rows_of(g)
+
+
+def railing():
+    """Area railings on a flag pavement: finials, a top rail, the bars and their
+    stone plinth."""
+    g = [list(r) for r in TOWN_FLAGS]
+    for x in range(1, 16, 3):
+        g[3][x] = 'w'
+        box(g, 4, 12, x, x, 'b')
+        g[4][x] = 'd'
+    box(g, 5, 5, 0, 15, 'd')
+    box(g, 6, 6, 0, 15, 'J')
+    box(g, 13, 13, 0, 15, 'd')
+    box(g, 14, 15, 0, 15, 't')
+    return rows_of(g)
+
+
+def trough():
+    """A stone horse trough with water in it and the wet stone under the lip."""
+    g = [list(r) for r in TOWN_COBBLES]
+    box(g, 6, 12, 1, 14, 'd')
+    box(g, 6, 6, 1, 14, 'w')
+    box(g, 7, 7, 2, 13, 'V')
+    box(g, 7, 7, 3, 6, 'U')
+    box(g, 8, 8, 2, 13, 'J')
+    box(g, 9, 12, 2, 13, 'd')
+    box(g, 12, 12, 1, 14, 's')
+    box(g, 13, 13, 3, 12, 'J')
+    return rows_of(g)
+
+
+def shop_window(seed=179):
+    """A shopfront: a painted fascia with gilt lettering, a big glazed light with
+    mullions, and jars of something on the shelf behind the glass."""
+    g = [list(r) for r in brick(seed)]
+    box(g, 1, 2, 0, 15, 'm')
+    box(g, 2, 2, 0, 15, 's')
+    for x in (3, 5, 7, 9, 12):
+        g[1][x] = 'f'
+    box(g, 3, 12, 1, 14, 'J')
+    box(g, 4, 11, 2, 13, 'V')
+    box(g, 4, 4, 2, 13, 'U')
+    for x in range(2, 14, 4):
+        box(g, 4, 11, x, x + 1, 'l')
+    box(g, 4, 4, 1, 14, 'l')
+    box(g, 12, 12, 1, 14, 'l')
+    for x, h in ((3, 'f'), (7, 'n'), (11, 'r')):
+        box(g, 9, 10, x, x + 1, h)
+    box(g, 13, 13, 1, 14, 'l')
+    box(g, 14, 15, 1, 14, 't')
+    return rows_of(g)
+
+
 FIELD_GRASS_W = bg(GRASS_A, 32)
 BIG_BOULDER = cut(over(FIELD_GRASS_W, boulder_big()), 0)
 
@@ -1310,6 +1504,32 @@ FTILES[74] = cottage([])
 FNAMES[75] = 'fallen log'
 FTILES[75] = fallen_log()
 
+# The town kit. Brick and slate, because a street of thatched plaster cottages
+# is a village and the Street in the book is a town: sash windows, painted
+# doors, area railings, a lamp standard, a trough, a shop.
+FNAMES[76] = 'brick wall'
+FTILES[76] = brick()
+FNAMES[77] = 'sash window'
+FTILES[77] = sash_window()
+FNAMES[78] = 'town door'
+FTILES[78] = town_door()
+FNAMES[79] = 'slate roof'
+FTILES[79] = slate(0)
+FNAMES[80] = 'slate roof, shifted'
+FTILES[80] = slate(5)
+FNAMES[81] = 'chimney stack'
+FTILES[81] = chimney()
+FNAMES[82] = 'gas lamp'
+FTILES[82] = gas_lamp()
+FNAMES[83] = 'area railings'
+FTILES[83] = railing()
+FNAMES[84] = 'horse trough'
+FTILES[84] = trough()
+FNAMES[85] = 'shop window'
+FTILES[85] = shop_window()
+FNAMES[86] = 'brick plinth'
+FTILES[86] = plinth()
+
 
 def shape(tiles, names, tid):
     rows = tiles[tid]
@@ -1364,7 +1584,7 @@ def verify(path, ids=None):
     return diff(path, TILES, NAMES, ids or sorted(TILES))
 
 
-FIELD_IDS = [1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 76))
+FIELD_IDS = [1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87))
 
 
 def verify_field(path, ids=None):

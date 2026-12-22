@@ -591,6 +591,41 @@ async function main() {
   check('journal entries are unique', uniqueJournal.size === g.state.journal.length,
     uniqueJournal.size + ' unique of ' + g.state.journal.length);
 
+  // The Street is the one zone that has to feel inhabited, so the things that
+  // make it inhabited are asserted, not assumed: the terrace is brick with doors
+  // and lamps in it, the road is open from where he starts to the rim he leaves
+  // by, and every villager, animal and vehicle is standing somewhere it could
+  // actually stand.
+  section('the street is inhabited');
+  g.world.load('act1.street', { silent: true, noSave: true });
+  const streetRows = g.world.map.zone.rows;
+  const doors = (streetRows.join('').match(/8/g) || []).length;
+  const lamps = (streetRows.join('').match(/\?/g) || []).length;
+  check('the terrace has doors in it', doors >= 8, doors + ' doors');
+  check('the street is lit', lamps >= 4, lamps + ' lamps');
+  const stranded = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
+  check('every villager, animal and carriage stands on open ground',
+    stranded.length === 0, stranded.map((a) => a.id + '@' + a.x + ',' + a.y).join(' '));
+  const roamers = g.world.actors.filter((a) => a.wander || a.patrol);
+  check('most of the street is doing something', roamers.length >= 8,
+    roamers.length + ' of ' + g.world.actors.length);
+  const roadRow = Math.floor(g.world.player.y / g.TILE);
+  let roadOpen = true;
+  for (let x = Math.floor(g.world.player.x / g.TILE); x < g.world.map.w - 1; x++) {
+    if (g.world.map.solid[roadRow * g.world.map.w + x]) { roadOpen = false; break; }
+  }
+  check('the road is open from the spawn to the far rim', roadOpen,
+    'row ' + roadRow + ' of ' + g.world.map.w);
+  const hen = g.world.actors.find((a) => a.id === 'hen_a');
+  hen.wait = 0;
+  let henMoved = false;
+  for (let i = 0; i < 12 && !henMoved; i++) {
+    g.world.roam(hen, 0.1);
+    if (hen.path.length) henMoved = true;
+  }
+  check('a hen scratches its way to somewhere else', henMoved,
+    hen.path.length ? 'path of ' + hen.path.length : 'never moved');
+
   section('settings: 2x text');
   g.flags.reset();
   g.state.settings.text = 2;
@@ -921,6 +956,26 @@ async function main() {
   check('everyone else in the room keeps the neutral face',
     calls[1] && calls[1][0] === 0, 'sx=' + (calls[1] && calls[1][0]));
   g.dlg.end();
+
+  // A strip is one row of equal cells: the dog, the hens, the gig. The blitter
+  // has to take the whole 48-px cab-and-horse out of a 96-px image and step to
+  // the second frame as it goes, or the gig slides down the street on one leg.
+  g.assets.images.carriage = { width: 96, height: 32 };
+  const gigProbe = g.actor.make({ id: 'gig', sprite: 'carriage', x: 200, y: 200, cellW: 48 });
+  gigProbe.path = [{ x: 300, y: 200 }];
+  const stripFrames = new Set();
+  for (let i = 0; i < 8; i++) {
+    gigProbe.bobT = i;
+    calls.length = 0;
+    g.actor.draw(probeCtx, gigProbe, { x: 0, y: 0, zoom: 2 });
+    stripFrames.add(calls[0][0]);
+  }
+  check('a strip sprite blits one cell of its own width at 2x',
+    calls[0][2] === 48 && calls[0][3] === 32 && calls[0][4] === 96 && calls[0][5] === 64,
+    JSON.stringify(calls[0]));
+  check('a walking strip alternates its frames', stripFrames.size === 2,
+    [...stripFrames].join(','));
+  delete g.assets.images.carriage;
 
   section('title, new game + continue');
   let bootOk = true;

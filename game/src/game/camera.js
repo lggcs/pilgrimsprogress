@@ -2,8 +2,9 @@
   'use strict';
 
   // The camera works in world pixels; `zoom` is how many screen pixels one world
-  // pixel covers. The cottage interior renders at 2, so a 16-px tile fills 32 px
-  // and the eye gets a room rather than a hall. Everything outdoors stays at 1.
+  // pixel covers. Every zone renders at 2, so a 16-px tile fills 32 px and the eye
+  // gets a street or a room rather than a field with a speck walking about it. A
+  // zone may override the factor; `world.load` is what sets it.
   const camera = {
     x: 0,
     y: 0,
