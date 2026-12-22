@@ -215,6 +215,9 @@
     pendingTalk: null,
     titleT: 0,
     exitArmed: false,
+    chimneys: [],
+    smoke: [],
+    smokeT: 0,
 
     genRows(z) {
       const specs = z.screens || [{ kind: z.kind || 'plain', seed: 1 }];
@@ -253,6 +256,20 @@
       const legend = Object.assign({}, LEGEND, z.legend || {});
       const img = PG.assets.img('tiles_' + (z.tileset || 'field'));
       this.map = PG.tilemap.build({ rows, legend, zone: z }, img);
+
+      // Chimney smoke. A still sky over a lit terrace reads as a photograph, and
+      // the puffs cost one fillRect each. They are seeded from the chimney tiles
+      // the generator actually laid, so a zone without chimneys (the plain, the
+      // mire) gets none for free.
+      this.chimneys = [];
+      this.smoke = [];
+      this.smokeT = 0.2;
+      const m = this.map;
+      for (let ty = 0; ty < m.h; ty++) {
+        for (let tx = 0; tx < m.w; tx++) {
+          if (m.grid[ty * m.w + tx] === 81) this.chimneys.push({ x: tx * T + 8, y: ty * T + 3 });
+        }
+      }
 
       // A start that lands outside the map or inside a wall leaves the dreamer
       // invisible and unable to move, so an override (a save written against an
@@ -357,6 +374,26 @@
       }
 
       this.titleT = Math.max(0, this.titleT - dt);
+
+      // Smoke keeps rising while the street is talking: a frozen sky behind a
+      // dialogue box is the one thing that would give the backdrop away.
+      this.smokeT -= dt;
+      if (this.chimneys.length && this.smokeT <= 0) {
+        this.smokeT = 0.22 + Math.random() * 0.45;
+        const c = this.chimneys[Math.floor(Math.random() * this.chimneys.length)];
+        this.smoke.push({
+          x: c.x, y: c.y, age: 0,
+          life: 2.4 + Math.random() * 1.4,
+          drift: 3 + Math.random() * 4
+        });
+      }
+      for (let i = this.smoke.length - 1; i >= 0; i--) {
+        const s = this.smoke[i];
+        s.age += dt;
+        if (s.age >= s.life) { this.smoke.splice(i, 1); continue; }
+        s.y -= dt * 9;
+        s.x += s.drift * dt;
+      }
 
       if (this.talking) {
         // main.js drives PG.dlg while a scene runs; the world only watches for its end
@@ -558,6 +595,20 @@
       cam.snap();
       PG.render.clear(PG.render.C.ink);
       PG.tilemap.draw(ctx, cam);
+
+      // Chimney smoke, over the roofs and behind the people: a puff widens and
+      // fades as it climbs, and the drift carries it off the terrace the way a
+      // westerly does.
+      if (this.smoke.length) {
+        const zm = cam.zoom || 1;
+        this.smoke.forEach((s) => {
+          const sp = cam.toScreen(s.x, s.y);
+          const a = Math.max(0, 1 - s.age / s.life) * 0.4;
+          const r = Math.max(1, Math.round((1 + s.age * 1.5))) * zm;
+          ctx.fillStyle = 'rgba(214,209,199,' + a.toFixed(2) + ')';
+          ctx.fillRect(Math.round(sp.x) - (r >> 1), Math.round(sp.y), r, r);
+        });
+      }
 
       const all = this.actors.concat([this.player]);
       all.sort((a, b) => a.y - b.y);

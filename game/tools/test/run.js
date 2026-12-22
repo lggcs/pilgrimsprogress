@@ -625,6 +625,19 @@ async function main() {
   }
   check('a hen scratches its way to somewhere else', henMoved,
     hen.path.length ? 'path of ' + hen.path.length : 'never moved');
+  // A still sky over a lit terrace reads as a photograph, so the street smokes.
+  check('the terrace has chimneys to smoke from', g.world.chimneys.length >= 3,
+    g.world.chimneys.length + ' chimneys');
+  g.world.smoke.length = 0;
+  g.world.smokeT = 0;
+  g.world.update(1 / 30);
+  const puff = g.world.smoke[0];
+  check('smoke rises from the roofs', !!puff, g.world.smoke.length + ' puffs');
+  if (puff) {
+    const y0 = puff.y;
+    g.world.update(1 / 30);
+    check('a puff climbs as it ages', puff.y < y0, y0 + ' -> ' + puff.y);
+  }
 
   section('settings: 2x text');
   g.flags.reset();
