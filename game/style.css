@@ -1,0 +1,81 @@
+/* The hidden attribute must win over any layout rule below (a `#rotate
+   { display: flex }` rule otherwise keeps the portrait card on screen for
+   ever, in both orientations). */
+[hidden] {
+  display: none !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #0d0b0f;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#screen {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #0d0b0f;
+  touch-action: none;
+}
+
+#rotate {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0d0b0f;
+  color: #c9a56a;
+  font: 600 18px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  z-index: 40;
+}
+
+#rotate small {
+  margin-top: 14px;
+  color: #6b7285;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+#crash {
+  position: fixed;
+  inset: 0;
+  padding: 24px;
+  background: #171a26;
+  color: #e8e6df;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  z-index: 50;
+  overflow: auto;
+}
+
+#crash pre {
+  white-space: pre-wrap;
+  color: #a3262b;
+}
+
+#crash button {
+  margin-right: 8px;
+  padding: 10px 16px;
+  background: #45301d;
+  color: #efe3c8;
+  border: 1px solid #94703f;
+  font: inherit;
+}

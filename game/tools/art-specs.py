@@ -1,0 +1,596 @@
+#!/usr/bin/env python3
+"""Sprite specs: the single source of truth for Pivxel draw_map calls.
+
+    python3 tools/art-specs.py check                 # validate every grid, print a summary
+    python3 tools/art-specs.py sheet <name>          # print every cell of a figure's sheet
+    python3 tools/art-specs.py rows <name> <cell>    # print one cell (front-stand, side-step, ...)
+    python3 tools/art-specs.py band <name> <0|1|2> [first last]
+                                                    # print one sheet row as draw_map rows,
+                                                    # optionally only a strip of it
+    python3 tools/art-specs.py verify <png> <name>   # pixel-diff an export against the spec
+
+A figure is one PNG, a 3x3 grid of 24x32 cells:
+
+    row 0  front    col 0 stand   col 1 step   col 2 stand, the other expression
+    row 1  back     col 0 stand   col 1 step   (col 2 unused)
+    row 2  side     col 0 stand   col 1 step   (col 2 unused), drawn facing right
+
+The PNG must be 72x96 RGBA, straight from Pivxel export_png (scale 1). Only the
+front-stand cell carries a face, so an expression is that cell re-drawn; the walk
+frames keep a neutral face because a walking figure is not the one talking.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import check_art
+
+CELL_W = 24
+CELL_H = 32
+SHEET_W = CELL_W * 3
+SHEET_H = CELL_H * 3
+
+# Symbols are resolved per figure, so the same grid can be a linen tunic on one
+# body and a red dress on another.
+K = '#0d0b0f'
+# The sclera. Without a light pixel in the eye, a face this small is all dark
+# dashes and reads as lines instead of a person.
+EYE = '#e6dbc4'
+
+
+def shift_segments(row, moves):
+    """Return row with each drawn run moved by moves[i] pixels."""
+    out = ['.'] * len(row)
+    for i, (a, b) in enumerate(_runs(row)):
+        dx = moves[i] if i < len(moves) else 0
+        for x in range(a, b + 1):
+            nx = x + dx
+            if 0 <= nx < len(out):
+                out[nx] = row[x]
+    return ''.join(out)
+
+
+def _runs(row):
+    out = []
+    run = None
+    for x, ch in enumerate(row):
+        if ch != '.':
+            if run is None:
+                run = x
+        elif run is not None:
+            out.append((run, x - 1))
+            run = None
+    if run is not None:
+        out.append((run, len(row) - 1))
+    return out
+
+
+def step(rows, moves, lift_rows=(), leg_start=24):
+    """Derive the walking frame: the legs swing, everything above the waist holds.
+
+    The upper body is untouched on purpose -- a walk cycle that bobs the head
+    reads as a nod, and the arms here are inside the tunic silhouette anyway.
+    """
+    out = list(rows[:leg_start])
+    for y in range(leg_start, len(rows)):
+        out.append(shift_segments(rows[y], moves))
+    for y in lift_rows:
+        if y < len(out):
+            out[y] = '.' * len(out[y])
+    return out
+
+
+def to_back(front, head_rows=(3, 12)):
+    """The back view: the same silhouette with the face covered by hair.
+
+    Only the head band is converted, because `s` also shades the neck below it
+    and the jaw should stay skin from behind. Eyes and tears turn to hair too:
+    a sclera left on the back of the head reads as a hole.
+    """
+    first, last = head_rows
+    out = []
+    for y, row in enumerate(front):
+        if first <= y <= last:
+            out.append(row.replace('S', 'H').replace('s', 'h')
+                          .replace('p', 'H').replace('w', 'H')
+                          .replace('m', 'H')
+                          .replace('e', 'H'))
+        else:
+            out.append(row)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Bodies. `T` tunic, `t` tunic shadow, `L` legs, `B` boots, `H` hair, `h` hair
+# shadow, `S` skin, `s` skin shadow, k ink. A figure supplies the colours.
+# ---------------------------------------------------------------------------
+
+ADULT_FRONT = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSmmmmSSSk......',
+    '......kSSSSSSSSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+    '..........kssk..........',
+    '.....kkTTTTTTTTTTkk.....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kttttttttttttttk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '.....kTTTTTTTTTTTTk.....',
+    '.......kLLk..kLLk.......',
+    '.......kLLk..kLLk.......',
+    '.......kLLk..kLLk.......',
+    '.......kLLk..kLLk.......',
+    '......kBBBk..kBBBk......',
+    '......kBBBk..kBBBk......',
+    '......kBBBk..kBBBk......',
+    '......kkkkk..kkkkk......',
+]
+
+ADULT_SIDE = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '.......kHHHHHHHHk.......',
+    '.......kHSSSSSSSk.......',
+    '.......kHSSkSSSSk.......',
+    '.......kHSSSSSSSSk......',
+    '.......kSSSSSSSSSk......',
+    '.......kSSSSSSk.........',
+    '.......kSSkkkSk.........',
+    '.......kssssssk.........',
+    '.......kkkkkkkk.........',
+    '..........kssk..........',
+    '..........kssk..........',
+    '......kkTTTTTTkk........',
+    '.....kTTTTTTTTTTk.......',
+    '.....kTTTTTTTTTTk.......',
+    '.....kTTTTTTTTTTk.......',
+    '.....kTTTTTTTTTTk.......',
+    '.....kTTTTTTTTTTk.......',
+    '.....kttttttttttk.......',
+    '.....kTTTTTTTTTTk.......',
+    '......kTTTTTTTTk........',
+    '........kLLk............',
+    '........kLLk............',
+    '........kLLk............',
+    '........kLLk............',
+    '.......kBBBk............',
+    '.......kBBBk............',
+    '.......kBBBk............',
+    '.......kkkkk............',
+]
+
+# A woman's dress: the tunic runs to the ankles and only the boots show.
+WOMAN_FRONT = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSmmmmSSSk......',
+    '......kSSSSSSSSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+    '..........kssk..........',
+    '.....kkTTTTTTTTTTkk.....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '.....kTTTTTTTTTTTTk.....',
+    '.....kTTTTTTTTTTTTk.....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '...kTTTTTTTTTTTTTTTTk...',
+    '...kTTTTTTTTTTTTTTTTk...',
+    '...kttttttttttttttttk...',
+    '....kBBBk....kBBBk......',
+    '....kBBBk....kBBBk......',
+    '....kBBBk....kBBBk......',
+    '....kkkkk....kkkkk......',
+]
+
+# A child: shorter than an adult, and the head is wider than the shoulders --
+# the proportion, not the height, is what reads as a child. A head only 8 px
+# across leaves 4 px of skin, which cannot hold two eyes and a mouth.
+CHILD_FRONT = [
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '.......kHHHHHHHHk.......',
+    '.......kHSSSSSSHk.......',
+    '.......kShhSShhSk.......',
+    '.......kSwpSSwpSk.......',
+    '.......kSSSssSSSk.......',
+    '.......kSSSmmSSSk.......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+    '..........kssk..........',
+    '........kkTTTTkk........',
+    '.......kTTTTTTTTk.......',
+    '.......kTTTTTTTTk.......',
+    '.......kTTTTTTTTk.......',
+    '.......kTTTTTTTTk.......',
+    '........kTTTTTTk........',
+    '........kLLLLLLk........',
+    '........kLLkkLLk........',
+    '........kLLkkLLk........',
+    '........kLLkkLLk........',
+    '.......kBBBkkBBBk.......',
+    '.......kBBBkkBBBk.......',
+    '.......kBBBkkBBBk.......',
+    '.......kkkkkkkkkk.......',
+    '........................',
+]
+
+CHILD_SIDE = [
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '.........kkkkkk.........',
+    '........kHHHHHHk........',
+    '........kHSSSSSk........',
+    '........kHSkSSSk........',
+    '........kHSSSSSk........',
+    '........kSSSSSk.........',
+    '........kssssk..........',
+    '........kkkkkk..........',
+    '..........kssk..........',
+    '.........kTTTTk.........',
+    '........kTTTTTTk........',
+    '........kTTTTTTk........',
+    '........kTTTTTTk........',
+    '........kTTTTTTk........',
+    '.........kTTTTk.........',
+    '.........kLLLLk.........',
+    '..........kLLk..........',
+    '..........kLLk..........',
+    '..........kLLk..........',
+    '.........kBBBk..........',
+    '.........kBBBk..........',
+    '.........kBBBk..........',
+    '.........kkkkk..........',
+    '........................',
+    '........................',
+]
+
+# The burden: a sack slung over one shoulder and carried behind the back. The
+# load sits on the shoulder blade, so in the front view only the part past his
+# silhouette shows and a strap crosses the chest -- the thing that used to read
+# as a fat belly was the sack drawn over the stomach.
+#
+# Spans are (row, x0, x1) inclusive, on the 24x32 cell.
+SACK_FRONT = [
+    (13, 18, 20), (14, 18, 21), (15, 18, 22), (16, 19, 22), (17, 19, 22),
+    (18, 19, 22), (19, 18, 21), (20, 18, 21), (21, 19, 20),
+]
+SACK_FRONT_STRAP = [
+    (15, 16, 17), (16, 14, 15), (17, 12, 13), (18, 10, 11), (19, 8, 9),
+    (20, 6, 7),
+]
+SACK_BACK = [
+    (15, 10, 16), (16, 9, 17), (17, 9, 17), (18, 9, 16), (19, 10, 15),
+]
+SACK_BACK_STRAP = []
+SACK_SIDE = [
+    (14, 4, 7), (15, 3, 8), (16, 4, 8), (17, 4, 8), (18, 5, 7),
+]
+
+
+def overlay(rows, spans, ch='c'):
+    grid = [list(r) for r in rows]
+    for y, x0, x1 in spans:
+        if not 0 <= y < len(grid):
+            continue
+        for x in range(x0, x1 + 1):
+            if 0 <= x < CELL_W:
+                grid[y][x] = ch
+    return [''.join(r) for r in grid]
+
+
+def burden(rows, body='front'):
+    spans, strap = {
+        'front': (SACK_FRONT, SACK_FRONT_STRAP),
+        'back': (SACK_BACK, SACK_BACK_STRAP),
+        'side': (SACK_SIDE, []),
+    }[body]
+    return overlay(overlay(rows, spans), strap, 'q')
+
+
+def blank():
+    return ['.' * CELL_W for _ in range(CELL_H)]
+
+
+def compose(front, patch):
+    """Swap a new head onto a body: the patch is rows 0..n-1 of the cell."""
+    return list(patch) + list(front[len(patch):])
+
+
+# ---------------------------------------------------------------------------
+# Figures. `faces` are extra front-stand heads, drawn from row 0 of the cell.
+# ---------------------------------------------------------------------------
+
+# Every face is built the same way: a light sclera with one dark pupil in it,
+# brows one row above, a two-pixel nose shadow, and a mouth with a shape rather
+# than a bar. Drawn as three dark dashes the head read as lines, not a face.
+#
+# Grieving: a tear under the left eye and a mouth whose corners drop a row.
+FACE_GRIEVED = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSeSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSSmmSSSSk......',
+    '......kSSSmSSmSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
+# Afraid: the eye opens a row lower and the mouth drops open as a block.
+FACE_AFRAID = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSwSssSwSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSmmmmSSSk......',
+    '......kSSSmmmmSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
+# Crying: the mouth comes open four wide and the tears run down both cheeks.
+FACE_CHILD_AFRAID = [
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '.......kHHHHHHHHk.......',
+    '.......kHSSSSSSHk.......',
+    '.......kShhSShhSk.......',
+    '.......kSwpSSwpSk.......',
+    '.......kSemmmmeSk.......',
+    '.......kSSmmmmSSk.......',
+]
+
+FIGURES = {}
+
+
+def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
+           sack=False, body='adult', faces=()):
+    if body == 'adult':
+        front, side = ADULT_FRONT, ADULT_SIDE
+        head_rows = (3, 12)
+    elif body == 'woman':
+        front, side = WOMAN_FRONT, ADULT_SIDE
+        head_rows = (3, 12)
+    elif body == 'child':
+        front, side = CHILD_FRONT, CHILD_SIDE
+        head_rows = (6, 14)
+    else:
+        raise ValueError(body)
+
+    back = to_back(front, head_rows)
+    # The face is cut from the plain body: the burden goes on afterwards, so a
+    # strap or a corner of the sack that reaches the jaw is on the face cell too.
+    face_cell = compose(front, faces[0]) if faces else None
+    if sack:
+        front = burden(front, 'front')
+        back = burden(back, 'back')
+        side = burden(side, 'side')
+        if face_cell:
+            face_cell = burden(face_cell, 'front')
+
+    legend = {
+        '.': None, 'k': K, 'T': tunic, 't': tunic2, 'L': leg, 'B': boot,
+        'H': hair, 'h': hair2, 'S': skin2, 's': skin, 'w': EYE, 'p': K,
+        'm': K,
+        'c': '#94703f', 'q': '#45301d', 'e': '#8ec9df',
+    }
+    cells = {
+        'front-stand': front,
+        'front-step': step(front, [-1, 1]),
+        'front-face': face_cell or blank(),
+        'back-stand': back,
+        'back-step': step(back, [-1, 1]),
+        'back-face': blank(),
+        'side-stand': side,
+        'side-step': step(side, [2, -2]),
+        'side-face': blank(),
+    }
+    FIGURES[name] = {'legend': legend, 'cells': cells}
+    return FIGURES[name]
+
+
+figure('christian_burden',
+       skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
+       tunic='#b9ae97', tunic2='#8e846f', leg='#45301d', boot='#241a12',
+       sack=True, faces=[FACE_GRIEVED])
+
+figure('christian',
+       skin='#5f3c22', skin2='#94643c', hair='#241a12', hair2='#3d2c1c',
+       tunic='#a3262b', tunic2='#5e1418', leg='#45301d', boot='#241a12',
+       faces=[FACE_AFRAID])
+
+figure('wife',
+       skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
+       tunic='#6b7285', tunic2='#454b5c', leg='#454b5c', boot='#241a12',
+       body='woman', faces=[FACE_GRIEVED])
+
+figure('child',
+       skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
+       tunic='#c4b9a3', tunic2='#8e846f', leg='#45301d', boot='#241a12',
+       body='child', faces=[FACE_CHILD_AFRAID])
+
+
+# ---------------------------------------------------------------------------
+
+ORDER = ['front-stand', 'front-step', 'front-face',
+         'back-stand', 'back-step', 'back-face',
+         'side-stand', 'side-step', 'side-face']
+
+
+def check():
+    bad = 0
+    for name, fig in FIGURES.items():
+        for cell, rows in fig['cells'].items():
+            if rows is None:
+                print('  %s %s: empty' % (name, cell))
+                bad += 1
+                continue
+            for y, row in enumerate(rows):
+                if len(row) != CELL_W:
+                    print('  %s %s row %d is %d wide' % (name, cell, y, len(row)))
+                    bad += 1
+                    break
+            if len(rows) != CELL_H:
+                print('  %s %s has %d rows' % (name, cell, len(rows)))
+                bad += 1
+            used = set(''.join(rows)) - {'.'}
+            unknown = used - set(fig['legend'])
+            if unknown:
+                print('  %s %s uses unknown symbols %s' % (name, cell, ''.join(sorted(unknown))))
+                bad += 1
+        s, st = fig['cells']['front-stand'], fig['cells']['front-step']
+        if s == st:
+            print('  %s step frame is identical to the stand frame' % name)
+            bad += 1
+        # An expression swaps only the head, so the face cell must keep the
+        # standing silhouette exactly. A patch cut for another body leaves the
+        # head off the neck or paints pixels where the body is transparent.
+        face = fig['cells']['front-face']
+        if any(''.join(face).replace('.', '')):
+            for y in range(CELL_H):
+                if (face[y].count('.') == CELL_W) != (s[y].count('.') == CELL_W) or \
+                        [x for x, c in enumerate(face[y]) if c != '.'] != \
+                        [x for x, c in enumerate(s[y]) if c != '.']:
+                    print('  %s face cell changes the silhouette on row %d' % (name, y))
+                    bad += 1
+                    break
+    print('%d figures, %d problems' % (len(FIGURES), bad))
+    return bad == 0
+
+
+def sheet(name):
+    fig = FIGURES[name]
+    print('# %s legend %r' % (name, fig['legend']))
+    for key in ORDER:
+        rows = fig['cells'][key]
+        print('# %s' % key)
+        print('[' + ', '.join('"%s"' % r for r in rows) + ']')
+
+
+def rows(name, cell):
+    fig = FIGURES[name]
+    r = fig['cells'][cell]
+    print('[' + ', '.join('"%s"' % x for x in r) + ']')
+
+
+def band(name, band_index, first=0, last=None):
+    """Print one 72x96 sheet row (three cells side by side) as draw_map rows.
+
+    One draw_map call per sheet row keeps a 24-px cell from landing at the wrong
+    x, which is the mistake that costs a redraw. A row range prints only that
+    strip, for patching one part of a sheet that is otherwise already right.
+    """
+    import json
+    fig = FIGURES[name]
+    last = CELL_H - 1 if last is None else last
+    keys = ORDER[band_index * 3:band_index * 3 + 3]
+    legend = {k: v for k, v in fig['legend'].items() if k != '.'}
+    print('LEGEND ' + json.dumps(legend, sort_keys=True))
+    print('ROWS ' + json.dumps([''.join(fig['cells'][k][y] for k in keys)
+                                for y in range(first, last + 1)]))
+
+
+def verify(png, name):
+    fig = FIGURES[name]
+    w, h, img = check_art.read_png(png)
+    assert (w, h) == (SHEET_W, SHEET_H), 'expected %dx%d, got %dx%d' % (SHEET_W, SHEET_H, w, h)
+    bad = 0
+    for i, key in enumerate(ORDER):
+        rows_ = fig['cells'][key]
+        ox = (i % 3) * CELL_W
+        oy = (i // 3) * CELL_H
+        for y, row in enumerate(rows_):
+            for x, ch in enumerate(row):
+                r, g, b, a = img[oy + y][(ox + x) * 4:(ox + x) * 4 + 4]
+                want = fig['legend'].get(ch)
+                if want is None:
+                    ok = a == 0
+                    got = 'transparent' if a == 0 else '#%02x%02x%02x' % (r, g, b)
+                else:
+                    wr, wg, wb = int(want[1:3], 16), int(want[3:5], 16), int(want[5:7], 16)
+                    ok = a == 255 and (r, g, b) == (wr, wg, wb)
+                    got = '#%02x%02x%02x a=%d' % (r, g, b, a)
+                if not ok:
+                    bad += 1
+                    if bad <= 6:
+                        print('  mismatch %s (%d,%d) want %s got %s' % (key, x, y, want or 'blank', got))
+    print('%s: %s (%d mismatched pixels)' % (png, 'EXACT' if bad == 0 else 'DIFFERS', bad))
+    return bad == 0
+
+
+if __name__ == '__main__':
+    cmd = sys.argv[1] if len(sys.argv) > 1 else 'check'
+    if cmd == 'check':
+        sys.exit(0 if check() else 1)
+    if cmd == 'sheet':
+        sheet(sys.argv[2])
+    elif cmd == 'rows':
+        rows(sys.argv[2], sys.argv[3])
+    elif cmd == 'band':
+        band(sys.argv[2], int(sys.argv[3]),
+             int(sys.argv[4]) if len(sys.argv) > 4 else 0,
+             int(sys.argv[5]) if len(sys.argv) > 5 else None)
+    elif cmd == 'verify':
+        sys.exit(0 if verify(sys.argv[2], sys.argv[3]) else 1)
+    else:
+        print(__doc__)
+        sys.exit(2)

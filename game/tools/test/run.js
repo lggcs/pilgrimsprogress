@@ -1,0 +1,1019 @@
+#!/usr/bin/env node
+'use strict';
+
+// Headless proof that the Act I slice boots and plays.
+//
+// There is no browser on this box, so this harness supplies the browser
+// surfaces the game touches (canvas 2d, Image, localStorage, rAF, timers,
+// AudioContext) and runs the real scripts from index.html in order.
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const HTML = path.join(ROOT, 'index.html');
+
+const results = [];
+let failures = 0;
+
+function check(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail || '' });
+  if (!ok) failures++;
+}
+
+function section(title) {
+  results.push({ section: title });
+}
+
+// ---------------------------------------------------------------------------
+// Browser stubs
+// ---------------------------------------------------------------------------
+
+const missingFiles = [];
+const unknownCtxProps = new Map();
+
+function noop() {}
+function gradient() { return { addColorStop: noop }; }
+
+function makeCtx(canvas) {
+  const base = {
+    canvas,
+    imageSmoothingEnabled: false,
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    fillStyle: '#000',
+    strokeStyle: '#000',
+    lineWidth: 1,
+    font: '8px monospace',
+    textAlign: 'left',
+    textBaseline: 'top',
+    filter: 'none',
+    save: noop, restore: noop,
+    translate: noop, scale: noop, rotate: noop,
+    setTransform: noop, resetTransform: noop,
+    clearRect: noop, fillRect: noop, strokeRect: noop,
+    beginPath: noop, closePath: noop,
+    moveTo: noop, lineTo: noop, arc: noop, ellipse: noop, rect: noop,
+    fill: noop, stroke: noop, clip: noop,
+    drawImage: noop, putImageData: noop,
+    getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }),
+    measureText: (s) => ({ width: String(s).length * 6 }),
+    createLinearGradient: gradient,
+    createRadialGradient: gradient,
+    createPattern: () => null,
+    fillText: noop, strokeText: noop
+  };
+  return new Proxy(base, {
+    get(t, k) {
+      if (k in t) return t[k];
+      if (typeof k !== 'string') return undefined;
+      unknownCtxProps.set(k, (unknownCtxProps.get(k) || 0) + 1);
+      // Any method the game calls that we did not model still has to be a
+      // function so a missing stub cannot masquerade as a game bug.
+      return noop;
+    },
+    set(t, k, v) { t[k] = v; return true; }
+  });
+}
+
+class StubCanvas {
+  constructor(w, h) {
+    this.width = w;
+    this.height = h;
+    this.style = {};
+    this.dataset = {};
+    this.hidden = false;
+    this._ctx = makeCtx(this);
+    this._listeners = Object.create(null);
+  }
+  getContext() { return this._ctx; }
+  getBoundingClientRect() {
+    const w = Number(this.style.width ? parseFloat(this.style.width) : this.width) || this.width;
+    const h = Number(this.style.height ? parseFloat(this.style.height) : this.height) || this.height;
+    return { x: 0, y: 0, left: 0, top: 0, width: w, height: h, right: w, bottom: h };
+  }
+  addEventListener(name, fn) { (this._listeners[name] || (this._listeners[name] = [])).push(fn); }
+  removeEventListener(name, fn) {
+    const list = this._listeners[name];
+    if (list) this._listeners[name] = list.filter((f) => f !== fn);
+  }
+  dispatch(name, ev) { (this._listeners[name] || []).forEach((f) => f(ev)); }
+  focus() {}
+  blur() {}
+  setAttribute() {}
+  appendChild() {}
+  remove() {}
+}
+
+class StubImage {
+  constructor() {
+    this._src = '';
+    this.width = 0;
+    this.height = 0;
+    this.naturalWidth = 0;
+    this.naturalHeight = 0;
+    this.complete = false;
+    this.onload = null;
+    this.onerror = null;
+  }
+  set src(value) {
+    this._src = value;
+    const clean = String(value).replace(/^\.\//, '');
+    const file = path.isAbsolute(clean) ? clean : path.resolve(ROOT, clean);
+    const ok = fs.existsSync(file);
+    if (!ok) missingFiles.push(clean);
+    // Real decode is impossible here, but the size is not: the IHDR chunk of a
+    // PNG carries width and height at bytes 16..23, and the renderer chooses
+    // between the 72x96 sheet and the legacy 16x24 cell by exactly that.
+    let w = 16;
+    let h = 24;
+    if (ok) {
+      const head = fs.readFileSync(file).subarray(0, 24);
+      if (head.length === 24 && head.readUInt32BE(12) === 0x49484452) {
+        w = head.readUInt32BE(16);
+        h = head.readUInt32BE(20);
+      }
+    }
+    Promise.resolve().then(() => {
+      this.complete = true;
+      if (ok) {
+        this.width = this.naturalWidth = w;
+        this.height = this.naturalHeight = h;
+        if (this.onload) this.onload({ type: 'load' });
+      } else if (this.onerror) {
+        this.onerror({ type: 'error' });
+      }
+    });
+  }
+  get src() { return this._src; }
+  decode() { return Promise.resolve(); }
+}
+
+const elements = Object.create(null);
+elements.screen = new StubCanvas(480, 270);
+elements.rotate = { hidden: true, style: {}, addEventListener: noop };
+elements.crash = { hidden: true, style: {} };
+elements['crash-text'] = { textContent: '', style: {} };
+elements['crash-export'] = { onclick: null, style: {} };
+elements['crash-reload'] = { onclick: null, style: {} };
+
+const documentListeners = Object.create(null);
+
+const documentStub = {
+  hidden: false,
+  visibilityState: 'visible',
+  readyState: 'complete',
+  documentElement: {
+    clientWidth: 960,
+    clientHeight: 540,
+    style: {},
+    requestFullscreen: () => Promise.resolve()
+  },
+  body: { appendChild: noop, removeChild: noop, style: {} },
+  fonts: { add: noop, ready: Promise.resolve() },
+  getElementById(id) {
+    if (!elements[id]) {
+      elements[id] = { style: {}, hidden: true, textContent: '', addEventListener: noop, removeEventListener: noop };
+    }
+    return elements[id];
+  },
+  createElement(tag) {
+    if (String(tag).toLowerCase() === 'canvas') return new StubCanvas(0, 0);
+    return {
+      style: {}, href: '', download: '', textContent: '',
+      click: noop, remove: noop, appendChild: noop, setAttribute: noop, addEventListener: noop
+    };
+  },
+  querySelector: () => null,
+  addEventListener(name, fn) { (documentListeners[name] || (documentListeners[name] = [])).push(fn); },
+  removeEventListener: noop,
+  dispatchEvent(ev) { (documentListeners[ev && ev.type] || []).forEach((f) => f(ev)); }
+};
+
+const localStore = new Map();
+const localStorageStub = {
+  getItem(k) { return localStore.has(k) ? localStore.get(k) : null; },
+  setItem(k, v) { localStore.set(String(k), String(v)); },
+  removeItem(k) { localStore.delete(k); },
+  clear() { localStore.clear(); },
+  key(i) { return Array.from(localStore.keys())[i] || null; },
+  get length() { return localStore.size; }
+};
+
+// Virtual clock: rAF and timers advance only when the harness pumps frames,
+// so a 380 ms entry-scene delay costs no wall time and stays deterministic.
+let fakeNow = 1000;
+let nextTimerId = 1;
+const timers = new Map();
+const rafQueue = [];
+
+function setTimer(fn, ms, interval) {
+  const id = nextTimerId++;
+  timers.set(id, { at: fakeNow + Math.max(0, Number(ms) || 0), fn, interval });
+  return id;
+}
+function clearTimer(id) { timers.delete(id); }
+
+function runDueTimers() {
+  for (let guard = 0; guard < 5000; guard++) {
+    let dueId = null;
+    let due = null;
+    for (const [id, t] of timers) {
+      if (t.at <= fakeNow && (!due || t.at < due.at)) { dueId = id; due = t; }
+    }
+    if (!due) return;
+    if (due.interval) due.at += due.interval;
+    else timers.delete(dueId);
+    due.fn();
+  }
+  throw new Error('timer storm: more than 5000 timers due at t=' + fakeNow);
+}
+
+function pumpFrames(count, dtMs) {
+  const step = dtMs === undefined ? 1000 / 60 : dtMs;
+  for (let i = 0; i < count; i++) {
+    fakeNow += step;
+    runDueTimers();
+    const queue = rafQueue.splice(0, rafQueue.length);
+    for (const cb of queue) cb(fakeNow);
+  }
+  runDueTimers();
+}
+
+const windowListeners = Object.create(null);
+
+const sandbox = {
+  console,
+  Date, Math, JSON, Object, Array, Number, String, Boolean, Error,
+  TypeError, RangeError, Uint8Array, Uint16Array, Uint8ClampedArray,
+  Int8Array, Int16Array, Int32Array, Uint32Array, Float32Array,
+  parseInt, parseFloat, isNaN, isFinite, NaN, Infinity, undefined,
+  setTimeout: (fn, ms) => setTimer(fn, ms, 0),
+  clearTimeout: clearTimer,
+  setInterval: (fn, ms) => setTimer(fn, ms, Math.max(1, Number(ms) || 1)),
+  clearInterval: clearTimer,
+  queueMicrotask: (fn) => Promise.resolve().then(fn),
+  requestAnimationFrame: (cb) => { rafQueue.push(cb); return rafQueue.length; },
+  cancelAnimationFrame: noop,
+  performance: { now: () => fakeNow, timeOrigin: 0 },
+  document: documentStub,
+  localStorage: localStorageStub,
+  Image: StubImage,
+  screen: { orientation: { type: 'landscape-primary', angle: 90, lock: () => Promise.resolve() } },
+  location: { search: '', href: 'file:///game/index.html', reload: noop, hash: '' },
+  navigator: { userAgent: 'headless-harness', maxTouchPoints: 5, language: 'en' },
+  innerWidth: 960,
+  innerHeight: 540,
+  devicePixelRatio: 1,
+  visualViewport: null,
+  matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+  getComputedStyle: () => ({ getPropertyValue: () => '' }),
+  URL: { createObjectURL: () => 'blob:stub', revokeObjectURL: noop },
+  Blob: class Blob { constructor(parts, opts) { this.parts = parts; this.type = (opts && opts.type) || ''; } },
+  addEventListener(name, fn) { (windowListeners[name] || (windowListeners[name] = [])).push(fn); },
+  removeEventListener(name, fn) {
+    const list = windowListeners[name];
+    if (list) windowListeners[name] = list.filter((f) => f !== fn);
+  },
+  dispatchEvent(ev) { (windowListeners[ev && ev.type] || []).forEach((f) => f(ev)); }
+};
+
+const context = vm.createContext(sandbox);
+vm.runInContext('globalThis.window = globalThis; globalThis.self = globalThis;', context);
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+function PG() { return vm.runInContext('window.PG', context); }
+
+function fireWindow(name, ev) {
+  (windowListeners[name] || []).forEach((fn) => fn(ev || { type: name }));
+}
+
+async function settle(rounds) {
+  for (let i = 0; i < (rounds || 12); i++) {
+    await flush();
+    pumpFrames(1);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Load the real page
+// ---------------------------------------------------------------------------
+
+function readIndex() {
+  const html = fs.readFileSync(HTML, 'utf8');
+  const scripts = [];
+  const re = /<script\s+src="([^"]+)"\s*><\/script>/g;
+  let m;
+  while ((m = re.exec(html))) scripts.push(m[1]);
+  const styles = [];
+  const sre = /<link\s+rel="stylesheet"\s+href="([^"]+)"/g;
+  while ((m = sre.exec(html))) styles.push(m[1]);
+  const manifests = [];
+  const mre = /<link\s+rel="manifest"\s+href="([^"]+)"/g;
+  while ((m = mre.exec(html))) manifests.push(m[1]);
+  return { scripts, styles, manifests };
+}
+
+function loadScripts(list) {
+  let loaded = 0;
+  for (const rel of list) {
+    const file = path.join(ROOT, rel);
+    if (!fs.existsSync(file)) {
+      check('script exists: ' + rel, false, 'missing file');
+      continue;
+    }
+    try {
+      vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: rel });
+      loaded++;
+    } catch (err) {
+      check('script loads: ' + rel, false, err && err.message);
+      throw err;
+    }
+  }
+  check('all ' + list.length + ' scripts load in index.html order', loaded === list.length, loaded + ' loaded');
+}
+
+// ---------------------------------------------------------------------------
+// Dialogue walking
+// ---------------------------------------------------------------------------
+
+function repeatKey(sceneId, beatId, choice) {
+  return sceneId + '|' + beatId + '|' + choice.prompt + '|' +
+    choice.options.map((o) => o.intent + ':' + (o.goto || '')).join(',');
+}
+
+// pick: 'first' follows option 0 every time (the path a player tapping the top
+// answer takes) and reports a beat that loops; 'explore' steps through the
+// alternatives so a scene can be proven to terminate even when option 0 cycles.
+function playScene(sceneId, options) {
+  const o = options || {};
+  const maxSteps = o.maxSteps || 6000;
+  const pick = o.pick || 'first';
+  const g = PG();
+  if (!g.content.get(sceneId)) return { error: 'missing scene ' + sceneId };
+
+  if (g.dlg.active) g.dlg.end();
+  if (!g.dlg.start(sceneId)) return { error: 'start refused' };
+
+  const repeats = new Map();
+  const beats = new Set();
+  let choices = 0;
+  let steps = 0;
+  let journalBefore = g.state.journal.length;
+
+  while (g.dlg.active) {
+    if (++steps > maxSteps) {
+      return { error: 'did not terminate within ' + maxSteps + ' steps', beat: g.dlg.beatId, beats };
+    }
+    if (g.dlg.beatId) beats.add(g.dlg.beatId);
+
+    if (g.dlg.choice) {
+      const choice = g.dlg.choice;
+      if (!choice.options.length) {
+        return { error: 'choice has no available options at ' + g.dlg.beatId, beat: g.dlg.beatId };
+      }
+      const key = repeatKey(sceneId, g.dlg.beatId, choice);
+      const seen = (repeats.get(key) || 0) + 1;
+      repeats.set(key, seen);
+      let index = 0;
+      if (pick === 'explore') index = Math.min(seen - 1, choice.options.length - 1);
+      else if (seen > 8) {
+        return {
+          error: 'choice loops at beat ' + g.dlg.beatId + ' (visited ' + seen + 'x)',
+          beat: g.dlg.beatId,
+          options: choice.options.map((x) => x.intent)
+        };
+      }
+      choices++;
+      if (!g.dlg.choose(index)) return { error: 'choose(' + index + ') refused', beat: g.dlg.beatId };
+      continue;
+    }
+
+    if (g.dlg.page) {
+      g.dlg.typed = g.dlg.page.text.length;
+      g.dlg.advance();
+      continue;
+    }
+
+    if (g.dlg.wait > 0) {
+      g.dlg.update(0.05);
+      if (g.dlg.wait > 0 && g.dlg.wait < 1e-9) g.dlg.wait = 0;
+      continue;
+    }
+
+    return { error: 'stalled: no page, no choice, no wait', beat: g.dlg.beatId };
+  }
+
+  return {
+    ok: true,
+    steps,
+    choices,
+    beats: Array.from(beats),
+    journalAdded: g.state.journal.length - journalBefore
+  };
+}
+
+function zoneChain() {
+  const g = PG();
+  const chain = [];
+  let id = 'act1.home';
+  const seen = new Set();
+  while (id && !seen.has(id)) {
+    seen.add(id);
+    const z = g.content.getZone(id);
+    if (!z) return { chain, error: 'missing zone ' + id };
+    chain.push(z);
+    id = z.exitTo;
+  }
+  return { chain };
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+async function main() {
+  const index = readIndex();
+
+  section('files');
+  for (const rel of index.styles) check('stylesheet exists: ' + rel, fs.existsSync(path.join(ROOT, rel)));
+
+  for (const rel of index.styles) {
+    const file = path.join(ROOT, rel);
+    if (!fs.existsSync(file)) continue;
+    const css = fs.readFileSync(file, 'utf8');
+    // An author layout rule beats the UA style for [hidden]; that once left the
+    // phone stranded behind the "turn your device" card in both orientations.
+    check('stylesheet lets the hidden attribute win: ' + rel,
+      /\[hidden\][^{]*\{[^}]*display:\s*none/.test(css),
+      'no [hidden] { display: none } rule');
+  }
+
+  for (const rel of index.manifests) check('manifest exists: ' + rel, fs.existsSync(path.join(ROOT, rel)));
+
+  for (const rel of index.manifests) {
+    const file = path.join(ROOT, rel);
+    if (!fs.existsSync(file)) continue;
+    let manifest = null;
+    try {
+      manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+      check('manifest is valid JSON: ' + rel, true);
+    } catch (err) {
+      check('manifest is valid JSON: ' + rel, false, err.message);
+    }
+    if (!manifest) continue;
+    check('manifest is a landscape fullscreen app',
+      manifest.display === 'fullscreen' && manifest.orientation === 'landscape',
+      manifest.display + ' / ' + manifest.orientation);
+    const icons = manifest.icons || [];
+    check('manifest declares a 192 and a 512 icon',
+      icons.some((i) => /192x192/.test(i.sizes)) && icons.some((i) => /512x512/.test(i.sizes)),
+      icons.map((i) => i.sizes).join(', '));
+    for (const icon of icons) {
+      const iconFile = path.join(ROOT, icon.src);
+      check('manifest icon exists: ' + icon.src, fs.existsSync(iconFile));
+      if (!fs.existsSync(iconFile)) continue;
+      const head = fs.readFileSync(iconFile).subarray(0, 24);
+      const isPng = head.subarray(1, 4).toString('ascii') === 'PNG';
+      const width = isPng ? head.readUInt32BE(16) : 0;
+      const height = isPng ? head.readUInt32BE(20) : 0;
+      const expected = parseInt(String(icon.sizes).split('x')[0], 10);
+      check('manifest icon ' + icon.src + ' is a ' + expected + 'px PNG',
+        isPng && width === expected && height === expected,
+        width + 'x' + height);
+    }
+  }
+
+  for (const rel of index.scripts) check('script file exists: ' + rel, fs.existsSync(path.join(ROOT, rel)));
+
+  section('boot');
+  loadScripts(index.scripts);
+
+  const g0 = PG();
+  check('PG namespace exists', !!g0 && typeof g0 === 'object');
+  check('canvas is 480x270', g0.W === 480 && g0.H === 270);
+
+  fireWindow('load', { type: 'load' });
+  for (let i = 0; i < 400 && !PG().game.started; i++) await settle(1);
+  check('game.boot() completes', PG().game.started === true);
+  check('no asset failed to load', PG().assets.failed.length === 0,
+    PG().assets.failed.map((f) => f.src).join(', '));
+  check('all asset files exist on disk', missingFiles.length === 0, missingFiles.join(', '));
+
+  const g = PG();
+
+  section('content');
+  const problems = g.content.validate();
+  check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
+  const sceneIds = Object.keys(g.content.scenes);
+  const zoneIds = Object.keys(g.content.zones);
+  check('has 8 zones', zoneIds.length === 8, zoneIds.join(', '));
+  check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
+
+  const chainResult = zoneChain();
+  check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
+  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate',
+    chainResult.chain.map((z) => z.id).join('>') ===
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate',
+    chainResult.chain.map((z) => z.id).join(' > '));
+  check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
+
+  for (const z of chainResult.chain) {
+    check('zone ' + z.id + ' has an entry scene that exists',
+      !!z.entry && !!g.content.get(z.entry), z.entry);
+    const screens = (z.screens || []).length;
+    const authored = z.rows ? z.rows[0].length / 30 : 0;
+    check('zone ' + z.id + ' maps at least one screen', screens + authored > 0,
+      authored ? authored + ' authored screens' : screens + ' screens');
+    (z.cast || []).forEach((c) => {
+      if (c.scene) check('zone ' + z.id + ' cast scene ' + c.scene + ' exists', !!g.content.get(c.scene));
+    });
+    if (z.helpScene) check('zone ' + z.id + ' helpScene exists', !!g.content.get(z.helpScene), z.helpScene);
+    // Indoors the rim is not an exit any more, so an interior that leads on has to
+    // say where its door is or the player is walled in.
+    if (z.exitTo && z.kind === 'interior') {
+      check('interior ' + z.id + ' declares the doorway it leaves by', !!z.exitAt,
+        z.exitAt ? 'at ' + z.exitAt.x + ',' + z.exitAt.y : 'no exitAt');
+    }
+  }
+
+  section('dialogue text');
+  let textLines = 0;
+  const badChars = new Set();
+  for (const id of sceneIds) {
+    const scene = g.content.scenes[id];
+    for (const beatId of Object.keys(scene.beats)) {
+      for (const step of scene.beats[beatId]) {
+        if (!step.text) continue;
+        textLines++;
+        const pages = g.text.page(step.text, 58, 3);
+        check('text pages non-empty: ' + id + '/' + beatId, pages.length > 0 && pages.every((p) => p.length > 0));
+        const wide = g.text.page(step.text, 29, 3);
+        check('text paginates at 2x size: ' + id + '/' + beatId, wide.length > 0 && wide.every((p) => p.length > 0));
+        for (const ch of step.text) {
+          const code = ch.codePointAt(0);
+          if (code === 10 || (code >= 32 && code < 127)) continue;
+          if ('\u2018\u2019\u201c\u201d\u2014\u2013\u2026\u00e9\u00e8\u00e0\u00fc'.includes(ch)) continue;
+          badChars.add(ch);
+        }
+      }
+    }
+  }
+  check('every scene has dialogue', textLines > 0, textLines + ' spoken lines');
+  check('dialogue stays inside the font atlas', badChars.size === 0,
+    Array.from(badChars).map((c) => JSON.stringify(c) + ' U+' + c.codePointAt(0).toString(16)).join(', '));
+
+  section('every scene terminates');
+  for (const id of sceneIds) {
+    g.flags.reset();
+    const r = playScene(id, { pick: 'explore' });
+    check('scene plays to its end: ' + id, r.ok, r.error || (r.steps + ' steps, ' + r.choices + ' choices'));
+  }
+
+  section('act I honest path (tap the first answer every time)');
+  g.flags.reset();
+  g.state.act = 1;
+  const visitedZones = [];
+  for (const z of chainResult.chain) {
+    if (!z.entry) continue;
+    visitedZones.push(z.id);
+    const r = playScene(z.entry, { pick: 'first' });
+    check('entry scene completes: ' + z.id + ' / ' + z.entry, r.ok, r.error || (r.steps + ' steps'));
+    if (!r.ok) break;
+  }
+  check('walked all eight zones in order', visitedZones.length === 8, visitedZones.join(' > '));
+  check('act I sets act1.done', g.flags.has('act1.done'));
+  check('act I crosses the gate', g.flags.has('crossed'));
+  check('journal recorded entries along the way', g.state.journal.length > 0, g.state.journal.length + ' entries');
+  const uniqueJournal = new Set(g.state.journal.map((e) => e.id));
+  check('journal entries are unique', uniqueJournal.size === g.state.journal.length,
+    uniqueJournal.size + ' unique of ' + g.state.journal.length);
+
+  section('settings: 2x text');
+  g.flags.reset();
+  g.state.settings.text = 2;
+  g.dlg.start('act1.home.open');
+  check('2x dialogue page records its scale', g.dlg.page && g.dlg.page.sc === 2);
+  check('2x dialogue still produces readable pages',
+    g.dlg.page && g.dlg.page.pages.length > 0 && g.dlg.page.text.length > 0);
+  g.dlg.end();
+  g.state.settings.text = 1;
+
+  section('save / load');
+  g.flags.reset();
+  g.flags.set('probe');
+  g.flags.give('roll');
+  g.state.zone = 'act1.street';
+  g.journal.add('a1.slough', 'probe line', [0, 0], 1);
+  const wrote = g.save.write();
+  check('save writes to localStorage', wrote);
+  const data = g.save.read();
+  check('save round-trips', !!data && data.v === 1 && data.zone === 'act1.street');
+  g.flags.reset();
+  g.save.apply(data);
+  check('save restores flags', g.flags.has('probe'));
+  check('save restores items', g.flags.item('roll'));
+  check('save restores journal', g.state.journal.length === 1);
+  g.save.clear();
+
+  section('world simulation');
+  const home = g.content.getZone('act1.home');
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.home', { silent: true });
+  check('world loads act1.home', g.world.zone && g.world.zone.id === 'act1.home');
+  const homeSize = home.rows
+    ? { w: home.rows[0].length, h: home.rows.length }
+    : { w: (home.screens || []).length * 30, h: 17 };
+  check("world builds a tilemap to the zone's size",
+    !!g.world.map && g.world.map.w === homeSize.w && g.world.map.h === homeSize.h,
+    g.world.map && (g.world.map.w + 'x' + g.world.map.h));
+  // tilemap.build skips a character it cannot resolve, so one mistyped letter in
+  // an authored map becomes an invisible hole instead of an error. Every cell in
+  // an authored zone must resolve to a tile.
+  const holes = [];
+  if (g.world.map) {
+    for (let ty = 0; ty < g.world.map.h; ty++) {
+      for (let tx = 0; tx < g.world.map.w; tx++) {
+        if (!g.world.map.grid[ty * g.world.map.w + tx]) holes.push(tx + ',' + ty);
+      }
+    }
+  }
+  check('every authored cell resolves to a tile', holes.length === 0,
+    holes.length + ' holes: ' + holes.slice(0, 6).join(' '));
+  check('player spawns', !!g.world.player);
+
+  // Authored maps are hand-written, so prove a room is walkable rather than only
+  // well-formed: flood world.map.solid from the spawn, then require every actor,
+  // every prop and the east edge to be reachable across the floor.
+  const map = g.world.map;
+  const cellOf = (px, py) => [Math.floor(px / g.TILE), Math.floor(py / g.TILE)];
+  const openSeen = new Set();
+  const [sx, sy] = cellOf(g.world.player.x, g.world.player.y);
+  const flood = [[sx, sy]];
+  openSeen.add(sx + ',' + sy);
+  while (flood.length) {
+    const [x, y] = flood.pop();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+      if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+      if (openSeen.has(k) || map.solid[ny * map.w + nx]) continue;
+      openSeen.add(k);
+      flood.push([nx, ny]);
+    }
+  }
+  const near = (px, py) => {
+    const [cx, cy] = cellOf(px, py);
+    return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
+      .some(([dx, dy]) => openSeen.has((cx + dx) + ',' + (cy + dy)));
+  };
+  // The band above the wainscot is wall, not a ledge. The plaster and the window
+  // were both walkable, so the dreamer could step up through the window and walk
+  // the length of the house behind the woodwork, under the ceiling beams.
+  const onWall = Array.from(openSeen).filter((k) => Number(k.split(',')[1]) < 3);
+  check('the dreamer cannot walk the wall band', onWall.length === 0, onWall.slice(0, 6).join(' '));
+  const cutOff = (home.cast || []).concat(home.props || [])
+    .filter((e) => !near(e.x, e.y)).map((e) => e.id);
+  check('every actor and prop is reachable on foot', cutOff.length === 0, cutOff.join(' '));
+  let eastOpen = false;
+  for (let y = 0; y < map.h; y++) if (openSeen.has((map.w - 1) + ',' + y)) eastOpen = true;
+  check('the street door is reachable (east edge open)', eastOpen, openSeen.size + ' floor cells');
+  const startX = g.world.player.x;
+  g.input.keys.ArrowRight = true;
+  pumpFrames(90);
+  g.input.keys.ArrowRight = false;
+  check('holding right walks the player east', g.world.player.x > startX + 8,
+    startX.toFixed(1) + ' -> ' + g.world.player.x.toFixed(1));
+  check('walking never leaves the player inside a solid tile',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y),
+    g.world.player.x.toFixed(1) + ',' + g.world.player.y.toFixed(1));
+
+  const wife = g.world.actors.find((a) => a.id === 'wife');
+  check('home has the wife on stage', !!wife);
+  if (wife) {
+    g.world.talkTo(wife);
+    check('talking to the wife opens her scene', g.dlg.active === true, wife.scene || '(look)');
+    const r = playScene(wife.scene || 'look.wife', { pick: 'first' });
+    check('the wife\'s scene completes', r.ok, r.error || (r.steps + ' steps'));
+    check('dialogue end releases the world', g.world.talking === false);
+  }
+
+  // The phone path: tapping a person who is across the room schedules a walk
+  // first, so this exercises moveTo/pathfinding rather than talkTo() directly.
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.home', { silent: true });
+  g.camera.snap();
+  const wifeFar = g.world.actors.find((a) => a.id === 'wife');
+  if (wifeFar) {
+    // A tap arrives in canvas pixels, so ask the camera where she is on screen:
+    // the cottage is drawn at 2x and a hard-coded 1:1 offset would miss her.
+    const tapPoint = g.camera.toScreen(wifeFar.x, wifeFar.y - 12);
+    let tapError = null;
+    try { g.world.tap(tapPoint); } catch (err) { tapError = err.message; }
+    check('tapping a person across the room does not throw', !tapError, tapError || '');
+    check('tapping a person across the room walks toward them',
+      !tapError && g.world.pendingTalk === wifeFar && g.world.player.path.length > 0,
+      g.world.player.path.length + ' path steps');
+    pumpFrames(120);
+    check('the walk arrives and opens her scene', g.dlg.active === true,
+      g.dlg.active ? g.dlg.scene.id : 'no dialogue');
+    if (g.dlg.active) g.dlg.end();
+  }
+
+  // The house has to be a place to walk about, not a corridor with a hair trigger.
+  // The rim used to fade the scene out, so a tap at the right edge of a phone
+  // screen ended the room before the player had looked at anything.
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.home', { silent: true });
+  g.camera.snap();
+  check('the cottage is drawn magnified', g.camera.zoom === 2, 'zoom ' + g.camera.zoom);
+
+  const homeW = g.world.map.w * g.TILE;
+  g.world.player.x = homeW - 30;
+  g.world.player.y = 4 * g.TILE + 12;
+  pumpFrames(30);
+  check('walking to the wall of the house does not leave it',
+    g.world.zone && g.world.zone.id === 'act1.home',
+    g.world.zone ? g.world.zone.id : 'no zone');
+
+  // The way out is the doorway, and its marker stands on the door, inboard of the
+  // right wall, not on the edge of the page.
+  g.world.player.x = homeW - 60;
+  g.world.player.y = 3 * g.TILE + 12;
+  g.camera.snap();
+  const wayBtn = g.world.exitButton();
+  const doorSpot = g.world.exitSpot();
+  check('the way-on marker stands on the doorway', !!wayBtn,
+    wayBtn ? 'at ' + wayBtn.x + ',' + wayBtn.y : 'none');
+  check('the doorway is a target a thumb can find',
+    !!doorSpot && doorSpot.w * g.camera.zoom >= 48 && doorSpot.h * g.camera.zoom >= 48,
+    doorSpot ? Math.round(doorSpot.w * g.camera.zoom) + 'x' +
+      Math.round(doorSpot.h * g.camera.zoom) + ' screen px' : 'none');
+  if (wayBtn && doorSpot) {
+    // A tap on the boards beside the door is a walk, not a departure.
+    g.world.tap(g.camera.toScreen(doorSpot.x - 40, g.world.player.y - 6));
+    pumpFrames(1);
+    check('a tap on the boards near the door only walks him',
+      g.world.zone.id === 'act1.home' && g.world.player.path.length > 0,
+      g.world.zone.id + ', ' + g.world.player.path.length + ' path steps');
+    // Now send him through it.
+    g.world.tap({ x: wayBtn.x + wayBtn.w / 2, y: wayBtn.y + wayBtn.h / 2 });
+    check('the doorway marker sends the dreamer walking to the door',
+      g.world.player.path.length > 0, g.world.player.path.length + ' path steps');
+    pumpFrames(240);
+    check('the doorway carries him out of the house',
+      g.world.zone && g.world.zone.id === 'act1.street',
+      g.world.zone ? g.world.zone.id : 'no zone');
+    // Landing in the street starts its opening scene a beat later; close it, or
+    // every later block that loads a zone inherits a dialogue that holds the
+    // player still (world.update returns early while talking).
+    if (g.dlg.active) g.dlg.end();
+    pumpFrames(2);
+  }
+
+  // The slough has to bite. The mire road used to be dry ground, so a player
+  // could walk the whole zone without sinking and Help never arrived at all.
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.slough', { silent: true });
+  g.input.keys.ArrowRight = true;
+  let sank = false;
+  let bogAt = -1;
+  let stuckAt = -1;
+  let slowed = false;
+  let sloughFrames = 0;
+  while (sloughFrames < 2400 && !g.dlg.active && g.world.zone.id === 'act1.slough') {
+    pumpFrames(1);
+    sloughFrames++;
+    if (g.slough.sink > 0) sank = true;
+    if (bogAt < 0 && g.slough.bog) bogAt = sloughFrames;
+    if (stuckAt < 0 && g.slough.stuck) stuckAt = sloughFrames;
+    if (g.slough.bog && g.world.player.speedMul < 0.8) slowed = true;
+  }
+  g.input.keys.ArrowRight = false;
+  const sloughPlayer = g.world.player;
+  check('wading into the mire slows the player', slowed,
+    'speedMul=' + g.world.player.speedMul);
+  check('sinking takes real walking, not a step or two', bogAt >= 0 && stuckAt - bogAt > 90,
+    'bog at frame ' + bogAt + ', stuck at frame ' + stuckAt);
+  check('walking east into the mire makes the player sink', sank,
+    'sink=' + g.slough.sink.toFixed(2) + ' x=' + sloughPlayer.x.toFixed(0) +
+    ' tile=' + g.world.tileKind(Math.floor(sloughPlayer.x / 16), Math.floor((sloughPlayer.y - 2) / 16)) +
+    ' active=' + g.slough.active + ' after ' + sloughFrames + ' frames');
+  check('the slough brings Help without the player seeking it',
+    g.dlg.active && g.dlg.scene && g.dlg.scene.id === 'act1.slough.help',
+    g.dlg.active ? g.dlg.scene.id : 'no scene after ' + sloughFrames + ' frames');
+  if (g.dlg.active) g.dlg.end();
+
+  // Dev entry, used to re-test a deep zone on the phone: ?zone=act1.slough
+  check('a normal load asks for no dev zone', g.devZone === null, String(g.devZone));
+  g.stack.replace(g.title);
+  const savedBeforeJump = JSON.stringify(g.save.read());
+  const jumped = g.game.startAtZone('act1.slough');
+  check('a dev zone jump enters the requested zone', !!jumped && g.world.zone.id === 'act1.slough',
+    jumped ? g.world.zone.id : 'refused');
+  check('a dev zone jump replaces the title screen', g.stack.top() === g.worldScreen);
+  check('a dev zone jump leaves the saved run untouched',
+    JSON.stringify(g.save.read()) === savedBeforeJump);
+  check('an unknown dev zone is refused and changes no screen',
+    g.game.startAtZone('act1.nope') === false && g.stack.top() === g.worldScreen);
+
+  section('rendering');
+  const drawAll = (label) => {
+    try {
+      g.game.draw();
+      check('draws without error: ' + label, true);
+    } catch (err) {
+      check('draws without error: ' + label, false, err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : String(err));
+    }
+  };
+
+  g.stack.replace(g.title);
+  drawAll('title');
+  g.stack.replace(g.worldScreen);
+  drawAll('world + hud');
+  g.dlg.start('act1.home.open');
+  drawAll('world + dialogue');
+  g.dlg.end();
+  g.stack.push(g.journalUI);
+  drawAll('journal');
+  g.stack.pop();
+  g.stack.push(g.mapUI);
+  drawAll('map');
+  g.stack.pop();
+  g.stack.push(g.settingsUI);
+  drawAll('pause / settings');
+  g.stack.pop();
+
+  section('sprite sheets');
+  const redrawn = ['christian_burden', 'christian', 'wife', 'child'];
+  const legacy = ['obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill'];
+  redrawn.forEach((n) => {
+    const img = g.assets.img(n);
+    check('sheet ' + n + ' is a 72x96 nine-cell sheet',
+      !!img && img.width === g.actor.SHEET_W && img.height === g.actor.SHEET_H,
+      img ? img.width + 'x' + img.height : 'no image');
+  });
+  legacy.forEach((n) => {
+    const img = g.assets.img(n);
+    check('unredrawn ' + n + ' is still one 16x24 cell',
+      !!img && img.width === 16 && img.height === 24,
+      img ? img.width + 'x' + img.height : 'no image');
+  });
+
+  const probe = g.actor.make({ id: 'probe', sprite: 'christian_burden', x: 100, y: 100 });
+  check('standing facing the camera is the front row, first frame',
+    probe.dir === 'down' && g.actor.cell(probe).row === 0 && g.actor.cell(probe).col === 0,
+    JSON.stringify(g.actor.cell(probe)));
+  probe.face = 'grieving';
+  check('an expression swaps in the standing face cell', g.actor.cell(probe).col === 2,
+    'col ' + g.actor.cell(probe).col);
+  probe.face = null;
+  probe.dir = 'up';
+  check('walking away uses the back row', g.actor.cell(probe).row === 1, 'row ' + g.actor.cell(probe).row);
+  probe.dir = 'left';
+  check('walking left uses the side row', g.actor.cell(probe).row === 2, 'row ' + g.actor.cell(probe).row);
+
+  // A walk that never changes frame reads as a slide, so the column has to move
+  // with him -- and the two columns have to be different pictures.
+  probe.dir = 'down';
+  probe.path = [{ x: 200, y: 100 }];
+  const cols = [];
+  for (let i = 0; i < 8; i++) {
+    probe.bobT = i;
+    cols.push(g.actor.cell(probe).col);
+  }
+  check('a walking figure alternates walk frames', new Set(cols).size === 2, cols.join(''));
+
+  // The blitter must take one cell out of the sheet, not the whole image, and it
+  // must keep doing so for the six figures that have not been redrawn.
+  const calls = [];
+  const probeCtx = {
+    save() {}, restore() {}, translate() {}, scale() {},
+    drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) { calls.push([sx, sy, sw, sh, dw, dh]); }
+  };
+  probe.path = [];
+  probe.dir = 'down';
+  g.actor.draw(probeCtx, probe, { x: 0, y: 0, zoom: 2 });
+  check('a sheet figure blits one 24x32 cell at 2x',
+    calls.length === 1 && calls[0].join(',') === '0,0,24,32,48,64', JSON.stringify(calls));
+
+  const aged = g.actor.make({ id: 'aged', sprite: 'obstinate', x: 100, y: 100 });
+  calls.length = 0;
+  g.actor.draw(probeCtx, aged, { x: 0, y: 0, zoom: 2 });
+  check('an unredrawn figure still blits its whole 16x24 cell',
+    calls.length === 1 && calls[0].join(',') === '0,0,16,24,32,48', JSON.stringify(calls));
+
+  // The room has to wear the scene: the expression is only worth drawing if the
+  // figure the conversation is about actually shows it, and only that figure.
+  const wifeActor = g.actor.make({ id: 'wife', sprite: 'wife', x: 100, y: 100 });
+  const bystander = g.actor.make({ id: 'child', sprite: 'child', x: 120, y: 100 });
+  g.dlg.start('act1.home.family');
+  const speaking = g.dlg.speakerInfo();
+  calls.length = 0;
+  g.actor.draw(probeCtx, wifeActor, { x: 0, y: 0, zoom: 2 });
+  g.actor.draw(probeCtx, bystander, { x: 0, y: 0, zoom: 2 });
+  check('the figure the scene is about turns to its expression cell',
+    !!speaking && speaking.sprite === 'wife' && calls[0] && calls[0][0] === 48,
+    JSON.stringify(speaking) + ' sx=' + (calls[0] && calls[0][0]));
+  check('everyone else in the room keeps the neutral face',
+    calls[1] && calls[1][0] === 0, 'sx=' + (calls[1] && calls[1][0]));
+  g.dlg.end();
+
+  section('title, new game + continue');
+  let bootOk = true;
+  try {
+    g.save.clear();
+    g.stack.replace(g.title);
+    g.title.enter();
+    g.game.draw();
+    check('title screen lays out its buttons', g.title.buttons.length > 0,
+      g.title.buttons.map((b) => b.w + 'x' + b.h).join(', '));
+
+    const b0 = g.title.buttons[0];
+    g.input.tap = { x: b0.x + b0.w / 2, y: b0.y + b0.h / 2 };
+    g.game.update(1 / 60);
+    g.input.tap = null;
+    pumpFrames(3);
+    check('tapping the title button enters act1.home', g.state.zone === 'act1.home', String(g.state.zone));
+
+    // Landing somewhere he cannot stand leaves the dreamer invisible and frozen:
+    // the title screen still "worked" while the phone showed an empty room. The
+    // spawn is the outcome, so assert the outcome, not that the call returned.
+    const sp = g.world.player;
+    check('newGame puts the dreamer on open boards',
+      !g.world.isSolidPx(sp.x, sp.y),
+      sp.x + ',' + sp.y + ' solid=' + g.world.isSolidPx(sp.x, sp.y));
+    const onScreen = g.camera.toScreen(sp.x, sp.y - 12);
+    check('newGame puts the dreamer inside the frame',
+      onScreen.x > 0 && onScreen.x < g.W && onScreen.y > 0 && onScreen.y < g.H,
+      Math.round(onScreen.x) + ',' + Math.round(onScreen.y) + ' of ' + g.W + 'x' + g.H);
+
+    // And he has to be able to walk away from where he stands: a spawn inside the
+    // floor looked like a working title screen and an empty room on the phone.
+    const spawnX = g.world.player.x;
+    g.world.tap(g.camera.toScreen(spawnX + 56, g.world.player.y));
+    pumpFrames(10);
+    check('the dreamer walks away from the newGame spawn',
+      Math.abs(g.world.player.x - spawnX) > 4,
+      'moved ' + Math.round(g.world.player.x - spawnX) + ' px');
+    if (g.dlg.active) g.dlg.end();
+
+    const save = g.save.read();
+    check('newGame autosaves a resumable slot', !!save && save.zone === 'act1.home');
+    g.game.continueGame();
+    pumpFrames(3);
+    check('continueGame reloads act1.home', g.world.zone.id === 'act1.home');
+    g.game.toTitle();
+    check('toTitle returns to the title screen', g.stack.top() === g.title);
+
+    // A save written against the older, taller house puts him under the floor of
+    // the new one, so Continue has to heal itself rather than strand him.
+    g.world.load('act1.home', { silent: true, noSave: true, player: { x: 60, y: 10 * g.TILE + 12 } });
+    const healed = g.world.player;
+    check('a spawn left over from an older layout falls back to the zone start',
+      !g.world.isSolidPx(healed.x, healed.y) && healed.y < g.world.map.h * g.TILE,
+      healed.x + ',' + healed.y + ' in a ' + g.world.map.w + 'x' + g.world.map.h + ' map');
+  } catch (err) {
+    bootOk = false;
+    check('title tap / newGame / continueGame / toTitle run', false,
+      err && err.stack ? err.stack.split('\n')[0] : String(err));
+  }
+  if (bootOk) check('title tap / newGame / continueGame / toTitle run', true);
+
+  section('harness hygiene');
+  check('no unmodelled canvas context calls', unknownCtxProps.size === 0,
+    Array.from(unknownCtxProps.keys()).join(', '));
+
+  // -------------------------------------------------------------------------
+  // Report
+  // -------------------------------------------------------------------------
+  let passed = 0;
+  for (const r of results) {
+    if (r.section) {
+      console.log('\n' + r.section);
+      console.log('-'.repeat(Math.max(8, r.section.length)));
+    } else if (r.ok) {
+      passed++;
+      console.log('  ok   ' + r.name + (r.detail ? '  (' + r.detail + ')' : ''));
+    } else {
+      console.log('  FAIL ' + r.name + (r.detail ? '\n         ' + String(r.detail).replace(/\n/g, '\n         ') : ''));
+    }
+  }
+  console.log('\n' + passed + ' passed, ' + failures + ' failed');
+
+  if (failures) {
+    console.log('\nRESULT: FAIL');
+    process.exit(1);
+  }
+  console.log('RESULT: PASS');
+}
+
+main().catch((err) => {
+  console.error('\nharness crashed:', err && err.stack ? err.stack : err);
+  process.exit(2);
+});

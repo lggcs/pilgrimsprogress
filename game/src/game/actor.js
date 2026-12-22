@@ -1,0 +1,159 @@
+(function (PG) {
+  'use strict';
+
+  // A sprite is one 72x96 sheet: three 24x32 columns (stand, step, the other
+  // expression) by three rows (front, back, side, drawn facing right). The six
+  // figures not yet redrawn are still single 16x24 PNGs, so the blitter reads the
+  // image size and centres a legacy frame in the same cell.
+  const SPR_W = 24;
+  const SPR_H = 32;
+  const SHEET_W = 72;
+  const SHEET_H = 96;
+
+  const actor = {
+    SPR_W,
+    SPR_H,
+    SHEET_W,
+    SHEET_H,
+
+    make(def) {
+      return {
+        id: def.id || def.sprite,
+        sprite: def.sprite,
+        name: def.name || '',
+        x: def.x,
+        y: def.y,
+        dir: def.dir || 'down',
+        path: [],
+        speed: def.speed || 58,
+        talking: false,
+        bobT: 0,
+        flip: false,
+        scene: def.scene || null,
+        look: def.look || null,
+        block: def.block !== false,
+        radius: def.radius || 22,
+        hidden: !!def.hidden,
+        tag: def.tag || null,
+        face: def.face || null,
+        onTap: def.onTap || null
+      };
+    },
+
+    // Which cell of the sheet this actor is on. Row is the view he is seen from,
+    // column is the walk frame -- and, standing still and facing the camera, the
+    // expression the story has put on him.
+    cell(a) {
+      let row = 0;
+      if (a.dir === 'up') row = 1;
+      else if (a.dir === 'left' || a.dir === 'right') row = 2;
+      let col = 0;
+      if (a.path.length) col = Math.floor(a.bobT / 2) % 2;
+      else if (row === 0 && a.face) col = 2;
+      return { row: row, col: col };
+    },
+
+    moveTo(a, tx, ty, world) {
+      const solid = world && world.map && world.map.solid;
+      if (!solid) return false;
+      const sx = Math.floor(a.x / PG.TILE);
+      const sy = Math.floor((a.y - 2) / PG.TILE);
+      const gx = Math.floor(tx / PG.TILE);
+      const gy = Math.floor((ty - 2) / PG.TILE);
+      a.path = PG.nav.find(solid, world.map.w, world.map.h, sx, sy, gx, gy);
+      if (a.path.length) a.path.push({ x: tx, y: ty });
+      return a.path.length > 0;
+    },
+
+    update(a, dt, world) {
+      if (a.talking) return;
+      if (!a.path.length) {
+        a.bobT = 0;
+        return;
+      }
+      const p = a.path[0];
+      const dx = p.x - a.x;
+      const dy = p.y - a.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 1.5) {
+        a.path.shift();
+        return;
+      }
+      const step = Math.min(d, a.speed * (a.speedMul || 1) * dt);
+      const nx = a.x + (dx / d) * step;
+      const ny = a.y + (dy / d) * step;
+      if (a.block && world && world.isSolidPx(nx, ny)) {
+        a.path = [];
+        return;
+      }
+      a.x = nx;
+      a.y = ny;
+      a.bobT += dt * 9;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        a.dir = dx > 0 ? 'right' : 'left';
+      } else {
+        a.dir = dy > 0 ? 'down' : 'up';
+      }
+      a.flip = a.dir === 'left';
+    },
+
+    draw(ctx, a, cam) {
+      if (a.hidden) return;
+      const z = (cam && cam.zoom) || 1;
+      const img = PG.assets.img(a.sprite);
+      if (!img) {
+        ctx.fillStyle = '#a3262b';
+        ctx.fillRect(Math.round((a.x - SPR_W / 2 - cam.x) * z),
+          Math.round((a.y - SPR_H - cam.y) * z), SPR_W * z, SPR_H * z);
+        return;
+      }
+      const inMire = a.id === 'player' && PG.slough && PG.slough.active;
+      // Sinking has to show on the sprite, and a held player has to visibly
+      // thrash: a motionless lock reads as a frozen game, not as a struggle.
+      const sinkDrop = inMire ? Math.round(PG.slough.sink * 3) : 0;
+      const jiggle = inMire && PG.slough.stuck ? Math.round(Math.sin(PG.loop.time * 14) * 1.5) : 0;
+      const sheet = img.width === SHEET_W && img.height === SHEET_H;
+      const w = sheet ? SPR_W : 16;
+      const h = sheet ? SPR_H : 24;
+      let sx = 0;
+      let sy = 0;
+      if (sheet) {
+        // Whoever is speaking wears their trouble on their face for the length of
+        // the scene; the rest of the room stays neutral.
+        const speaker = PG.dlg && PG.dlg.active && PG.dlg.speakerInfo ? PG.dlg.speakerInfo() : null;
+        const shown = speaker && speaker.sprite === a.sprite
+          ? { dir: a.dir, path: a.path, bobT: a.bobT, face: a.face || 'troubled' }
+          : a;
+        const c = this.cell(shown);
+        sx = c.col * SPR_W;
+        sy = c.row * SPR_H;
+      }
+      const dx = Math.round((a.x - w / 2 - cam.x) * z) + jiggle;
+      const dy = Math.round((a.y - h - cam.y) * z) + sinkDrop * z;
+      ctx.save();
+      if (a.flip) {
+        ctx.translate(dx + w * z, dy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, sx, sy, w, h, 0, 0, w * z, h * z);
+      } else {
+        ctx.drawImage(img, sx, sy, w, h, dx, dy, w * z, h * z);
+      }
+      ctx.restore();
+    },
+
+    shadow(ctx, a, cam) {
+      const z = (cam && cam.zoom) || 1;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(Math.round((a.x - cam.x) * z), Math.round((a.y - cam.y - 1) * z),
+        6 * z, 2 * z, 0, 0, Math.PI * 2);
+      ctx.fill();
+    },
+
+    near(a, px, py, r) {
+      return Math.hypot(a.x - px, a.y - py) < (r || a.radius);
+    }
+  };
+
+  PG.actor = actor;
+})(window.PG);

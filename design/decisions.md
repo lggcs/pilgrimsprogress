@@ -1,0 +1,270 @@
+# Decisions
+
+A written record of every call that would be expensive to revisit. Each entry
+states the decision, the reason, what was rejected, and what it costs to undo.
+
+---
+
+## D1 — 2D top-down at 480×270, not a 3D open world
+
+**Decision.** One continuous road rendered top-down at 480×270, with rooms and
+side-meadows off it.
+
+**Why.** The book is a line, not a field. A top-down corridor keeps the
+chronology visible, costs a fraction of the art, and runs on a mid-range phone
+without a GPU budget. 480×270 is the smallest 16:9 grid where a page of Bunyan
+still reads at arm's length (74 characters per line), and it is exactly 1080/4.
+
+**Rejected.** A 3D or 2.5D open world (art cost ×8, cold start on Android,
+camera problems in dialogue); a 320×180 grid (49 characters per line, a third
+more pagination); a visual-novel-only form (loses the road, which is the point).
+
+**Reversal cost.** High for art, low for design. The content layer does not care
+about the camera, so the writing survives a change of view.
+
+---
+
+## D2 — Landscape, integer-scaled, letterboxed
+
+**Decision.** Lock to landscape; scale by integer factors; letterbox the
+remainder; show a rotate card in portrait.
+
+**Why.** 4× fills 1920×1080 exactly. Reading is horizontal, and the dialogue box
+needs the 480 px width. Integer scaling keeps every pixel square; fractional
+scaling shimmers on moving sprites.
+
+**Rejected.** Portrait (wastes a fifth of a 20:9 screen, and halves the text
+width); responsive UI in DOM (breaks the pixel grid, doubles the layout code);
+stretching to fit (fuzzy art, the one thing pixel players will not forgive).
+
+**Reversal cost.** Medium: a portrait composition is a second layout profile, not
+a rewrite, but it needs its own UI work.
+
+---
+
+## D3 — Classic scripts, no modules, no build step
+
+**Decision.** ES2020 in classic `<script>` tags, one namespace, explicit load
+order, JSDoc types. `tools/pack.js` is optional and produces a single file.
+
+**Why.** ES modules fail on `file://` because of CORS. A WebView APK and a USB
+copy of the game both need that to work. A build step adds an install the user
+must maintain and a failure mode at the worst moment.
+
+**Rejected.** TypeScript plus a bundler (adds a toolchain for type safety that
+JSDoc plus tests covers); ES modules plus a dev server (breaks the single-file
+and file:// stories); an engine (Phaser/Godot: too much weight for 130k pixels).
+
+**Reversal cost.** Low for the engine (a bundler can wrap it later), high for the
+distribution story if modules are adopted early.
+
+---
+
+## D4 — No numeric stats; the Journal is the character sheet
+
+**Decision.** Progress is a set of flags, items, and Journal sentences. The only
+ordinal value is `trust` (0–3) per companion, and it changes warmth, not plot.
+
+**Why.** The brief asks for discernment over min-maxing, and the book has no
+numbers in it at all. A Journal also does triple duty: recall, trial evidence,
+and the dungeon key, so one system pays for three scenes.
+
+**Rejected.** A morality meter (flattens the book's specificity into a slider);
+XP and levels (imports a genre the book cannot support); a hidden "faith" score
+(players optimise it, which is the opposite of the theme).
+
+**Reversal cost.** Low. Flags can feed any presentation later; the reverse is not
+true.
+
+---
+
+## D5 — No fail state
+
+**Decision.** Bad play costs time, an item, or composure. Nothing reloads. The
+one death is scripted and belongs to Faithful.
+
+**Why.** Perseverance is the subject. A game-over screen would make the road a
+series of retries, and it would make Apollyon a difficulty check rather than an
+argument. On a phone, a lost run is also a lost commute.
+
+**Rejected.** Death and checkpoints (wrong genre, wrong theme); a "resolve" health
+bar that can empty fatally (same problem with extra UI); QTE failure endings.
+
+**Reversal cost.** Low mechanically, high tonally. Adding failure later would
+require rebalancing every mechanic and would undercut the ending.
+
+---
+
+## D6 — Keep Bunyan's words, with source ranges
+
+**Decision.** Every quoted line carries `src: [firstLine, lastLine]` into
+`pg131.txt`; a toggle shows the original wording; the Journal keeps the citation.
+
+**Why.** The prose is the reason to adapt this book. It also gives the project a
+verifiable faithfulness gate: a linter can confirm that the quoted line exists
+where the content says it does.
+
+**Rejected.** A free modernisation (loses the texture and the audit trail);
+verbatim-only (unreadable at 6 px on a phone); paraphrase with no citation
+(unfalsifiable).
+
+**Reversal cost.** Low. Dropping the toggle leaves `src` as documentation.
+
+---
+
+## D7 — Three dialogue modes: inline, stage, walk
+
+**Decision.** Short exchanges in a 3-line box; long arguments in a full-viewport
+stage; travelling conversations advance by distance walked.
+
+**Why.** A single box forces either constant pagination or a wall of text.
+Distance-paced `walk` scenes are what make Talkative work: you cannot out-argue a
+man who is not listening, and the pacing says so.
+
+**Rejected.** A scrolling text log (unreadable at 480 px); a fixed 4-line box
+(pages too long for the mire, too short for the trial); voice acting (asset size,
+localisation, and a different game).
+
+**Reversal cost.** Low. Modes are presentation; the beat graph is the same.
+
+---
+
+## D8 — Twelve hand-drawn busts, sprite frames for everyone else
+
+**Decision.** Only Christian, Evangelist, Obstinate, Pliable, Wiseman, Goodwill,
+Interpreter, Faithful, Talkative, Hopeful, Apollyon, and Despair get a 48×48
+bust. Every other speaker appears as their 16×24 sprite at 2× in the frame.
+
+**Why.** Forty portraits is a month of art for a marginal gain. The twelve are the
+arguments; the rest are the road.
+
+**Rejected.** A full portrait set (art cost); no portraits at all (loses the
+face-to-face weight in the trial); 3/4-view large sprites (a second art style).
+
+**Reversal cost.** Low: busts are independent files.
+
+---
+
+## D9 — Vanity Fair lets you buy
+
+**Decision.** Yielding to the fair lowers heat and can spare the player arrest.
+Faithful is condemned either way. The choice is remembered at the river.
+
+**Why.** The fair is only a test if compliance is available. A scene where the
+only option is refusal is a cutscene with a button. The cost — you are released
+while your friend is not — is the sharpest moral moment the book offers a game.
+
+**Rejected.** Forced refusal (no tension); a "blend in" stealth mini-game (wrong
+genre); letting the player save Faithful (destroys the book's argument).
+
+**Reversal cost.** Low. It is one branch and one Journal line.
+
+---
+
+## D10 — Faithful dies, and the player cannot prevent it
+
+**Decision.** The trial's outcome is fixed. The player's answers change the
+crowd, the sentence's wording, and Hopeful's trust.
+
+**Why.** The death is the hinge of the second half; Hopeful exists because of it.
+Making it preventable would turn the mob into a puzzle, which is exactly the
+mistake the mob makes.
+
+**Rejected.** A save-Faithful branch (needs a second Act IV and a second Act V);
+a deferred death (weakens Hopeful's conversion).
+
+**Reversal cost.** High. It would fork the entire back half.
+
+---
+
+## D11 — Procedural WebAudio, no audio files
+
+**Decision.** Twelve cues and all sound effects are synthesised at runtime from
+note tables and noise.
+
+**Why.** Zero audio bytes, no codec differences across Android, exact ducking and
+timing, and it keeps the single-file build under a megabyte of code. Chiptune is
+also the right register for the art.
+
+**Rejected.** Recorded music (10–20 MB, licensing, load time); an audio sprite
+(better fidelity, worse size); no audio (loses the bell, which is a gameplay
+cue).
+
+**Reversal cost.** Low. The cue interface is the same if files replace synthesis.
+
+---
+
+## D12 — Content as JS files, not JSON over fetch
+
+**Decision.** Scenes are registered by classic scripts: `PG.content.scene(id, {...})`.
+
+**Why.** `fetch`/`XHR` on `file://` fails, and the whole distribution story
+depends on `file://` working. JS files also give syntax errors at load with a
+line number, which JSON parsing does not.
+
+**Rejected.** JSON plus fetch (breaks file://); JSON inlined in HTML (unreadable
+diffs, no separate linting); a custom DSL (another parser to maintain and test).
+
+**Reversal cost.** Low. The scene object is plain data; a packer could emit it
+either way.
+
+---
+
+## D13 — One palette, five act remaps
+
+**Decision.** A single 32-colour indexed palette; each act applies a 32-entry
+remap at blit time.
+
+**Why.** It gives five distinct moods without a second art pass, and it keeps
+every asset index-identical, which is what makes Pivxel assets interchangeable.
+
+**Rejected.** Separate palettes per act (five art passes, index drift); a colour
+grade via canvas compositing (shifts colours unpredictably, breaks exactness);
+no grading (the acts blur together).
+
+**Reversal cost.** Low. A remap is a table.
+
+---
+
+## D14 — Act I is built before Act II is written
+
+**Decision.** Design all five acts, build Act I, then write Act II.
+
+**Why.** The reading experience on a phone is the project's biggest unknown, and
+it cannot be tested from a design document. Writing 29k words before the first
+20 minutes is proven is the main way this project fails.
+
+**Rejected.** Build the whole vertical slice of Acts I and IV together (the
+brief's suggestion: two slices double the engine surface before either is
+validated); write everything, then build.
+
+**Reversal cost.** Low, and it is the point: the plan is designed to be changed
+after the first device test.
+
+---
+
+## D15 — Read-aloud is optional system TTS, not voice acting
+
+**Decision.** `speechSynthesis`, per-speaker pitch and rate, off by default,
+hidden when no voice is installed.
+
+**Why.** It costs nothing, works offline on Android, and makes a text-heavy game
+usable for players who cannot read 29k words on a 5-inch screen. It is the
+cheapest accessibility win in the project.
+
+**Rejected.** Recorded narration (size, time, and it would fix performances the
+player should imagine); no accessibility text mode at all.
+
+**Reversal cost.** None. It is a feature flag.
+
+---
+
+## Open questions for the next review
+
+1. Does the 3-line inline page feel too short in the mire? (Test on device.)
+2. Is `yield` in the family scene too punishing for a first choice?
+3. Should the gaze meter be visible at all, or only felt through faces?
+4. Is 480×270 the right trade, or should the slice try 400×225 for a slightly
+   larger apparent text size?
+5. Does the Act I word count (5,900) leave a 20-minute session, or a 30-minute
+   one? The slice answers this, not the document.

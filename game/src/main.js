@@ -1,0 +1,125 @@
+(function (PG) {
+  'use strict';
+
+  const worldScreen = {
+    opaque: true,
+    update(dt) { PG.world.update(dt); },
+    draw(ctx) {
+      PG.world.draw(ctx);
+      PG.hud.draw(ctx);
+    },
+    tap(p) {
+      if (PG.hud.tap(p)) return true;
+      return PG.world.tap(p);
+    }
+  };
+
+  const game = {
+    started: false,
+
+    boot() {
+      PG.layout.init();
+      PG.input.init();
+
+      PG.assets.add('font', 'assets/font.png');
+      PG.assets.add('tiles_field', 'assets/tiles_field.png');
+      PG.assets.add('tiles_interior', 'assets/tiles_interior.png');
+      ['christian_burden', 'christian', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'child']
+        .forEach((n) => PG.assets.add(n, 'assets/sprites/' + n + '.png'));
+
+      PG.assets.loadAll().then((ok) => {
+        PG.text.init(PG.assets.img('font'));
+        if (!ok) console.warn('some assets are missing; the game will show their placeholders');
+        this.started = true;
+        if (!PG.devZone || !this.startAtZone(PG.devZone)) PG.stack.push(PG.title);
+        PG.loop.start((dt) => this.update(dt), () => this.draw());
+      });
+    },
+
+    newGame() {
+      PG.flags.reset();
+      PG.state.settings.mute = PG.audio.muted;
+      PG.save.clear();
+      PG.stack.replace(worldScreen);
+      // The house places him itself: a coordinate hard-coded here was written for
+      // the old 30x17 layout and left the dreamer under the floor when the rooms
+      // were rebuilt at 2x.
+      PG.world.load('act1.home');
+    },
+
+    // Dev entry from ?zone=. Deliberately does not touch the save: a jump to one
+    // zone to re-test a fix must not overwrite the run in progress.
+    startAtZone(zoneId) {
+      const zone = PG.content.getZone(zoneId);
+      if (!zone) {
+        console.warn('no such zone ' + zoneId);
+        return false;
+      }
+      PG.flags.reset();
+      PG.state.settings.mute = PG.audio.muted;
+      PG.stack.replace(worldScreen);
+      PG.world.load(zone.id, { noSave: true });
+      return true;
+    },
+
+    continueGame() {
+      const data = PG.save.read();
+      if (!data) return this.newGame();
+      PG.save.apply(data);
+      PG.audio.setMute(PG.state.settings.mute);
+      PG.stack.replace(worldScreen);
+      PG.world.load(data.zone || 'act1.home', { player: data.player || null, silent: false });
+    },
+
+    toTitle() {
+      PG.stack.replace(PG.title);
+    },
+
+    openPause() {
+      if (PG.stack.top() === PG.settingsUI) return;
+      PG.stack.push(PG.settingsUI);
+    },
+
+    openJournal() {
+      if (PG.stack.top() === PG.journalUI) return;
+      PG.stack.push(PG.journalUI);
+    },
+
+    update(dt) {
+      if (!this.started) return;
+
+      if (PG.dlg.active) {
+        PG.dlg.update(dt);
+        if (PG.input.tap) PG.dlgUI.tap(PG.input.tap);
+        if (PG.input.key('Escape')) PG.openPause();
+        return;
+      }
+
+      if (PG.input.key('Escape')) { this.openPause(); return; }
+      if (PG.input.key('j') || PG.input.key('J')) { this.openJournal(); return; }
+
+      const top = PG.stack.top();
+      if (top === worldScreen) {
+        if (PG.input.tap && top.tap(PG.input.tap)) return;
+        top.update(dt);
+      } else if (top) {
+        top.update(dt);
+      }
+    },
+
+    draw() {
+      const ctx = PG.render.ctx;
+      if (!this.started) {
+        PG.render.clear(PG.render.C.ink);
+        return;
+      }
+      PG.stack.draw(ctx);
+      if (PG.dlg.active) PG.dlgUI.draw(ctx);
+    }
+  };
+
+  PG.game = game;
+  PG.worldScreen = worldScreen;
+
+  window.addEventListener('load', () => game.boot());
+})(window.PG);

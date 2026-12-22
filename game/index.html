@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d0b0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The Dreamer's Road</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="screen" width="480" height="270" aria-label="The Dreamer's Road"></canvas>
+<div id="rotate" hidden>Turn your device<small>tap to play in portrait</small></div>
+<div id="crash" hidden><pre id="crash-text"></pre><button id="crash-export">Export save</button><button id="crash-reload">Reload</button></div>
+
+<script src="src/boot.js"></script>
+<script src="src/core/util.js"></script>
+<script src="src/core/layout.js"></script>
+<script src="src/core/loop.js"></script>
+<script src="src/core/input.js"></script>
+<script src="src/core/assets.js"></script>
+<script src="src/core/text.js"></script>
+<script src="src/core/render.js"></script>
+<script src="src/core/audio.js"></script>
+<script src="src/core/save.js"></script>
+<script src="src/core/stack.js"></script>
+<script src="src/game/flags.js"></script>
+<script src="src/game/journal.js"></script>
+<script src="src/game/content.js"></script>
+<script src="src/game/camera.js"></script>
+<script src="src/game/tilemap.js"></script>
+<script src="src/game/nav.js"></script>
+<script src="src/game/actor.js"></script>
+<script src="src/game/dialogue.js"></script>
+<script src="src/game/minigames/slough.js"></script>
+<script src="src/game/world.js"></script>
+<script src="src/ui/ui.js"></script>
+<script src="src/ui/title.js"></script>
+<script src="src/ui/hud.js"></script>
+<script src="src/ui/dialogue-ui.js"></script>
+<script src="src/ui/journal-ui.js"></script>
+<script src="src/ui/map-ui.js"></script>
+<script src="src/ui/settings-ui.js"></script>
+<script src="src/content/act1/z1_home.js"></script>
+<script src="src/content/act1/z2_street.js"></script>
+<script src="src/content/act1/z3_pursuit.js"></script>
+<script src="src/content/act1/z4_talk.js"></script>
+<script src="src/content/act1/z5_slough.js"></script>
+<script src="src/content/act1/z6_wiseman.js"></script>
+<script src="src/content/act1/z7_evangelist.js"></script>
+<script src="src/content/act1/z8_gate.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
