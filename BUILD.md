@@ -653,9 +653,8 @@ carry it, and the middle one is the whole act.
   at once was a hunt rather than a level, so the zone declares `guide`, the order
   it expects to be played in, and `world.guideStep()` returns only the first entry
   whose flags hold — `world.drawGuide()` puts a gold reticle on that prop's tap
-  point with a chevron over it, pinned to the frame when the prop is off screen.
-  Zones without a `guide` mark each thing that answers to a tap, in that same
-  reticle.
+  point with a chevron over it. Zones without a `guide` mark each thing that
+  answers to a tap, in that same reticle.
 - **One mark on every level, in one costume.** The reticle is not the castle's
   private dress: `world.draw()` draws that same `drawGuide()` — the radial halo,
   the eight corner ticks, the bobbing chevron — on every live thing that answers
@@ -663,6 +662,17 @@ carry it, and the middle one is the whole act.
   with a `guide` marks one step; a scene without one marks each of its tap
   targets. Either way the player learns the mark once, in the Slough, and reads it
   the same way at Beulah.
+- **The mark only comes up near.** `world.nearness()` measures from the dreamer to
+  the mark: full inside eighteen pixels, fading to nothing at thirty-two, and no
+  reticle at all beyond two tiles. A room is therefore not wearing gold over
+  every prop the whole time he is in it, and the mark arrives as he walks up to a
+  thing instead of pointing at it from the far wall. Ordered steps and speakers
+  obey the same reach as the props.
+- **The mark sits on the thing, not on the square he stands in.** `markOf()` takes
+  a prop's own `mark` in map pixels, else the centre of its `art` rectangle, else
+  its cell's centre. The cottage names both: the reticle is on the open pages of
+  the Bible at the table's right half, and on the pane of the wainscot window one
+  row above the boards he stands on.
 - **The escape is three locks, and the doors are tiles.** Each door is three
   characters of a wall row, and the scene that opens it stamps the row and
   rebuilds those cells — so a barred door is wall the pathfinder feels, not a

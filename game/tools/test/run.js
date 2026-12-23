@@ -2027,10 +2027,9 @@ async function main() {
     drew.push({ x: x, y: y, w: w, h: h, s: this.fillStyle });
   };
   g.camera.reset(g.world.player.x, g.world.player.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
-  const markPoint = firstMark
-    ? g.camera.toScreen(firstMark.x + 8, firstMark.y + 8)
-    : { x: 0, y: 0 };
-  if (firstMark) g.world.drawGuide(guideCtx, g.camera, firstMark.x + 8, firstMark.y + 8);
+  const markAt = firstMark ? g.world.markOf(firstMark) : { x: 0, y: 0 };
+  const markPoint = g.camera.toScreen(markAt.x, markAt.y);
+  if (firstMark) g.world.drawGuide(guideCtx, g.camera, markAt.x, markAt.y);
   const onPoint = drew.filter((d) =>
     Math.abs(d.x - markPoint.x) < 20 && Math.abs(d.y - markPoint.y) < 20);
   check('the mark is drawn on the point the tap lands on',
@@ -2046,22 +2045,109 @@ async function main() {
   check('a room that is not a sequence marks nothing in order', g.world.guideStep() === null);
 
   // One style on every level: a scene with no order of its own still wears the
-  // castle's reticle, once over each thing a thumb can tap, so the mark never
-  // changes costume from room to room.
+  // castle's reticle, once over each thing a thumb can tap. The mark only comes
+  // up close, so each prop is tried with the dreamer standing on it, and the
+  // world is asked where it drew rather than the canvas being read back.
   g.flags.reset();
   g.world.load('act1.street', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
-  g.camera.reset(g.world.player.x, g.world.player.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
-  const streetDrew = [];
-  const streetCtx = makeCtx({ width: 480, height: 270 });
-  streetCtx.fillRect = function (x, y, w, h) {
-    streetDrew.push({ x: x, y: y, w: w, h: h, s: this.fillStyle });
+  const guideCalls = [];
+  const realGuide = g.world.drawGuide;
+  g.world.drawGuide = function (ctx, cam, px, py, fade) {
+    guideCalls.push({ x: px, y: py, fade: fade });
+    return realGuide.call(this, ctx, cam, px, py, fade);
   };
-  g.world.draw(streetCtx);
+  const standAt = (x, y) => {
+    g.world.player.x = x;
+    g.world.player.y = y;
+    g.camera.reset(x, y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+    guideCalls.length = 0;
+    g.world.draw(makeCtx({ width: 480, height: 270 }));
+  };
+  const marksAt = (x, y) => guideCalls.filter((c) =>
+    Math.abs(c.x - x) < 0.5 && Math.abs(c.y - y) < 0.5);
+  const tapProps = g.world.props.filter((pr) =>
+    g.world.propLive(pr) && (pr.enter || pr.use || pr.look || pr.answer));
+  const missed = tapProps.filter((pr) => {
+    const at = g.world.markOf(pr);
+    standAt(at.x, at.y);
+    return !marksAt(at.x, at.y).length;
+  });
   check('a level with no order still marks what a thumb can tap',
-    streetDrew.length >= 8, streetDrew.length + ' marks');
-  check('and the mark there is the same gold reticle',
-    streetDrew.some((d) => /240,207,106|255,236,160/.test(String(d.s))));
+    tapProps.length >= 4 && missed.length === 0,
+    tapProps.length + ' tap targets, missed: ' + (missed.map((pr) => pr.id).join(' ') || 'none'));
+
+  // The mark comes up as he walks toward it: half strength a step and a half
+  // out, and nothing at all from across the street.
+  const walkTo = g.world.markOf(tapProps[0]);
+  standAt(walkTo.x + 25, walkTo.y);
+  const edge = marksAt(walkTo.x, walkTo.y)[0];
+  let farFromAll = null;
+  for (let x = 8; x < g.world.map.w * g.TILE; x += 8) {
+    for (let y = 8; y < g.world.map.h * g.TILE; y += 8) {
+      const near = g.world.props.reduce((m, pr) => {
+        const at = g.world.markOf(pr);
+        return Math.min(m, Math.hypot(at.x - x, at.y - y));
+      }, 1e9);
+      if (!farFromAll || near > farFromAll.near) farFromAll = { x: x, y: y, near: near };
+    }
+  }
+  standAt(farFromAll.x, farFromAll.y);
+  check('the mark fades in as he walks up, and is dark from across the street',
+    !!edge && edge.fade > 0.2 && edge.fade < 0.9 &&
+      farFromAll.near > 40 && guideCalls.length === 0,
+    (edge ? edge.fade.toFixed(2) : 'none') + ' at 25 px, ' + guideCalls.length +
+      ' marks ' + Math.round(farFromAll.near) + ' px from the nearest thing');
+  g.world.drawGuide = realGuide;
+
+  // The mark belongs on the thing itself, not on the square he stands in: the
+  // book lies open on the table's right half and the window is glass in the
+  // wainscot, so the reticle has to sit on the pages and on the pane.
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const homeBook = g.world.props.filter((pr) => pr.id === 'book')[0];
+  const homeWin = g.world.props.filter((pr) => pr.id === 'window')[0];
+  const bookMark = homeBook ? g.world.markOf(homeBook) : null;
+  const winMark = homeWin ? g.world.markOf(homeWin) : null;
+  // In the table tile the open book is the block of pages at rows 5..8 and
+  // columns 2..10 of the cell (tools/tile-specs.py, TABLE).
+  const bx = bookMark ? bookMark.x - 5 * g.TILE : -1;
+  const by = bookMark ? bookMark.y - 4 * g.TILE : -1;
+  check('the book\'s mark sits on the open pages, not at the corner of the table',
+    !!bookMark ? bx >= 2 && bx <= 10 && by >= 5 && by <= 8 : false,
+    bookMark ? 'cell offset ' + bx + ',' + by : 'no book');
+  const winCellX = winMark ? Math.floor(winMark.x / g.TILE) : -1;
+  const winCellY = winMark ? Math.floor(winMark.y / g.TILE) : -1;
+  const standY = homeWin ? Math.floor(homeWin.y / g.TILE) : -2;
+  check('the window\'s mark is on the wainscot cell, not on the boards below it',
+    winCellY === 2 && winCellX === 10 && standY === 3,
+    'mark in cell ' + winCellX + ',' + winCellY + ', he stands in row ' + standY);
+
+  // And the room only lights the book once he is near it.
+  const homeCalls = [];
+  const homeReal = g.world.drawGuide;
+  g.world.drawGuide = function (ctx, cam, px, py, fade) {
+    homeCalls.push({ x: px, y: py, fade: fade });
+    return homeReal.call(this, ctx, cam, px, py, fade);
+  };
+  const homeAt = (px, py) => {
+    g.world.player.x = px;
+    g.world.player.y = py;
+    g.camera.reset(px, py, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+    homeCalls.length = 0;
+    g.world.draw(makeCtx({ width: 480, height: 270 }));
+    return homeCalls.filter((c) =>
+      Math.abs(c.x - bookMark.x) < 0.5 && Math.abs(c.y - bookMark.y) < 0.5);
+  };
+  const farCorner = homeAt(homeBook.x - 5 * g.TILE, homeBook.y + 3 * g.TILE);
+  const besideBook = homeAt(bookMark.x, bookMark.y + 16);
+  g.world.drawGuide = homeReal;
+  check('the cottage leaves the book unmarked from across the room',
+    farCorner.length === 0, farCorner.length + ' marks at the book');
+  check('and lights it once he stands at the table',
+    besideBook.length === 1 && besideBook[0].fade === 1,
+    besideBook.length + ' marks at the book');
 
   section('the Delectable Mountains');
   g.flags.reset();

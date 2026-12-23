@@ -804,14 +804,36 @@
       return null;
     },
 
+    // Where the mark belongs: on the thing itself, not on the square he stands
+    // in. A prop can name its own point -- the pages of an open book, the pane of
+    // a window -- and otherwise the mark falls on the middle of whatever art the
+    // prop drew, or on its cell when it drew none.
+    markOf(pr) {
+      if (pr.mark) return pr.mark;
+      if (pr.art) return { x: pr.art.x + pr.art.w / 2, y: pr.art.y + pr.art.h / 2 };
+      return { x: pr.x + 8, y: pr.y + 8 };
+    },
+
+    // How lit a mark is: nothing at two tiles, full inside a little over one, a
+    // fade between, so gold arrives as he walks up to a thing instead of shining
+    // across an empty room.
+    nearness(x, y) {
+      const d = Math.hypot(x - this.player.x, y - this.player.y);
+      const reach = 32;
+      if (d >= reach) return 0;
+      if (d <= reach - 14) return 1;
+      return (reach - d) / 14;
+    },
+
     // The one mark every level uses: a gold reticle on the point a thumb lands
     // on, a chevron breathing over it, and a soft halo so it reads in a cell kept
     // at half light. A zone that keeps a sequence shows the one thing the room
-    // wants next; off screen that mark is pinned to the frame, so it says which
-    // way the next step lies instead of vanishing with the prop. The argument is
-    // the tap point in map pixels, not a prop, because a speaker is marked over
-    // the head and a door over the latch.
-    drawGuide(ctx, cam, px, py) {
+    // wants next. The argument is the tap point in map pixels, not a prop,
+    // because a speaker is marked over the head and a door over the latch.
+    // `fade` is how near the dreamer is (0 far, 1 close), so a mark comes up as
+    // he walks toward it instead of standing lit in an empty room.
+    drawGuide(ctx, cam, px, py, fade) {
+      const k = fade === undefined ? 1 : fade;
       const z = cam.zoom || 1;
       const t = PG.loop.time;
       const pulse = 0.55 + 0.45 * Math.sin(t * 3.4);
@@ -823,12 +845,12 @@
       const arm = Math.max(2, Math.round(r * 0.55));
       if (ctx.createRadialGradient) {
         const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2);
-        g.addColorStop(0, 'rgba(240,207,106,' + (0.2 * pulse).toFixed(3) + ')');
+        g.addColorStop(0, 'rgba(240,207,106,' + (0.2 * pulse * k).toFixed(3) + ')');
         g.addColorStop(1, 'rgba(240,207,106,0)');
         ctx.fillStyle = g;
         ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4);
       }
-      ctx.fillStyle = 'rgba(240,207,106,' + pulse.toFixed(2) + ')';
+      ctx.fillStyle = 'rgba(240,207,106,' + (pulse * k).toFixed(2) + ')';
       ctx.fillRect(cx - r, cy - r, arm, w);
       ctx.fillRect(cx - r, cy - r, w, arm);
       ctx.fillRect(cx + r - arm, cy - r, arm, w);
@@ -1547,28 +1569,38 @@
       // castle says the slot, then the knife, then the door, then which door, in
       // the order Bunyan tells it -- and every other zone shows every thing that
       // answers to a tap, because there a street or a pasture has no order and a
-      // player should be free to take it in any.
+      // player should be free to take it in any. The one rule on all of them:
+      // a mark is only lit when he is near it, so a room does not wear gold
+      // over every prop the whole time he is in it.
       if (this.zone && this.zone.guide) {
         if (!this.talking && !this.fadeDir) {
           const next = this.guideStep();
-          if (next) this.drawGuide(ctx, cam, next.x + 8, next.y + 8);
+          if (next) {
+            const at = this.markOf(next);
+            const near = this.nearness(at.x, at.y);
+            if (near > 0) this.drawGuide(ctx, cam, at.x, at.y, near);
+          }
         }
       } else if (!this.talking && !this.fadeDir && !PG.dlg.active) {
         this.props.forEach((pr) => {
           if (!this.propLive(pr)) return;
           if (!(pr.enter || pr.use || pr.look || pr.answer)) return;
+          const at = this.markOf(pr);
+          const near = this.nearness(at.x, at.y);
+          if (near <= 0) return;
           // The mark belongs to the thing it marks: a prop that has scrolled out of
           // the frame carries none. Inside the frame the reticle is drawn on the
           // prop's own centre, which drawGuide pins to the edge if it must.
-          const body = cam.toScreen(pr.x + 8, pr.y + 8);
+          const body = cam.toScreen(at.x, at.y);
           if (body.x < -16 || body.x > PG.W + 16 || body.y < -16 || body.y > PG.H + 16) return;
-          this.drawGuide(ctx, cam, pr.x + 8, pr.y + 8);
+          this.drawGuide(ctx, cam, at.x, at.y, near);
         });
         // A person with something to say is marked over the head, as a door is
         // marked over the latch.
         this.actors.forEach((a) => {
           if (a.path.length || !a.scene) return;
-          this.drawGuide(ctx, cam, a.x, a.y - 26);
+          const near = this.nearness(a.x, a.y - 26);
+          if (near > 0) this.drawGuide(ctx, cam, a.x, a.y - 26, near);
         });
       }
 

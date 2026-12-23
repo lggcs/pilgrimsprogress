@@ -252,12 +252,16 @@
       { id: 'child', sprite: 'child', x: 10 * PG.TILE + 8, y: 6 * PG.TILE + 12, scene: 'act1.home.family' }
     ],
     props: [
-      // The book lies open on the table's right half, so the marker sits on the
-      // pages, and the boards beside the table keep it within a step.
-      { id: 'book', x: 5 * PG.TILE + 3, y: 4 * PG.TILE + 4, look: true },
-      // The window is in the wainscot; its marker stands on the boards beneath,
-      // which is both where he can stand and where the glass meets the room.
-      { id: 'window', x: 10 * PG.TILE + 8, y: 3 * PG.TILE + 10, look: true }
+      // The book lies open on the table's right half: `x, y` is the square he
+      // stands in, and `mark` is the middle of the open pages themselves, so the
+      // reticle sits on the book and not on the table's near edge.
+      { id: 'book', x: 5 * PG.TILE + 3, y: 4 * PG.TILE + 4,
+        mark: { x: 5 * PG.TILE + 7, y: 4 * PG.TILE + 6 }, look: true },
+      // The window is glass set in the wainscot, one row above the boards he
+      // stands on: the reticle is on the middle of the glazing, not on the floor
+      // beneath it nor on the sill.
+      { id: 'window', x: 10 * PG.TILE + 8, y: 3 * PG.TILE + 10,
+        mark: { x: 10 * PG.TILE + 8, y: 2 * PG.TILE + 8 }, look: true }
     ]
   });
 })(window.PG);
