@@ -2959,6 +2959,101 @@ async function main() {
   check('the panel is asked to layout the questions the book actually has',
     choices.length > 20, choices.length + ' choices found');
 
+  // The small box on the left of a boxed scene. A voice missing from the table
+  // opened a frame with nobody in it, the dreamer's own voice had no face at all,
+  // and Christian's portrait was always the unburdened sheet while the room
+  // showed him still carrying the load.
+  section("the speaker's face");
+  const voiceless = [];
+  Object.keys(g.content.scenes).forEach((id) => {
+    const s = g.content.scenes[id];
+    Object.keys(s.beats).forEach((b) => {
+      (s.beats[b] || []).forEach((st) => {
+        if (!st.text) return;
+        const who = st.who || 'narrator';
+        if (!g.dlg.SPEAKERS[who]) voiceless.push(id + '/' + b + ' ' + who);
+      });
+    });
+  });
+  check('every voice in the book has a place in the speaker table',
+    voiceless.length === 0, voiceless.join(' '));
+
+  const unloaded = [];
+  const outside = [];
+  const keepSpeaker = g.dlg.speaker;
+  Object.keys(g.dlg.SPEAKERS).forEach((id) => {
+    const sp = g.dlg.SPEAKERS[id];
+    g.dlg.speaker = { id: id, name: sp.name, sprite: sp.sprite };
+    const p = g.dlg.portrait();
+    if (!sp.sprite) {
+      if (p) outside.push(id + ' drew a portrait without a sprite');
+      return;
+    }
+    const img = g.assets.img(sp.sprite);
+    if (!img) { unloaded.push(id + ' -> ' + sp.sprite); return; }
+    if (!p) { unloaded.push(id + ' -> nothing to draw'); return; }
+    if (p.sx < 0 || p.sy < 0 || p.sx + p.sw > img.width || p.sy + p.sh > img.height) {
+      outside.push(id + ' ' + p.sx + ',' + p.sy + ' ' + p.sw + 'x' + p.sh +
+        ' in ' + img.width + 'x' + img.height);
+    }
+  });
+  g.dlg.speaker = keepSpeaker;
+  check("every speaker's portrait sheet is loaded", unloaded.length === 0, unloaded.join(' '));
+  check('every portrait is cropped inside the sheet it came from',
+    outside.length === 0, outside.join(' '));
+
+  // The dreamer changes sheet at the cross and again at the armoury, so his face
+  // has to come from the player and not from a fixed table entry.
+  const wrongFace = [];
+  ['christian', 'christian_burden', 'christian_raiment', 'christian_armoured'].forEach((sprite) => {
+    const keep = g.world.player.sprite;
+    g.world.player.sprite = sprite;
+    g.dlg.speaker = { id: 'christian', name: 'Christian', sprite: 'christian' };
+    const p = g.dlg.portrait();
+    g.world.player.sprite = keep;
+    if (!p || p.img !== g.assets.img(sprite)) wrongFace.push('christian as ' + sprite);
+  });
+  g.dlg.speaker = keepSpeaker;
+  check("the dreamer's portrait is the sheet he is actually wearing",
+    wrongFace.length === 0, wrongFace.join(' '));
+
+  // The frame itself is never empty, whatever the scene has to show: a face when
+  // there is one, the book when the dreamer is speaking for himself. The glyphs
+  // are drawn from a font sheet too, so only images landing inside the frame are
+  // counted.
+  const boxCtx = makeCtx({ width: 480, height: 270 });
+  let inFrame = 0;
+  boxCtx.drawImage = function (img, sx, sy, sw, sh, dx, dy) {
+    if (dx >= 10 && dx < 62 && dy >= 208 && dy < 260) inFrame++;
+  };
+  const realBook = g.dlgUI._book;
+  let books = 0;
+  g.dlgUI._book = function () { books++; return realBook.apply(this, arguments); };
+  const fakeLine = (portrait) => ({
+    page: { sc: 1 },
+    choice: null,
+    typed: 1,
+    portrait: () => portrait,
+    speakerInfo: () => ({ id: 'x', name: '', sprite: null }),
+    visibleText: () => 'And he went on his way.',
+    isTyping: () => false
+  });
+  inFrame = 0;
+  books = 0;
+  g.dlgUI._inline(boxCtx, fakeLine(null));
+  const narrationBooked = books === 1 && inFrame === 0;
+  const narrated = books + '/' + inFrame;
+  inFrame = 0;
+  books = 0;
+  const face = { img: g.assets.img('christian'), sx: 48, sy: 0, sw: 24, sh: 16 };
+  g.dlgUI._inline(boxCtx, fakeLine(face));
+  const speakerFaced = books === 0 && inFrame === 1;
+  const faced = books + '/' + inFrame;
+  g.dlgUI._book = realBook;
+  check('a narrator line draws the book where the face would be', narrationBooked,
+    'books/faces ' + narrated);
+  check('a speaker with a sheet draws the face', speakerFaced, 'books/faces ' + faced);
+
   section('harness hygiene');
   check('no unmodelled canvas context calls', unknownCtxProps.size === 0,
     Array.from(unknownCtxProps.keys()).join(', '));

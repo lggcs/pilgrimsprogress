@@ -34,21 +34,28 @@
       PG.render.panel(0, boxY, PG.W, PG.H - boxY, '#171a26', C.earth);
       PG.render.rect(0, boxY, PG.W, 1, C.earth);
 
-      const sp = d.speakerInfo();
-      if (sp && sp.sprite) {
-        const img = PG.assets.img(sp.sprite);
-        const fx = 10, fy = boxY + 14;
-        PG.render.panel(fx, fy, 52, 52, '#0d0b0f', C.goldDark);
-        if (img) {
-          // A 72x96 sheet holds the face in the third column of the front row, so
-          // the portrait is the head at 2x: the figure the scene is about is the
-          // one whose trouble shows. The six unredrawn figures are still 16x24.
-          const sheet = img.width === PG.actor.SHEET_W && img.height === PG.actor.SHEET_H;
-          if (sheet) ctx.drawImage(img, PG.actor.SPR_W * 2, 0, PG.actor.SPR_W, 16,
-            fx + 2, fy + 10, PG.actor.SPR_W * 2, 32);
-          else ctx.drawImage(img, 0, 0, 16, 24, fx + 10, fy + 2, 32, 48);
-        }
+      // The left of the box always holds somebody. The frame used to be drawn
+      // only when a portrait image happened to resolve, so a speaker missing
+      // from the table -- or a narrator, who has no sheet at all -- left a hole
+      // where the face belongs, and the same speaker could be framed in one
+      // scene and blank in the next.
+      const fx = 10, fy = boxY + 14;
+      PG.render.panel(fx, fy, 52, 52, '#0d0b0f', C.goldDark);
+      const p = d.portrait();
+      if (p && p.fit) {
+        // A giant or a creature: its top cell is already the right proportions,
+        // so the portrait is that corner of the sheet rather than a person's crop.
+        ctx.drawImage(p.img, p.sx, p.sy, p.sw, p.sh, fx + 2, fy + 2, 48, 48);
+      } else if (p && p.sh === 16) {
+        // A 24-px walk sheet: the head from the expression column at 2x.
+        ctx.drawImage(p.img, p.sx, p.sy, p.sw, p.sh, fx + 2, fy + 10, 48, 32);
+      } else if (p) {
+        // A legacy 16x24 figure is all there is, so show all of it.
+        ctx.drawImage(p.img, p.sx, p.sy, p.sw, p.sh, fx + 10, fy + 2, 32, 48);
+      } else {
+        this._book(ctx, fx + 13, fy + 13);
       }
+
       const tx = 72;
       const sc = d.page && d.page.sc ? d.page.sc : 1;
       this._name(ctx, tx, boxY + 8);
@@ -58,6 +65,24 @@
       if (!d.isTyping() && !d.choice) {
         const t = Math.floor(PG.loop.time * 2) % 2;
         PG.text.draw(ctx, '>', PG.W - 16, boxY + 58 - t, C.gold, 1);
+      }
+    },
+
+    // The dreamer's own voice has no body standing in the room, and a blank frame
+    // reads as a broken asset. He gets the book he is dreaming: two pages, a
+    // spine and a few unreadable lines, at the size the portraits use.
+    _book(ctx, x, y) {
+      ctx.fillStyle = C.earth;
+      ctx.fillRect(x + 1, y + 3, 22, 20);
+      ctx.fillStyle = C.parchment;
+      ctx.fillRect(x + 3, y + 5, 8, 16);
+      ctx.fillRect(x + 13, y + 5, 8, 16);
+      ctx.fillStyle = C.goldDark;
+      ctx.fillRect(x + 11, y + 4, 2, 18);
+      ctx.fillStyle = C.bone;
+      for (let i = 0; i < 3; i++) {
+        ctx.fillRect(x + 4, y + 9 + i * 4, 6, 1);
+        ctx.fillRect(x + 14, y + 9 + i * 4, 6, 1);
       }
     },
 

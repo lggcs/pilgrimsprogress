@@ -27,6 +27,14 @@
     // The two rooms the town keeps for its work, and the women who keep them.
     washer: { name: 'The Washerwoman', sprite: 'street_woman' },
     goodwife: { name: "The Neighbour's Wife", sprite: 'street_woman' },
+    // The palace Beautiful keeps its own house: the three women who have had the
+    // armour out since morning, and the two men on the valley's border who turn
+    // back with the evil report still on them. All five were speaking without a
+    // name in the table, which is why their panel used to come up blank.
+    discretion: { name: 'Discretion', sprite: 'street_woman' },
+    piety: { name: 'Piety', sprite: 'street_woman' },
+    charity: { name: 'Charity', sprite: 'street_woman' },
+    men: { name: 'The Two Men', sprite: 'street_man' },
     // The three who come to him at the cross, and speak in the order Bunyan
     // gives them: the first forgives, the second clothes, the third marks and
     // hands him the roll.
@@ -275,6 +283,44 @@
     },
 
     speakerInfo() { return this.speaker; },
+
+    // The face in the box is the figure standing in the room, not the name in the
+    // table: the dreamer's sheet changes at the cross and again at the armoury,
+    // and a cast actor carries whichever sheet its zone loaded. Reading only
+    // SPEAKERS gave a burdened Christian the portrait of a man who had already
+    // left his load at the cross.
+    portrait() {
+      const sp = this.speaker;
+      if (!sp || !sp.id) return null;
+      let name = null;
+      let body = null;
+      const w = PG.world;
+      if (sp.id === 'christian' && w && w.player) name = w.player.sprite;
+      if (w && w.actors) body = w.actors.filter((x) => x.id === sp.id)[0] || null;
+      if (!name && body) name = body.sprite;
+      if (!name) name = sp.sprite;
+      if (!name) return null;
+      const img = PG.assets.img(name);
+      if (!img) return null;
+      const W = PG.actor.SPR_W, H = PG.actor.SPR_H;
+      // A creature or a giant is a strip of tall cells rather than a walk sheet:
+      // the giant is two 48x64 frames, so his head sits in the top of the first
+      // one, not in a 24-px column. Cropping him like a person gave a face made
+      // of somebody else's proportions.
+      if (body && body.cellW > 0) {
+        const c = Math.min(body.cellW, img.width, img.height);
+        return { img, sx: 0, sy: 0, sw: c, sh: c, fit: true };
+      }
+      // Every sheet is a column of 24-px figures, and the third column is the
+      // expression -- the face a scene is about. Divisibility, not equality with
+      // the walk sheet, is the test: the giant's 96x64 sheet divided cleanly but
+      // failed `height === 96`, so his portrait used to be a corner of him
+      // blitted as though he were a 16-px legacy figure.
+      if (img.width % W === 0 && img.height % H === 0 && img.width / W >= 3) {
+        return { img, sx: W * 2, sy: 0, sw: W, sh: 16 };
+      }
+      return { img, sx: 0, sy: 0, sw: img.width, sh: img.height };
+    },
     SPEAKERS
   };
 
