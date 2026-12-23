@@ -854,6 +854,7 @@
         : 1;
       if (kx || ky) {
         const held = PG.slough.active && PG.slough.stuck;
+        const ox = p.x, oy = p.y;
         if (!held) {
           const len = Math.hypot(kx, ky) || 1;
           const nx = p.x + (kx / len) * p.speed * p.speedMul * dt;
@@ -863,9 +864,17 @@
         }
         p.path = [];
         p.bobT += dt * 9;
+        // The walk clock is ground covered, not clock time, so a man wading at
+        // three-fifths speed takes shorter steps rather than slower ones. Held
+        // keys never laid a path, so the sprite had nothing to count and he
+        // walked the whole road in his standing pose.
+        const moved = Math.hypot(p.x - ox, p.y - oy);
+        PG.actor.walked(p, moved);
+        p.stepping = moved > 0.05;
         p.dir = Math.abs(kx) > Math.abs(ky) ? (kx > 0 ? 'right' : 'left') : (ky > 0 ? 'down' : 'up');
         p.flip = p.dir === 'left';
       } else {
+        p.stepping = false;
         PG.actor.update(p, dt, this);
       }
       // The slough reads p.moving because the key/pad path never fills p.path,

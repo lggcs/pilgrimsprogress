@@ -2398,6 +2398,25 @@ async function main() {
     !g.world.isSolidPx(g.world.player.x, g.world.player.y),
     g.world.player.x.toFixed(1) + ',' + g.world.player.y.toFixed(1));
 
+  // The road is walked two ways -- a tap lays a path and the keys drive the body
+  // straight -- and the blitter must not be able to tell them apart. A held key
+  // used to move the man with no path for the sprite to read, so he slid along
+  // in his standing pose while a tapped walk strode.
+  const keyCols = [];
+  g.input.keys.ArrowRight = true;
+  for (let i = 0; i < 40; i++) {
+    pumpFrames(1);
+    keyCols.push(g.actor.cell(g.world.player).col);
+  }
+  g.input.keys.ArrowRight = false;
+  pumpFrames(1);
+  check('holding a key plays the walk cycle', keyCols.some((c) => c === 1 || c === 3),
+    keyCols.join(''));
+  check('the held key steps through the passing pose as well',
+    keyCols.includes(0) && keyCols.some((c) => c !== 0), keyCols.join(''));
+  check('letting go of the key stands him still again',
+    g.actor.cell(g.world.player).col === 0, 'col ' + g.actor.cell(g.world.player).col);
+
   const wife = g.world.actors.find((a) => a.id === 'wife');
   check('home has the wife on stage', !!wife);
   if (wife) {

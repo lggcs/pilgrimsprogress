@@ -79,7 +79,10 @@
       let row = 0;
       if (a.dir === 'up') row = 1;
       else if (a.dir === 'left' || a.dir === 'right') row = 2;
-      const moving = !!(a.path && a.path.length);
+      // A held key moves the body without laying a path, so the pose has to read
+      // `stepping` too: a man walking on ArrowRight used to keep his standing
+      // cell while he slid east, and only a tapped walk ever strode.
+      const moving = !!(a.path && a.path.length) || !!a.stepping;
       let col = 0;
       let lift = 0;
       if (moving) {
@@ -106,6 +109,13 @@
       // then stopped dead against the tile instead of settling in the nearest place.
       if (!world.isSolidPx(tx, ty)) a.path.push({ x: tx, y: ty });
       return true;
+    },
+
+    // The stride is ground covered, not time, so the walk clock has to be fed by
+    // whoever moved the body -- the path walker or a held key. Two copies of this
+    // sum is how the keys drifted out of step with the tap.
+    walked(a, dist) {
+      a.walk = ((a.walk || 0) + dist / STRIDE) % 4;
     },
 
     update(a, dt, world) {
@@ -135,7 +145,7 @@
       // measured in ground covered, so a slowed walk shortens its steps instead
       // of dragging its feet through them.
       a.bobT += dt * 9;
-      a.walk = ((a.walk || 0) + step / STRIDE) % 4;
+      this.walked(a, step);
       if (Math.abs(dx) > Math.abs(dy)) {
         a.dir = dx > 0 ? 'right' : 'left';
       } else {
