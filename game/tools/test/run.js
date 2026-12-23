@@ -3069,6 +3069,19 @@ async function main() {
   check('every portrait is cropped inside the sheet it came from',
     outside.length === 0, outside.join(' '));
 
+  // The giant speaks in the castle, where he is the lit window and a voice and
+  // not a figure in the cast, so his frame cannot be taken from a live actor. His
+  // 96x64 page divides into 24-px columns all the same, which is how he used to
+  // be framed as a walk-sheet face: the portrait has to be his own 48-px cell.
+  g.dlg.speaker = { id: 'despair', name: 'Giant Despair', sprite: 'despair' };
+  const giantFace = g.dlg.portrait();
+  g.dlg.speaker = keepSpeaker;
+  check('the giant is framed from his own 48-px cell, not a walk sheet',
+    !!giantFace && giantFace.sx === 0 && giantFace.sy === 0 &&
+    giantFace.sw === 48 && giantFace.sh === 48,
+    giantFace ? giantFace.sx + ',' + giantFace.sy + ' ' + giantFace.sw + 'x' + giantFace.sh
+      : 'no portrait');
+
   // The dreamer changes sheet at the cross and again at the armoury, so his face
   // has to come from the player and not from a fixed table entry.
   const wrongFace = [];

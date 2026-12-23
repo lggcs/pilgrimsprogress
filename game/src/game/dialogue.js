@@ -59,7 +59,10 @@
     byends: { name: 'Mr. By-ends', sprite: 'street_man' },
     demas: { name: 'Demas', sprite: 'street_man' },
     vain: { name: 'Vain-confidence', sprite: 'street_man' },
-    despair: { name: 'Giant Despair', sprite: 'despair' },
+    // Two 48x64 frames, not a walk sheet: he speaks through the castle's walls
+    // as well as standing on the bypath, so his cell width travels with the entry
+    // rather than with a live actor.
+    despair: { name: 'Giant Despair', sprite: 'despair', cellW: 48 },
     // The Delectable Mountains: four shepherds who own the flocks, and the lad out
     // of the country of Conceit who will not come in at the gate.
     knowledge: { name: 'Knowledge', sprite: 'shepherd' },
@@ -302,21 +305,23 @@
       if (!name) return null;
       const img = PG.assets.img(name);
       if (!img) return null;
-      const W = PG.actor.SPR_W, H = PG.actor.SPR_H;
-      // A creature or a giant is a strip of tall cells rather than a walk sheet:
-      // the giant is two 48x64 frames, so his head sits in the top of the first
-      // one, not in a 24-px column. Cropping him like a person gave a face made
-      // of somebody else's proportions.
-      if (body && body.cellW > 0) {
-        const c = Math.min(body.cellW, img.width, img.height);
+      const W = PG.actor.SPR_W;
+      // A creature or a giant is a strip of tall cells rather than a walk sheet,
+      // and only its own entry knows the cell's width: the giant is two 48x64
+      // frames, and he speaks in the castle where he is a window and a voice and
+      // not a figure in the cast, so the hint sits in the table and not on a live
+      // actor.
+      const entry = SPEAKERS[sp.id] || null;
+      const cell = (body && body.cellW) || (entry && entry.cellW) || 0;
+      if (cell) {
+        const c = Math.min(cell, img.width, img.height);
         return { img, sx: 0, sy: 0, sw: c, sh: c, fit: true };
       }
-      // Every sheet is a column of 24-px figures, and the third column is the
-      // expression -- the face a scene is about. Divisibility, not equality with
-      // the walk sheet, is the test: the giant's 96x64 sheet divided cleanly but
-      // failed `height === 96`, so his portrait used to be a corner of him
-      // blitted as though he were a 16-px legacy figure.
-      if (img.width % W === 0 && img.height % H === 0 && img.width / W >= 3) {
+      // A walk sheet is a 96-px page of 24x32 cells, and its third column is the
+      // expression -- the face the scene is about. Height is what tells the two
+      // apart: the giant's page is 64 tall and divides into 24-px columns all the
+      // same, so a divisibility test framed him as a man.
+      if (img.height === PG.actor.SHEET_H && img.width % W === 0 && img.width / W >= 3) {
         return { img, sx: W * 2, sy: 0, sw: W, sh: 16 };
       }
       return { img, sx: 0, sy: 0, sw: img.width, sh: img.height };
