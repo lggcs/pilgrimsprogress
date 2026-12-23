@@ -284,11 +284,67 @@ def wheels(g, cx, cy, r, turn):
     px(g, cx, cy, 'f')
 
 
+def candle():
+    """The parlour candle on its brass saucer, four burn states: lit, half burnt,
+    guttering, snuffed. The book lays the strip out tallest first, because the
+    burn state is the clock and a taller candle has to read as more time."""
+    def base():
+        g = canvas(16, 24)
+        rect(g, 3, 20, 12, 20, 'f')
+        rect(g, 4, 21, 11, 21, 'g')
+        rect(g, 5, 22, 10, 22, 'g')
+        px(g, 3, 21, 'g')
+        px(g, 12, 21, 'g')
+        return g
+
+    def shaft(g, top, drips):
+        for y in range(top, 20):
+            px(g, 7, y, 'l')
+            px(g, 8, y, 'w')
+            px(g, 9, y, 'c')
+        for x in range(6, 10):
+            px(g, x, top - 1, 'l')
+        px(g, 8, top - 2, 'k')
+        for x, y in drips:
+            px(g, x, y, 'l')
+
+    lit = base()
+    shaft(lit, 4, [(6, 7), (6, 8), (10, 9)])
+    px(lit, 7, 2, 'f')
+    px(lit, 8, 2, 'y')
+    px(lit, 8, 1, 'y')
+    px(lit, 8, 0, 'y')
+
+    half = base()
+    shaft(half, 9, [(10, 12)])
+    px(half, 7, 7, 'f')
+    px(half, 8, 7, 'y')
+    px(half, 8, 6, 'y')
+    px(half, 8, 5, 'y')
+
+    guttering = base()
+    shaft(guttering, 14, [])
+    px(guttering, 7, 12, 'f')
+    px(guttering, 8, 12, 'y')
+    px(guttering, 8, 11, 't')
+    px(guttering, 7, 10, 't')
+
+    out = base()
+    shaft(out, 15, [])
+    px(out, 7, 12, 't')
+    px(out, 8, 11, 't')
+    px(out, 7, 10, 't')
+
+    return {'cellw': 16, 'h': 24,
+            'frames': [rows_of(lit), rows_of(half), rows_of(guttering), rows_of(out)]}
+
+
 CREATURES = {
     'dog': dog(),
     'cat': cat(),
     'chicken': chicken(),
     'carriage': carriage(),
+    'candle': candle(),
 }
 
 

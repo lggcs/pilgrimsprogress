@@ -11,6 +11,13 @@
     goodwill: { name: 'Goodwill', sprite: 'goodwill' },
     wife: { name: 'Wife', sprite: 'wife' },
     child: { name: 'Child', sprite: 'child' },
+    // The street: the trades who stop him on the way out, and the room that
+    // waits for him in the draper's parlour.
+    draper: { name: 'The Draper', sprite: 'street_man' },
+    carter: { name: 'The Carter', sprite: 'street_man' },
+    woman: { name: 'The Woman at the Door', sprite: 'street_woman' },
+    dame: { name: "The Draper's Wife", sprite: 'street_woman' },
+    neighbour: { name: 'The Neighbour', sprite: 'pliable' },
     narrator: { name: '', sprite: null }
   };
 

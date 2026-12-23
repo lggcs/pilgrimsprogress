@@ -509,7 +509,7 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 8 zones', zoneIds.length === 8, zoneIds.join(', '));
+  check('has 9 zones', zoneIds.length === 9, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
@@ -723,6 +723,244 @@ async function main() {
     g.world.update(1 / 30);
     check('a puff climbs as it ages', puff.y < y0, y0 + ' -> ' + puff.y);
   }
+
+  section('the street answers back');
+  g.flags.reset();
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const draperActor = g.world.actors.find((a) => a.id === 'draper');
+  const carterActor = g.world.actors.find((a) => a.id === 'carter');
+  const womanActor = g.world.actors.find((a) => a.scene === 'act1.mock.woman');
+  check('the named mockers are on the street with lines of their own',
+    !!draperActor && !!draperActor.bark && !!carterActor && !!womanActor,
+    [draperActor, carterActor, womanActor].map((a) => a && a.id).join(' '));
+  check('a mocker can be answered, not only heard',
+    !!draperActor && !!g.content.get(draperActor.scene), draperActor && draperActor.scene);
+  check('a mocker says the line that fits the flags',
+    g.world.barkLine(draperActor) === 'Who will pay for the bread, neighbour?',
+    g.world.barkLine(draperActor));
+  g.flags.set('mocked.draper');
+  check('answering a mocker changes what he says afterwards',
+    g.world.barkLine(draperActor) === 'Take your bread and go, then.',
+    g.world.barkLine(draperActor));
+  g.flags.reset();
+
+  // A bark is a call across a few paces: near enough to hear, and no further.
+  g.world.bark = null;
+  g.world.barkCool = 0;
+  draperActor.barkT = 0;
+  draperActor.path = [];
+  g.world.tryBark({ x: draperActor.x - 12, y: draperActor.y });
+  check('a villager within arm\'s reach calls out', !!g.world.bark && g.world.bark.a === draperActor);
+  check('the speaker stops and turns to the dreamer',
+    draperActor.path.length === 0 && draperActor.dir === 'left', draperActor.dir);
+  const said = g.world.bark ? g.world.bark.text : '';
+  check('the call is one line, not a speech', said.length > 0 && said.length < 80, said);
+  g.world.bark = null;
+  g.world.barkCool = 0;
+  draperActor.barkT = 0;
+  g.world.tryBark({ x: draperActor.x + 300, y: draperActor.y });
+  check('a call only carries a few paces', g.world.bark === null);
+
+  // The rate limits live in update(), and they are what keeps the row from
+  // babbling: one call at a time, and each speaker waits his own turn.
+  g.world.bark = null;
+  g.world.player.x = carterActor.x - 10;
+  g.world.player.y = carterActor.y;
+  g.world.player.path = [];
+  g.world.barkCool = 2.0;
+  draperActor.barkT = 0;
+  carterActor.barkT = 0;
+  g.world.update(0.1);
+  check('the street waits its turn before the next call', g.world.bark === null);
+  g.world.barkCool = 0;
+  g.world.update(0.1);
+  const p0 = g.world.player;
+  let nearest = null;
+  let nearestD = 52;
+  g.world.actors.forEach((a) => {
+    if (a.hidden || !a.bark) return;
+    const d = Math.hypot(a.x - p0.x, a.y - p0.y);
+    if (d < nearestD) { nearestD = d; nearest = a; }
+  });
+  check('when the turn comes the nearest villager speaks',
+    !!g.world.bark && g.world.bark.a === nearest,
+    g.world.bark ? g.world.bark.a.id : 'silent');
+  g.world.barkCool = 5;
+  g.world.bark.t = 0.2;
+  g.world.update(0.3);
+  check('a call fades on its own', g.world.bark === null);
+
+  section("the draper's house");
+  // One house in the street opens, and it opens all the way: a doorway on the
+  // street, two authored rooms behind it, and a return to the step he left.
+  g.flags.reset();
+  g.world.barkCool = 0;
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const door = g.world.zone.props.find((p) => p.enter);
+  const house = door && g.content.getZone(door.enter);
+  check('the street has a door that opens', !!house, door && door.enter);
+  check('the house is an interior at the same 2x as the cottage',
+    !!house && house.kind === 'interior' && house.tileset === 'interior' && house.zoom === 2);
+  check('the house is two authored rooms of boards',
+    !!house && house.rows.length === 9 && house.rows[0].length === 26,
+    house && house.rows.length + 'x' + house.rows[0].length);
+  check('the house leads back out to the street', !!house && house.exitTo === 'act1.street');
+  check('the house sets him down on the step he came in by',
+    !!house.exitSpawn && door.stand && house.exitSpawn.x === door.stand.x &&
+    house.exitSpawn.y === door.stand.y);
+  const bookProp = house.props.find((p) => p.use === 'book');
+  check('the book waits on the table, not in a menu', !!bookProp, bookProp && bookProp.id);
+  check('the room has the people waiting in it', house.cast.length >= 3,
+    house.cast.map((c) => c.id).join(' '));
+  check('the room casts a scene for each of them',
+    house.cast.every((c) => !!g.content.get(c.scene)),
+    house.cast.map((c) => c.scene).join(' '));
+
+  // The door has to work through the same tap a finger produces, not only
+  // through enterDoor(): a green suite once hid a tap-to-walk crash.
+  const doorCx = door.x + 8;
+  const doorCy = door.y + 8;
+  g.world.actors.forEach((a) => {
+    if (Math.hypot(a.x - doorCx, a.y - 12 - doorCy) < 34) a.hidden = true;
+  });
+  g.world.player.x = doorCx - 100;
+  g.world.player.y = doorCy + 26;
+  g.world.player.path = [];
+  const screenDoor = g.camera.toScreen(doorCx, doorCy);
+  const tapped = g.world.tap({ x: Math.round(screenDoor.x), y: Math.round(screenDoor.y) });
+  check('a finger on the door walks him to the step first',
+    tapped === true && g.world.pendingEnter === door && g.world.player.path.length > 0,
+    g.world.pendingEnter && g.world.pendingEnter.id);
+  g.world.actors.forEach((a) => { a.hidden = false; });
+  g.world.pendingEnter = null;
+  g.world.player.path = [];
+
+  g.world.enterDoor(door);
+  check('tapping the door starts the walk in, not a teleport',
+    g.world.enterTarget === door.enter && g.world.zone.id === 'act1.street');
+  for (let i = 0; i < 90 && g.world.zone.id !== 'act1.parlour'; i++) g.world.update(1 / 30);
+  check('the fade lands inside the house', g.world.zone && g.world.zone.id === 'act1.parlour',
+    g.world.zone && g.world.zone.id);
+  check('he arrives standing on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y),
+    g.world.player.x + ',' + g.world.player.y);
+  check('the house names the scene that greets him',
+    house.entry === 'act1.parlour.arrive', house.entry);
+  if (g.dlg.active) g.dlg.end();
+
+  const arrival = playScene('act1.parlour.arrive');
+  check('the arrival scene runs to the end', !!arrival.ok, arrival.error);
+  check('the room reads him the three charges', g.journal.has('a1.parlour'));
+
+  g.world.walkToExit();
+  for (let i = 0; i < 600 && g.world.zone.id === 'act1.parlour'; i++) g.world.update(1 / 30);
+  check('the way out of the house is the door he came in by',
+    g.world.zone.id === 'act1.street', g.world.zone.id);
+  check('leaving puts him back on the same step',
+    Math.hypot(g.world.player.x - door.stand.x, g.world.player.y - door.stand.y) < 8,
+    Math.round(g.world.player.x) + ',' + Math.round(g.world.player.y));
+  if (g.dlg.active) g.dlg.end();
+
+  section('the book');
+  g.flags.reset();
+  g.world.load('act1.parlour', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const book = g.book;
+  check('the book opens at the table', book.start() === true && book.active);
+  check('the candle starts with three states in it',
+    book.state() === 3 && Math.round(book.burn) === 42, book.burn);
+  const pageRows = book.layout();
+  check('the page offers eight fat targets',
+    pageRows.length === 8 && pageRows.every((r) => r.w >= 200 && r.h >= 30),
+    pageRows.map((r) => r.w + 'x' + r.h).join(' '));
+  check('every target sits inside the codex',
+    pageRows.every((r) => r.x >= 14 && r.x + r.w <= 466 && r.y >= 74 && r.y + r.h <= 242));
+
+  // A tap in the margin is not an answer.
+  book.tap({ x: 470, y: 20 });
+  check('a tap outside the page answers nothing', book.verdict === 0 && book.page === 0);
+
+  const wrongRow = pageRows.find((r) => book.data.lines[r.i] !== book.data.key);
+  book.tap({ x: wrongRow.x + 4, y: wrongRow.y + 4 });
+  check('a line that does not answer costs a whole burn state',
+    book.verdict === -1 && book.state() === 2, book.burn);
+  book.tap({ x: wrongRow.x + 4, y: wrongRow.y + 4 });
+  check('the verdict holds until the room answers', book.verdict === -1 && book.state() === 2);
+  book.update(2);
+  check('a wrong line repeats the charge',
+    book.verdict === 0 && book.page === 0, book.page + ' ' + book.verdict);
+
+  // The candle is the clock: leave it burning and it goes out.
+  const burnBefore = book.burn;
+  book.update(15);
+  check('the candle burns down while the page is open',
+    book.burn < burnBefore && book.state() === 1, book.burn);
+  book.update(14);
+  check('the last state gutters out', book.verdict === 2, book.verdict);
+  book.update(2);
+  check('a spent candle ends the room without a game over',
+    book.active === false && g.flags.has('answeredRoom') && !g.flags.has('keptSilence'));
+  check('the room answers a spent candle with its own scene',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.parlour.out',
+    g.dlg.scene && g.dlg.scene.id);
+  check('the book cannot be reopened once the room has answered',
+    book.start() === false);
+  if (g.dlg.active) g.dlg.end();
+
+  // The winning path: three charges, the key line on each, no time lost.
+  g.flags.reset();
+  book.stop();
+  check('the book opens again on a fresh run', book.start() === true);
+  let answered = 0;
+  for (let p = 0; p < 3; p++) {
+    const keyRow = book.layout().find((r) => book.data.lines[r.i] === book.data.key);
+    check('charge ' + (p + 1) + ' has its key line on the page', !!keyRow);
+    if (!keyRow) break;
+    const before = book.burn;
+    book.tap({ x: keyRow.x + 4, y: keyRow.y + 4 });
+    if (book.verdict !== 1) break;
+    book.update(2);
+    answered++;
+    if (p < 2) check('an answer does not cost candle', book.burn === before, book.burn);
+  }
+  check('three answers set the silence flag',
+    answered === 3 && g.flags.has('keptSilence') && !g.flags.has('answeredRoom'),
+    answered + ' answered');
+  check('the room answers three right with its own scene',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.parlour.kept',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+
+  // Every quoted line has to be Bunyan's, or the page reads as a puzzle.
+  const srcPath = path.join(ROOT, '..', 'pg131.txt');
+  const bunyan = fs.existsSync(srcPath) ? fs.readFileSync(srcPath, 'utf8') : '';
+  const norm = (s) => s.replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+  const hay = norm(bunyan);
+  check('the Bunyan source is here to check the pages against',
+    hay.length > 100000, bunyan.length + ' bytes');
+  let unquoted = 0;
+  let quoted = 0;
+  for (let p = 0; p < 3; p++) {
+    book.page = p;
+    const d = book.data;
+    check('charge ' + (p + 1) + ' keeps its key on the page',
+      d.lines.indexOf(d.key) >= 0, d.key);
+    d.lines.forEach((line) => {
+      quoted++;
+      if (hay.indexOf(norm(line)) < 0) {
+        unquoted++;
+        if (unquoted <= 3) check('  not in Bunyan: ' + line.slice(0, 40), false);
+      }
+    });
+  }
+  check('every line on the three pages is Bunyan\'s own text',
+    unquoted === 0, unquoted + ' of ' + quoted + ' unquoted');
+  book.stop();
+  g.dlg.end();
 
   section('settings: 2x text');
   g.flags.reset();

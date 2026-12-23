@@ -328,6 +328,12 @@
     fade: 0,
     fadeDir: 0,
     pendingTalk: null,
+    pendingEnter: null,
+    pendingUse: null,
+    enterTarget: null,
+    enterSpawn: null,
+    bark: null,
+    barkCool: 0,
     titleT: 0,
     exitArmed: false,
     chimneys: [],
@@ -362,6 +368,12 @@
       this.props = (z.props || []).slice();
       this.talking = false;
       this.pendingTalk = null;
+      this.pendingEnter = null;
+      this.pendingUse = null;
+      this.enterTarget = null;
+      this.enterSpawn = null;
+      this.bark = null;
+      this.barkCool = 0;
       this.exitArmed = false;
       this.exitWalking = false;
       this.fade = 0;
@@ -487,10 +499,18 @@
       if (!this.player) return;
       if (this.fadeDir > 0) {
         this.fade = Math.min(1, this.fade + dt * 4);
-        if (this.fade >= 1 && this.zone.exitTo) {
-          const next = this.zone.exitTo;
-          this.load(next);
-          this.fadeDir = -1;
+        if (this.fade >= 1) {
+          // A door and the far rim share one fade. Which place is next is settled
+          // before the fade begins, and so is where he stands when he arrives: a
+          // doorstep is a contract, not a guess at the zone's start.
+          const next = this.enterTarget || this.zone.exitTo;
+          const spawn = this.enterSpawn || this.zone.exitSpawn || null;
+          this.enterTarget = null;
+          this.enterSpawn = null;
+          if (next) {
+            this.load(next, spawn ? { player: spawn } : {});
+            this.fadeDir = -1;
+          }
         }
         return;
       }
@@ -524,6 +544,13 @@
       if (this.talking) {
         // main.js drives PG.dlg while a scene runs; the world only watches for its end
         if (!PG.dlg.active) this.talking = false;
+        return;
+      }
+
+      // The book takes the whole room: while its page is open the dreamer does
+      // not walk, and the village does not get to bark him back into the street.
+      if (PG.book && PG.book.active) {
+        PG.book.update(dt);
         return;
       }
 
@@ -575,6 +602,39 @@
         }
       }
 
+      if (this.pendingEnter) {
+        const pr = this.pendingEnter;
+        const at = pr.stand || { x: pr.x + 8, y: pr.y + 24 };
+        if (Math.hypot(at.x - p.x, at.y - p.y) < 14) {
+          this.pendingEnter = null;
+          this.enterDoor(pr);
+        }
+      }
+
+      if (this.pendingUse) {
+        const pr = this.pendingUse;
+        const at = pr.stand || { x: pr.x + 8, y: pr.y + 24 };
+        if (Math.hypot(at.x - p.x, at.y - p.y) < 16) {
+          this.pendingUse = null;
+          this.useProp(pr);
+        }
+      }
+
+      // The street talks. A bark is the shortest scene in the game: one line
+      // above one head, and the villager stops walking to say it. It is rate
+      // limited per villager and across the street, or the row would babble.
+      this.barkCool = Math.max(0, this.barkCool - dt);
+      if (this.bark) {
+        this.bark.t -= dt;
+        if (this.bark.t <= 0) this.bark = null;
+      }
+      this.actors.forEach((a) => {
+        if (a.barkT > 0) a.barkT -= dt;
+      });
+      if (!this.bark && this.barkCool <= 0 && this.zone && this.zone.kind !== 'interior') {
+        this.tryBark(p);
+      }
+
       const tx = Math.floor(p.x / T);
       const ty = Math.floor((p.y - 2) / T);
       if (PG.slough.active) {
@@ -619,6 +679,97 @@
       a.flip = a.x > this.player.x;
       if (a.scene) this.startScene(a.scene);
       else if (a.look) this.startScene('look.' + a.id);
+    },
+
+    // A line the villager will say when the dreamer comes near. The cast lists
+    // its barks in order and the first whose flags fit is the one that is said,
+    // so the same actor can mock him, then answer him, then fall quiet.
+    barkLine(a) {
+      const list = a.bark || [];
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        const need = b.if || [];
+        const no = b.not || [];
+        let ok = true;
+        for (let k = 0; k < need.length; k++) if (!PG.flags.has(need[k])) ok = false;
+        for (let k = 0; k < no.length; k++) if (PG.flags.has(no[k])) ok = false;
+        if (ok && b.say) return b.say;
+      }
+      return null;
+    },
+
+    tryBark(p) {
+      let best = null;
+      let bestD = 52;
+      this.actors.forEach((a) => {
+        if (a.hidden || !a.bark || a.barkT > 0) return;
+        const d = Math.hypot(a.x - p.x, a.y - p.y);
+        if (d < bestD) { bestD = d; best = a; }
+      });
+      if (!best) return;
+      const say = this.barkLine(best);
+      if (!say) return;
+      best.barkT = 7.5;
+      best.path = [];
+      best.dir = p.x >= best.x ? 'right' : 'left';
+      best.flip = best.dir === 'left';
+      this.barkCool = 3.2;
+      this.bark = { a: best, text: say, t: 2.7 };
+    },
+
+    // A door is a prop with somewhere to go: he walks to the step the zone names,
+    // and only then does the street fade. Standing in the road and tapping a door
+    // on the far side of it should not teleport him indoors.
+    enterDoor(pr) {
+      if (!pr || !pr.enter) return false;
+      this.haltPlayer();
+      this.enterTarget = pr.enter;
+      this.enterSpawn = null;
+      this.fadeDir = 1;
+      PG.audio.sfx('door');
+      return true;
+    },
+
+    useProp(pr) {
+      if (!pr) return false;
+      if (pr.use === 'book') {
+        if (!PG.book.start()) this.startScene('look.parlour.book');
+        return true;
+      }
+      if (pr.scene) return this.startScene(pr.scene);
+      if (pr.look) return this.startScene('look.' + pr.id);
+      return false;
+    },
+
+    // One line, above one head, with a tail that points at the speaker. Parchment
+    // so it reads against both the brick and the slate, and a panel the width of
+    // the widest wrapped line rather than a fixed box.
+    drawBubble(ctx) {
+      const b = this.bark;
+      if (!b || !b.a) return;
+      const C = PG.render.C;
+      const lines = PG.text.wrap(b.text, 22);
+      if (!lines.length) return;
+      let w = 0;
+      lines.forEach((l) => { w = Math.max(w, PG.text.width(l)); });
+      w += 12;
+      const h = lines.length * 10 + 8;
+      const head = PG.camera.toScreen(b.a.x, b.a.y - 30);
+      let x = Math.round(head.x - w / 2);
+      let y = Math.round(head.y - h - 6);
+      x = PG.util.clamp(x, 4, PG.W - w - 4);
+      y = Math.max(4, y);
+      const tx = Math.round(PG.util.clamp(head.x, x + 10, x + w - 10));
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = C.earth;
+        ctx.fillRect(tx - 5 + i, y + h - 1 + i, 10 - 2 * i, 1);
+      }
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = C.parchment;
+        ctx.fillRect(tx - 4 + i, y + h + i, 8 - 2 * i, 1);
+      }
+      PG.render.panel(x, y, w, h, C.parchment, C.earth);
+      PG.text.drawLines(ctx, lines, x + 6, y + 4, '#241a12', 1, 10);
     },
 
     // Idle life. A wanderer picks a fresh spot inside its box whenever it has
@@ -682,6 +833,7 @@
     },
 
     tap(p) {
+      if (PG.book && PG.book.active) return PG.book.tap(p);
       if (this.talking || this.fadeDir) return false;
       const w = PG.camera.toWorld(p);
       this.exitWalking = false;
@@ -705,6 +857,31 @@
       }
 
       if (best) {
+        const at = best.stand || null;
+        if (best.enter) {
+          const near = at
+            ? Math.hypot(at.x - this.player.x, at.y - this.player.y) < 34
+            : Math.hypot(best.x + 8 - this.player.x, best.y + 24 - this.player.y) < 34;
+          if (near) this.enterDoor(best);
+          else {
+            PG.actor.moveTo(this.player, at ? at.x : best.x + 8, at ? at.y : best.y + 24, this);
+            this.pendingEnter = best;
+          }
+          return true;
+        }
+        if (best.use) {
+          const near = at
+            ? Math.hypot(at.x - this.player.x, at.y - this.player.y) < 30
+            : Math.hypot(best.x + 8 - this.player.x, best.y + 8 - this.player.y) < 30;
+          if (near) {
+            this.haltPlayer();
+            this.useProp(best);
+          } else {
+            PG.actor.moveTo(this.player, at ? at.x : best.x, at ? at.y : best.y + 24, this);
+            this.pendingUse = best;
+          }
+          return true;
+        }
         if (best.look && !best.scene && best.x !== undefined && !best.sprite) {
           this.startScene('look.' + best.id);
           return true;
@@ -749,6 +926,8 @@
         PG.actor.draw(ctx, a, cam);
       });
 
+      this.drawBubble(ctx);
+
       // interaction glint
       const z = cam.zoom || 1;
       this.actors.forEach((a) => {
@@ -759,7 +938,18 @@
         ctx.fillRect(Math.round(sp.x) - z, Math.round(sp.y), 3 * z, 3 * z);
       });
 
+      // A door that opens is marked like a person who has something to say: the
+      // same small gold glint, over the lintel rather than over the head.
+      this.props.forEach((pr) => {
+        if (!pr.enter) return;
+        const t = (PG.loop.time * 2) % 1;
+        const sp = cam.toScreen(pr.x + 8, pr.y - 18 - Math.round(t * 2));
+        ctx.fillStyle = 'rgba(240,207,106,' + (0.45 + 0.35 * Math.sin(PG.loop.time * 4)) + ')';
+        ctx.fillRect(Math.round(sp.x) - z, Math.round(sp.y), 3 * z, 3 * z);
+      });
+
       if (PG.slough.active) PG.slough.draw(ctx);
+      if (PG.book && PG.book.active) PG.book.draw(ctx);
 
       // A phone has no arrow keys and its screen edge belongs to the browser, so
       // the way on gets a button: tap it and the dreamer walks out.

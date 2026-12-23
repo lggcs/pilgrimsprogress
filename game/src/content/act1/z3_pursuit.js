@@ -109,6 +109,26 @@
     beats: {
       start: [
         { text: 'Obstinate stands with his arms folded, the way men stand when they have decided not to understand.', who: 'narrator' },
+        // He was in the street when the crowd came out, so he has heard whatever
+        // the dreamer answered there and he throws the first of it back.
+        { if: { flag: 'mocked.draper', then: 'quotedDraper' } },
+        { if: { flag: 'mocked.carter', then: 'quotedCarter' } },
+        { if: { flag: 'mocked.woman', then: 'quotedWoman' } },
+        { goto: 'week' }
+      ],
+      quotedDraper: [
+        { text: '\u2018Who will pay for the bread, neighbour?\u2019 the draper asked you, and half the street heard him. Well? Who paid for it?', who: 'obstinate' },
+        { goto: 'week' }
+      ],
+      quotedCarter: [
+        { text: '\u2018The road is no place for a book,\u2019 the carter said. He has driven it all his life and it has never once driven him.', who: 'obstinate' },
+        { goto: 'week' }
+      ],
+      quotedWoman: [
+        { text: '\u2018And who will wash your shirt?\u2019 the woman at the door asked. She will be telling that one for a year.', who: 'obstinate' },
+        { goto: 'week' }
+      ],
+      week: [
         { text: 'You will be back inside a week. They always come back inside a week.', who: 'obstinate' },
         { choice: {
           prompt: '',

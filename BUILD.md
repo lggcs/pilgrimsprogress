@@ -154,16 +154,19 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
 
 ### Tiles
 
-- the interior tileset is 48 tiles on an 8-column page: ceiling beams, plaster,
-  wainscot, a mullioned window, plank floor and rug, and a cottage kit — a
+- the interior tileset is 56 tiles on an 8-column, 128×112 page: ceiling beams,
+  plaster, wainscot, a mullioned window, plank floor and rug, and a cottage kit — a
   two-tile door, a chimney breast with its mantel, a two-tile firebox with the
   hearth stone, a 32×32 bed, the table with the book open on it, a stool, a
   ladder-back chair, a coffer, a barrel, a shelf of pewter, a peg with a cloak,
-  a cradle, a cauldron and a pail. Each piece is composited over the exact
-  floorboards or plaster it stands on, so a plank seam runs on through a stool's
-  legs instead of stopping at a square patch of floor. A piece must therefore
-  never stand on a rug cell: its transparent parts would show boards through the
-  rug instead;
+  a cradle, a cauldron and a pail. Row 6 (ids 49–56) is the draper's trade, the
+  one house in the Street that can be entered: bolts of cloth on a shelf, a
+  dress form, two counters — one with folded cloth, one with the day-book — and
+  the parlour candle in three burn states and snuffed. Each piece is composited
+  over the exact floorboards or plaster it stands on, so a plank seam runs on
+  through a stool's legs instead of stopping at a square patch of floor. A piece
+  must therefore never stand on a rug cell: its transparent parts would show
+  boards through the rug instead;
 - the field tileset is 64 tiles on an 8-column, 128×224 page, ids 1–3, 9–10,
   17–20, 25–26, 33–86 and 89–105. The loose ids are the ones painted before there
   was a spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
@@ -300,7 +303,8 @@ its spec.
 
 ## What is playable
 
-Eight zones, in order, with flags and journal entries carrying state forward:
+Eight zones on the chain, in order, with flags and journal entries carrying
+state forward, and one house off it:
 
 | Zone | What happens | The choice it asks |
 | --- | --- | --- |
@@ -316,11 +320,46 @@ Eight zones, in order, with flags and journal entries carrying state forward:
 Systems wired and exercised: flags and intents (no numeric stats), the journal
 (7 entries per page, tap the lower half to page), autosave + continue +
 export-save, pause menu with 1×/2× text size and mute, the road map screen,
-procedural WebAudio cues (road / burden / gate) and effect one-shots, and the
-slough minigame.
+procedural WebAudio cues (road / burden / gate) and effect one-shots, the
+slough minigame, and the book minigame in the draper's parlour.
 
 Reaching the gate ends the slice with an "END OF ACT I" card and sets
 `act1.done` + `crossed`.
+
+## The street and the room
+
+The street is not a backdrop he crosses. The crowd shouts after him, and three
+of them can be answered.
+
+- **Barks.** Every named villager carries an ordered list of lines, and the first
+  whose flags fit is the one said, so a mocker who has been answered mocks
+  differently afterwards. A line appears in a parchment bubble over the speaker's
+  head when the dreamer comes within 52 px; the speaker stops walking and turns to
+  face him. One call at a time: 3.2 s across the street, 7.5 s per villager, and
+  2.7 s for the bubble. The animals and the gig do not bark.
+- **Confrontation.** Tapping the draper, the carter or the woman at the door walks
+  him over and opens a short scene in which the mocker states a charge and offers
+  three ways to answer it — answer from the book, answer with a question, or say
+  nothing. Each choice sets `mocked.<id>` (which changes that villager's barks) and
+  writes a journal entry. Obstinate, on the plain, quotes the first mocker he heard
+  answered back at him.
+- **The house.** The draper's shop door is the one door in the terrace that opens:
+  tapping it walks the dreamer to the step and fades into `act1.parlour`, two
+  authored 13×9 rooms at the cottage's 2× — the shop he sells from and the parlour
+  where the cloth is cut. Leaving by the shop door returns him to the same
+  doorstep, not to the start of the street.
+- **The book.** In the parlour the book lies open on the table; tapping it starts a
+  minigame that takes the whole screen. The room puts three charges to him — the
+  wife and the bread, the book has turned his head, he will be back inside a week —
+  and each charge is answered from a page of eight lines, all Bunyan's own, of
+  which exactly one answers. A candle stands in a niche and burns down in three
+  states of 14 s each: a wrong line costs a whole state and the same charge is put
+  again; a right line costs no time. Three right answers set `keptSilence`; a spent
+  candle ends the room with `answeredRoom`. There is no game over, and neither flag
+  can be reached twice — the room greets him differently afterwards.
+- The candle is a **strip sprite**, 16×24, four frames (lit, half burnt,
+  guttering, snuffed), drawn at 2× in the niche; the three burn states are the
+  clock the room can see.
 
 ## What is stubbed or deferred
 
@@ -399,6 +438,20 @@ then drives the real game loop. It checks:
 - the terrace is composed as houses: a sash sits over every front door, no facade
   goes blank for more than two columns, the eave line steps, shops sit among the
   houses, and no grass-composited tile is painted onto the paving;
+- the street answers back: a villager within arm's reach calls out and one at
+  300 px does not, the speaker stops and faces the dreamer, the street waits its
+  turn before the next call, a call fades on its own, and a mocker's line changes
+  once he has been answered;
+- the draper's door: a finger on it walks him to the step instead of teleporting
+  him, the fade lands in the two-room house on open boards, the entry scene runs,
+  and the way out returns him to the same doorstep;
+- the book: eight fat targets inside the codex, a tap in the margin answers
+  nothing, a wrong line costs a whole burn state and repeats the charge, the
+  candle burns down and ends the room with `answeredRoom`, three right answers set
+  `keptSilence` and cost no candle time, and the book cannot be reopened on either
+  flag;
+- every one of the 24 lines on the three book pages appears in Bunyan's text
+  (`pilgrimsprogress/pg131.txt`), with whitespace and case normalised;
 - walking east into the Slough sinks the player and brings Help without the
   player seeking it;
 - wading into the mire slows the player, and sinking takes seconds of walking
@@ -426,19 +479,27 @@ does the same for the tilesets. A spec/pixel mismatch is reported, not eyeballed
 2. Title screen: both choices respond; start a new game.
 3. Home: walk right, talk to the wife and the child, examine the book and the
    window. Tap the dialogue box to advance and to skip typing.
-4. Street: answer the mockery — try a different option than last time.
-5. Pursuit: talk Obstinate and Pliable through to their split.
-6. Talk: Pliable's doubt scene.
-7. Slough: hold east into the mire and keep going. You should sink, be held in
+4. Street: stand still near a villager until they call out, then walk up to the
+   draper, the carter and the woman at the door in turn and answer each of them —
+   try a different option than last time. Obstinate should quote you later.
+5. The draper's shop: walk in through his door (the way out returns you to the
+   same step). Read the book on the counter and play the parlour: three charges,
+   eight lines each, and the candle in the corner is the clock. Answer all three
+   and the room should let you go with something worth having; run the candle
+   down instead and the room should end politely, not with a failure.
+6. Pursuit: talk Obstinate and Pliable through to their split.
+7. Talk: Pliable's doubt scene.
+8. Slough: hold east into the mire and keep going. You should sink, be held in
    place, and have Help arrive on his own after a few seconds. Choose an
    answer, then walk out east.
-8. Wiseman, then Evangelist, then the gate. Knock, answer, and reach
+9. Wiseman, then Evangelist, then the gate. Knock, answer, and reach
    **END OF ACT I**.
-9. Pause: switch text size to 2× (text must stay inside the box), mute and
-   unmute, export the save, then save & title.
-10. Close the tab completely, reopen: **Continue** must resume the gate zone.
-11. Report: frame rate, text legibility at 1× and 2×, whether tap targets feel
-    big enough, anything that looks or sounds wrong.
+10. Pause: switch text size to 2× (text must stay inside the box), mute and
+    unmute, export the save, then save & title.
+11. Close the tab completely, reopen: **Continue** must resume the gate zone.
+12. Report: frame rate, text legibility at 1× and 2×, whether tap targets feel
+    big enough, whether the bubble lines and the book rows are comfortable to hit
+    with a thumb, anything that looks or sounds wrong.
 
 ## Files
 
@@ -452,15 +513,15 @@ pilgrimsprogress/
     src/boot.js       namespace, constants, crash screen
     src/core/         util layout loop input assets text render audio save stack
     src/game/         flags journal content camera tilemap nav actor dialogue
-                      minigames/slough world
+                      minigames/slough minigames/book world
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
-    src/content/act1/ z1_home … z8_gate
+    src/content/act1/ z1_home … z8_gate z9_parlour
     src/main.js       boot, screens, update/draw routing
-    assets/           font.png, tiles_field.png (128×224), tiles_interior.png,
-                      sprites/*.png (twelve 72x96 sheets + dog, cat, chicken and
-                      an 80x48 carriage strip), icons/
+    assets/           font.png, tiles_field.png (128×224), tiles_interior.png
+                      (128×112), sprites/*.png (twelve 72x96 sheets, a dog, a cat,
+                      a hen, an 80x48 gig and a 16x24 four-frame candle), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
-                      test/run.js
+                      tile-specs.py, creature-specs.py, test/run.js
 ```
 
 Save data lives in `localStorage` under `dreamers-road.save.v1`. To wipe a save,

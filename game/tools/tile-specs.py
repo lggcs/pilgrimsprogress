@@ -473,9 +473,149 @@ CAULDRON = over(bg_floor(), [
     ' ' * 16,
 ], 'cauldron')
 
+# ------------------------------------------------------- the draper's shop ----
+# Row 6 (ids 49..56): the one house in the Street a man can walk into, and so
+# the only trade in Act I that needs its own kit. Cloth on a shelf, a dress
+# form, two counters, and the candle the parlour is timed by, drawn in its three
+# burn states and snuffed. Same rules as the cottage: no ink outlines, shapes
+# separated by value, and anything standing on the floor is composited over the
+# boards it stands on.
+
+def cloth_bolts():
+    """Three bolts of cloth stood on a shelf: red wool, blue, and linen."""
+    art = [[' '] * 16 for _ in range(16)]
+
+    def bolt(x, top, body, hi, sh):
+        for y in range(top, 13):
+            for i in range(4):
+                art[y][x + i] = body
+            art[y][x] = hi
+            art[y][x + 3] = sh
+        art[top - 1][x + 1] = body
+        art[top - 1][x + 2] = body
+
+    bolt(1, 5, 'r', 'n', 'm')
+    bolt(6, 4, 'V', 'U', 'b')
+    bolt(11, 6, 'l', 'w', 'c')
+    for x in range(16):
+        art[13][x] = 'n'
+        art[14][x] = 'e' if x % 2 else 'c'
+    art[15][0] = 's'
+    art[15][15] = 's'
+    return over(WALL, [''.join(r) for r in art], 'cloth bolts')
+
+
+def dress_form():
+    """The tailor's dummy: a padded torso on a cross foot."""
+    art = [[' '] * 16 for _ in range(16)]
+    for y, x0, x1 in [(3, 7, 8), (4, 5, 10), (5, 4, 11), (6, 3, 12),
+                      (7, 3, 12), (8, 3, 12), (9, 4, 11), (10, 4, 11),
+                      (11, 3, 12), (12, 3, 12)]:
+        for x in range(x0, x1 + 1):
+            art[y][x] = 'l'
+        art[y][x0] = 'w'
+        art[y][x1] = 'c'
+    for y in range(4, 13):
+        art[y][8] = 'l'
+    art[10][8] = 'c'
+    art[13][7] = 'e'
+    art[13][8] = 'c'
+    for x in range(4, 12):
+        art[14][x] = 'c'
+    art[15][4] = 's'
+    art[15][11] = 's'
+    return over(bg_floor(), [''.join(r) for r in art], 'dress form')
+
+
+def shop_counter(ledger):
+    """A shop counter, with either a folded length of wool or the day-book on
+    it. One tile, so the pair can stand side by side across the shop floor."""
+    art = [[' '] * 16 for _ in range(16)]
+    for x in range(16):
+        art[5][x] = 'n'
+        art[6][x] = 'c'
+        art[7][x] = 'e'
+        art[12][x] = 's'
+    for y in range(8, 12):
+        for x in range(1, 15):
+            art[y][x] = 'c'
+        art[y][1] = 'e'
+        art[y][14] = 'e'
+        art[y][2] = 's'
+        art[y][13] = 's'
+    if ledger:
+        for x in range(3, 13):
+            art[2][x] = 'l'
+            art[3][x] = 'w'
+            art[4][x] = 'c'
+        art[2][8] = 's'
+        art[3][8] = 's'
+        for x in range(4, 7):
+            art[2][x] = 's'
+        for x in range(9, 12):
+            art[3][x] = 's'
+        art[2][13] = 'f'
+        art[3][12] = 'f'
+        art[3][13] = 'g'
+    else:
+        for y in (2, 3):
+            for x in range(2, 9):
+                art[y][x] = 'r'
+        for x in range(2, 9):
+            art[4][x] = 'm'
+        art[2][2] = 'n'
+        art[9][9] = 'l'
+        art[9][10] = 'l'
+    return over(bg_floor(), [''.join(r) for r in art], 'counter')
+
+
+def candle_tile(state):
+    """The parlour candle in a brass saucer: 3 lit, 2 half burnt, 1 guttering,
+    0 snuffed. The three lit states are the clock the room watches."""
+    art = [[' '] * 16 for _ in range(16)]
+    for x in range(4, 12):
+        art[14][x] = 'f'
+    art[14][4] = 'g'
+    art[14][11] = 'g'
+    for x in range(5, 11):
+        art[15][x] = 'g'
+    art[15][5] = 's'
+    art[15][10] = 's'
+    top = {3: 5, 2: 8, 1: 11, 0: 12}[state]
+    for y in range(top, 14):
+        art[y][7] = 'l'
+        art[y][8] = 'l'
+    for x in range(6, 10):
+        art[top - 1][x] = 'l'
+    if state == 3:
+        art[top - 2][7] = 'f'
+        art[top - 2][8] = 'y'
+        art[top - 3][7] = 'y'
+        art[top - 4][7] = 'y'
+        art[top + 2][6] = 'l'
+        art[top + 3][6] = 'l'
+        art[top + 5][9] = 'l'
+    elif state == 2:
+        art[top - 2][7] = 'f'
+        art[top - 2][8] = 'y'
+        art[top - 3][8] = 'y'
+        art[top + 2][9] = 'l'
+    elif state == 1:
+        art[top - 2][7] = 'y'
+        art[top - 2][8] = 'y'
+        art[top - 3][8] = 't'
+        art[top - 4][7] = 't'
+        art[top + 1][9] = 'l'
+    else:
+        art[top - 2][7] = 'k'
+        art[top - 3][8] = 't'
+        art[top - 4][7] = 't'
+    return over(bg_floor(), [''.join(r) for r in art], 'candle')
+
+
 # ------------------------------------------------------------------ kit ----
 # ids follow the atlas addressing above: row 3 is 25..32, row 4 is 33..40,
-# row 5 is 41..48.
+# row 5 is 41..48, row 6 is 49..56.
 
 NAMES[19] = 'floor plank'
 TILES[19] = FLOOR
@@ -532,6 +672,23 @@ NAMES[47] = 'chair'
 TILES[47] = CHAIR
 NAMES[48] = 'pail'
 TILES[48] = PAIL
+
+NAMES[49] = 'shop, cloth bolts'
+TILES[49] = cloth_bolts()
+NAMES[50] = 'shop, dress form'
+TILES[50] = dress_form()
+NAMES[51] = 'counter, folded cloth'
+TILES[51] = shop_counter(False)
+NAMES[52] = 'counter, day-book'
+TILES[52] = shop_counter(True)
+NAMES[53] = 'candle, lit'
+TILES[53] = candle_tile(3)
+NAMES[54] = 'candle, half burnt'
+TILES[54] = candle_tile(2)
+NAMES[55] = 'candle, guttering'
+TILES[55] = candle_tile(1)
+NAMES[56] = 'candle, snuffed'
+TILES[56] = candle_tile(0)
 
 
 # ------------------------------------------------------------------ field --
@@ -1936,6 +2093,10 @@ if __name__ == '__main__':
         print(json.dumps(FTILES[int(sys.argv[2])]))
     elif cmd == 'atlasrow':
         atlas_row(int(sys.argv[2]))
+    elif cmd == 'irow':
+        # The interior atlas at 128 px a row, for painting a new row through
+        # Pivxel without touching the rows already committed.
+        atlas_row(int(sys.argv[2]), TILES, NAMES)
     elif cmd == 'page':
         page(int(sys.argv[2]), int(sys.argv[3]),
              int(sys.argv[4]) if len(sys.argv) > 4 else 0,
