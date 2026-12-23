@@ -11,18 +11,18 @@ with the references he printed in his margin.
 ## Running it locally
 
 ```sh
-python3 game/tools/serve.py 8181
+python3 tools/serve.py 8181
 ```
 
 Then open <http://localhost:8181/> (or the LAN address the script prints, which
 is what a phone on the same network needs). The game is plain classic scripts
-loaded by `game/index.html`; opening the file directly works on a desktop
-except for the save data, which wants an origin.
+loaded by `index.html`; opening the file directly works on a desktop except for
+the save data, which wants an origin.
 
 ## Checking a change
 
 ```sh
-node game/tools/test/run.js
+node tools/test/run.js
 ```
 
 The harness drives the real engine in a stub canvas context: it walks every
@@ -31,19 +31,20 @@ stub does not model.
 
 ## Where things are
 
-- `game/` — the site: `index.html`, `style.css`, `src/` (core, game, content by
-  act) and `assets/` (tilesets, figures, faces, sound).
+- `index.html`, `style.css`, `manifest.webmanifest` — the page itself.
+- `src/` — `boot.js`, `core/`, `game/`, `ui/` and `content/` (zones by act).
+- `assets/` — tilesets, figures, faces, icons and sound.
+- `tools/` — the art specs (`tile-specs.py`, `castle-specs.py`,
+  `creature-specs.py`), the dev server and the test harness.
 - `BUILD.md` — how the game is put together, act by act, including the tile
   legends and the rules each zone keeps.
 - `design/` — the design notes the game was built from, from the one-screen
   vision through the technology and art decisions.
 - `pg131.txt` — Bunyan's text (public domain), the source of every quoted line.
-- `game/tools/` — the art specs (`tile-specs.py`, `castle-specs.py`,
-  `creature-specs.py`), the dev server and the test harness.
 
 ## Publishing
 
-`.github/workflows/pages.yml` uploads `game/` as the Pages artifact on every
-push to `main`; the repository's Pages source is set to **GitHub Actions**.
-Nothing is built — the artifact is the directory as it stands, so the site and
-the tests always run the same files.
+GitHub Pages serves this repository from `main` at its root, so the main URL is
+the game. Nothing is built: the directory as it stands is the site, so what
+deploys is exactly what the harness runs. `.nojekyll` keeps Pages from processing
+the markdown into pages of its own.

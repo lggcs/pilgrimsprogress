@@ -988,26 +988,26 @@ does the same for the tilesets. A spec/pixel mismatch is reported, not eyeballed
 ```
 pilgrimsprogress/
   design/             design bible, 8 documents + decisions + palette
-  game/
-    index.html        canvas shell; ordered script tags
-    style.css
-    manifest.webmanifest
-    src/boot.js       namespace, constants, crash screen
-    src/core/         util layout loop input assets text render audio save stack
-    src/game/         flags journal content camera tilemap nav actor dialogue
+  index.html          canvas shell; ordered script tags
+  style.css
+  manifest.webmanifest
+  .nojekyll           Pages serves these files as they stand
+  src/boot.js         namespace, constants, crash screen
+  src/core/           util layout loop input assets text render audio save stack
+  src/game/           flags journal content camera tilemap nav actor dialogue
                       health minigames/slough minigames/book minigames/sacks
                       minigames/battle world
-    src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
+  src/ui/             ui title hud dialogue-ui journal-ui map-ui settings-ui
                       credits
-    src/content/act1/ z1_home … z8_gate z9_parlour z10_hill z11_stable
+  src/content/act1/   z1_home … z8_gate z9_parlour z10_hill z11_stable
                       z12_washhouse z13_kitchen z14_armoury
-    src/content/act2/ z1_humiliation z2_shadow
-    src/content/act3/ z1_vanity z2_court
-    src/content/act4/ z1_road z2_bypath z3_castle
-    src/content/act5/ z1_mountains z2_ground z3_beulah
-    src/content/act6/ z1_river z2_city
-    src/main.js       boot, screens, update/draw routing
-    assets/           font.png, tiles_field.png (128×224), tiles_fair.png
+  src/content/act2/   z1_humiliation z2_shadow
+  src/content/act3/   z1_vanity z2_court
+  src/content/act4/   z1_road z2_bypath z3_castle
+  src/content/act5/   z1_mountains z2_ground z3_beulah
+  src/content/act6/   z1_river z2_city
+  src/main.js         boot, screens, update/draw routing
+  assets/             font.png, tiles_field.png (128×224), tiles_fair.png
                       (128×80), tiles_interior.png (128×112), tiles_castle.png
                       (128×112), sprites/*.png
                       (twenty-three 96x96 figure sheets, a
@@ -1015,9 +1015,12 @@ pilgrimsprogress/
                       four-frame candle, a 24x24 four-frame burden, a 96x32
                       handcart, the street's stall, hoop and bucket strips, a
                       96x48 two-frame dragon, and a 96x64 giant), icons/
-    tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
+  tools/              make_font.py, make_icons.py, check_art.py, art-specs.py,
                       tile-specs.py, castle-specs.py, creature-specs.py,
                       dragon-spec.py, dump-zone.js, serve.py, test/run.js
+  BUILD.md            this file
+  README.md
+  pg131.txt           Bunyan's text
 ```
 
 Save data lives in `localStorage` under `dreamers-road.save.v1`. To wipe a save,

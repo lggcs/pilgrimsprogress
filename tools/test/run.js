@@ -941,7 +941,7 @@ async function main() {
 
   // Every quoted line has to be Bunyan's, with the reference he printed against
   // it, or the page reads as a puzzle instead of scripture.
-  const srcPath = path.join(ROOT, '..', 'pg131.txt');
+  const srcPath = path.join(ROOT, 'pg131.txt');
   const bunyan = fs.existsSync(srcPath) ? fs.readFileSync(srcPath, 'utf8') : '';
   const norm = (s) => s.replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201c\u201d]/g, '"')

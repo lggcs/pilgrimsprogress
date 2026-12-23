@@ -29,7 +29,7 @@ mid-range phones), React (a rendering model the game does not need), any bundler
 ## Layout
 
 ```
-pilgrimsprogress/game/
+pilgrimsprogress/
   index.html               script order matters; nothing else
   style.css                page, letterbox, orientation card
   manifest.webmanifest     standalone, landscape, icons
