@@ -881,6 +881,224 @@ def stake():
     return {'cellw': 48, 'h': 56, 'frames': [rows_of(g)]}
 
 
+def despair():
+    """Giant Despair, 48x64: the owner of Doubting Castle, twice the height of the
+    townsfolk and hunched under his own shoulders, a crab-tree cudgel hanging from
+    his right hand. The cloak is the whole mass of him -- coarse dark wool, belted
+    at the waist, ragged at the hem -- and the grey head, the grey beard, the hands
+    and the boots are the only things in him that catch the light, so his size
+    reads at a glance beside a 32-px street. Frame one is the stride: the near leg
+    carried forward, the boots apart, the cudgel swung a little ahead of him and
+    clear of the road. He is a jailer and not a monster -- no horns, no fangs, only
+    a man grown too big for the house he keeps -- so the face is heavy-browed and
+    shut, the eyes lost in the shadow of the brow and the mouth a hard line."""
+    def limb(g, x0, x1, y0, y1, dx, ch, lit):
+        """A leg or a sleeve as a run that slides sideways as it falls: dx is how
+        far the foot is carried out from the hip, so a stride is only a lean."""
+        for y in range(y0, y1 + 1):
+            t = (y - y0) / float(max(1, y1 - y0))
+            d = int(round(dx * t))
+            rect(g, x0 + d, y, x1 + d, y, ch)
+            px(g, x0 + d, y, lit)
+            px(g, x1 + d, y, 'k')
+
+    def boot(g, x0, x1, toe):
+        """One huge boot: the ankle as wide as the leg it comes out of, the foot
+        splayed two pixels past it on the toe side, and the sole flat along the
+        bottom row, which is where the blitter puts him down."""
+        rect(g, x0, 56, x1, 58, 'e')
+        rect(g, x0, 56, x1, 56, 'c')
+        a, b = (x0 - 2, x1) if toe < 0 else (x0, x1 + 2)
+        rect(g, a, 59, b, 61, 'e')
+        rect(g, a, 59, b, 59, 'c')
+        rect(g, a, 62, b, 62, 's')
+        rect(g, a, 63, b, 63, 'k')
+        px(g, a, 61, 's')
+        px(g, b, 61, 's')
+
+    def build(stride):
+        g = canvas(48, 64)
+
+        # the legs first, so the ragged hem can hang down over them and the coat
+        # is the thing in front and the legs only what shows under it
+        limb(g, 15, 22, 44, 56, -6 if stride else 0, 'J', 's')
+        limb(g, 25, 32, 44, 56, 2 if stride else 0, 'J', 's')
+        boot(g, 9 if stride else 15, 16 if stride else 22, -1)
+        boot(g, 27 if stride else 25, 34 if stride else 32, 1)
+
+        # the coat: one dark wool mass, a little wider at the hem than the chest,
+        # cut off ragged and never twice at the same depth
+        rag = [46, 48, 47, 49, 46, 48, 49, 47, 46, 49, 48, 47, 49, 46, 48, 47]
+        for x in range(12, 36):
+            rect(g, x, 26, x, rag[(x - 12) % len(rag)], 'b')
+        for x in range(12, 36):
+            px(g, x, rag[(x - 12) % len(rag)], 'd')
+
+        # the arms hanging outside the body, so the shoulders are as wide as the
+        # coat plus two arms and he is broad before he is tall
+        rect(g, 5, 22, 11, 42, 'b')
+        rect(g, 36, 22, 42, 42, 'b')
+
+        # the shoulder cap: the collar comes up beside the jaw and the line of the
+        # shoulders falls away to the arms -- the hunch is the whole of his shape
+        shoulder = [(16, 14, 18), (16, 29, 33),
+                    (17, 11, 18), (17, 29, 36),
+                    (18, 9, 18), (18, 29, 38),
+                    (19, 7, 18), (19, 29, 40),
+                    (20, 6, 41),
+                    (21, 5, 42),
+                    (22, 5, 42),
+                    (23, 6, 41),
+                    (24, 7, 40),
+                    (25, 9, 38)]
+        for y, x0, x1 in shoulder:
+            rect(g, x0, y, x1, y, 'b')
+        top = {}
+        for y, x0, x1 in shoulder:
+            for x in range(x0, x1 + 1):
+                top.setdefault(x, y)
+        for x, y in top.items():
+            px(g, x, y, 'd')
+
+        # the seam of each arm against the body, and the outside edge of the
+        # sleeve, which is the nearest thing to the light on his left
+        rect(g, 11, 26, 11, 42, 'k')
+        rect(g, 36, 26, 36, 42, 'k')
+        rect(g, 5, 26, 5, 42, 'd')
+        rect(g, 42, 26, 42, 42, 'd')
+
+        # the creases of the wool, bent a pixel halfway down so the cloth hangs and
+        # the body under it is not a barrel
+        for x in (17, 30):
+            for y in range(28, 34):
+                px(g, x - 1, y, 'd')
+                px(g, x, y, 'k')
+        for x in (16, 31):
+            for y in range(40, 46):
+                px(g, x - 1, y, 'd')
+                px(g, x, y, 'k')
+
+        # the belt, pulled in above the hips, with a brass buckle at the middle of
+        # him: a cloak without a belt is a tent
+        rect(g, 12, 35, 35, 35, 'c')
+        rect(g, 12, 36, 35, 37, 'e')
+        rect(g, 12, 38, 35, 38, 's')
+        rect(g, 21, 34, 26, 39, 'f')
+        rect(g, 23, 35, 24, 38, 'k')
+        rect(g, 26, 34, 26, 39, 'g')
+        rect(g, 21, 39, 26, 39, 'g')
+
+        # the head: a bald pate on a chamfered oval, the crown catching the light
+        # and the far side of the skull turning away into clay, sunk so that the
+        # collar comes up to the jaw and there is no neck to speak of
+        dome = [(3, 20, 27), (4, 18, 29), (5, 17, 30), (6, 16, 31),
+                (7, 16, 31), (8, 16, 31), (9, 16, 31), (10, 16, 31),
+                (11, 16, 31), (12, 17, 30), (13, 18, 29), (14, 19, 28),
+                (15, 20, 27)]
+        for y, x0, x1 in dome:
+            rect(g, x0, y, x1, y, 'n')
+        rect(g, 21, 3, 22, 3, 'l')
+        rect(g, 19, 4, 21, 4, 'l')
+        for y in range(4, 14):
+            px(g, 29, y, 'c')
+
+        # the hair: grey and unkempt, a band round the sides that stands off the
+        # temples in tufts and hangs past the jaw, because a bald man is not a
+        # shaved one and this one has stopped caring
+        rect(g, 16, 6, 17, 15, 't')
+        rect(g, 30, 6, 31, 15, 't')
+        for y in (13, 14, 15):
+            px(g, 18, y, 't')
+            px(g, 29, y, 't')
+        px(g, 19, 15, 't'); px(g, 28, 15, 't')
+        px(g, 15, 8, 't'); px(g, 15, 9, 't'); px(g, 15, 11, 't')
+        px(g, 32, 8, 't'); px(g, 32, 9, 't'); px(g, 32, 11, 't')
+        px(g, 16, 7, 'w'); px(g, 17, 6, 'w')
+        px(g, 30, 6, 'w'); px(g, 31, 7, 'w')
+        for y in (12, 13, 14):
+            px(g, 17, y, 'd')
+            px(g, 30, y, 'd')
+
+        # the face: the brow laid over the eyes, the sockets in its shadow, the nose
+        # broad and lit from the left, and the mouth shut hard -- nothing in it that
+        # is not a man
+        px(g, 20, 8, 'c'); px(g, 27, 8, 'c')
+        rect(g, 19, 9, 21, 9, 'c')
+        rect(g, 26, 9, 28, 9, 'c')
+        rect(g, 19, 10, 21, 10, 'c')
+        rect(g, 26, 10, 28, 10, 'c')
+        px(g, 20, 10, 'k')
+        px(g, 27, 10, 'k')
+        rect(g, 23, 11, 24, 11, 'n')
+        rect(g, 23, 12, 24, 12, 'n')
+        px(g, 25, 11, 'c'); px(g, 25, 12, 'c')
+        rect(g, 23, 13, 24, 13, 'c')
+        rect(g, 21, 14, 26, 14, 'c')
+        rect(g, 22, 14, 25, 14, 'k')
+
+        # the beard: matted grey from the jaw down over the chest, ragged at its
+        # end, the one part of him allowed to be light
+        beard = [(16, 19, 28), (17, 18, 29), (18, 18, 29), (19, 19, 28),
+                 (20, 19, 28), (21, 20, 27), (22, 20, 27), (23, 21, 26),
+                 (24, 21, 26), (25, 22, 25), (26, 22, 25)]
+        for y, x0, x1 in beard:
+            rect(g, x0, y, x1, y, 't')
+        for x, y in [(20, 17), (23, 18), (26, 19), (21, 21), (25, 22), (23, 24)]:
+            px(g, x, y, 'w')
+        for x, y in [(19, 18), (28, 18), (20, 23), (27, 21), (22, 25), (25, 26)]:
+            px(g, x, y, 'd')
+        px(g, 24, 17, 'l')
+        px(g, 22, 22, 'l')
+
+        # the cudgel: a crab-tree club, knotted, thickening to the heavy end, held
+        # in the near fist. In frame one the whole club has swung forward off the
+        # road and hangs a little ahead of him, which is the only thing in the
+        # strip that says he is walking and not standing
+        def cudgel(lean, lift):
+            hx, hy = 41, 44
+            end = 63 - lift
+            span = float(end - hy)
+            for y in range(hy, end + 1):
+                t = (y - hy) / span
+                cx = hx + int(round(lean * t * t))
+                hw = 1 if t < 0.55 else (2 if t < 0.8 else 3)
+                rect(g, cx - hw, y, cx + hw, y, 's')
+                px(g, cx - hw, y, 'e')
+                px(g, cx + hw, y, 'J')
+            for ky in (hy + 4, hy + 8, hy + 12, end - 2):
+                t = (ky - hy) / span
+                cx = hx + int(round(lean * t * t))
+                hw = 1 if t < 0.55 else (2 if t < 0.8 else 3)
+                px(g, cx - hw - 1, ky, 'c')
+                px(g, cx + hw + 1, ky, 'k')
+        cudgel(2 if stride else 0, 2 if stride else 0)
+
+        # the right hand: a fist closed round the shaft, the knuckles out and the
+        # thumb over the wood, drawn after the club so it is the hand that wins
+        rect(g, 36, 41, 42, 46, 'n')
+        rect(g, 35, 42, 42, 46, 'n')
+        rect(g, 36, 41, 42, 41, 'c')
+        rect(g, 35, 42, 35, 46, 'c')
+        rect(g, 36, 44, 41, 44, 'c')
+        rect(g, 36, 46, 41, 46, 'c')
+        px(g, 42, 43, 'c')
+        px(g, 43, 43, 'n')
+
+        # the left hand, open and hanging, the fingers apart: a hand the size of a
+        # townsman's head, which is what makes the size of him tell
+        rect(g, 4, 43, 11, 46, 'n')
+        rect(g, 4, 43, 11, 43, 'c')
+        px(g, 4, 46, 'c'); px(g, 11, 46, 'c')
+        for x0 in (4, 7, 10):
+            rect(g, x0, 47, x0 + 1, 48, 'n')
+            px(g, x0 + 1, 48, 'c')
+
+        return rows_of(g)
+
+    return {'cellw': 48, 'h': 64,
+            'frames': [build(0), build(1)]}
+
+
 CREATURES = {
     'dog': dog(),
     'cat': cat(),
@@ -895,6 +1113,7 @@ CREATURES = {
     'cage': cage(),
     'stocks': stocks(),
     'stake': stake(),
+    'despair': despair(),
 }
 
 

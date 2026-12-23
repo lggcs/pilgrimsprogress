@@ -27,7 +27,7 @@
       ['christian_burden', 'christian', 'christian_raiment', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'child',
         'street_woman', 'street_man', 'shining', 'dog', 'cat', 'chicken', 'carriage', 'candle', 'burden',
         'handcart', 'stall', 'hoop', 'bucket', 'apollyon', 'faithful', 'hopeful', 'hategood',
-        'cage', 'stocks', 'stake']
+        'cage', 'stocks', 'stake', 'despair']
         .forEach((n) => PG.assets.add(n, 'assets/sprites/' + n + '.png'));
 
       PG.assets.loadAll().then((ok) => {

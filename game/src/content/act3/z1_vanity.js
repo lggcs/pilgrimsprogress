@@ -308,9 +308,9 @@
     ],
     start: { x: 16 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
     entry: 'act3.vanity.arrive',
-    // Act III ends at the east rim of the fair. Act IV puts the by-path and the
-    // castle on it.
-    exitTo: null,
+    // The fair empties eastward onto the rough road out of it, which is where Act
+    // IV begins.
+    exitTo: 'act4.road',
     triggers: [
       { x: 44 * PG.TILE, w: 6 * PG.TILE, scene: 'act3.vanity.mob', once: 'caged' },
       { x: 98 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.stake', once: 'faithfulMartyred' },

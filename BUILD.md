@@ -504,7 +504,61 @@ to `{222}`.
   No code turns the story over — the cast entries are conditioned on the same
   flags the scenes set.
 
-## What is stubbed or deferred
+## Act IV: the meadow and the castle
+
+The road out of the fair is the road Bunyan gives it: rough, and their feet
+tender, so the first thing the level does is offer them a short cut. Three zones
+carry it, and the middle one is the whole act.
+
+- **The road out of the fair (`act4.road`).** Three plain screens with the mine
+  hill on it, the pillar of salt at the verge, and the river of the water of life
+  running along the last screen with its trees overhead. Four places fire in the
+  book's order: the plain of Ease and the hill Lucre, Demas at the mine
+  (`metDemas`), Lot's wife (`sawSalt`), and the bank of the river (`sawRiver`).
+- **By-ends is a conversation, not a gate.** He overtakes them, names the town he
+  came from, his kin, his wife and his two points of religion, and offers to walk
+  with them. The player answers him — refuse him plainly, or let him walk a mile
+  — and either way Christian's terms stand: go against wind and tide, own
+  religion in rags as well as in silver slippers. He leaves with Hold-the-world,
+  Money-love and Save-all (`byendsGone`), and those three stand on the road after
+  him until they go into the pit with him (`byendsLost`), which takes them off the
+  cast entirely.
+- **Demas calls from the silver mine** and the answer is Bunyan's: treasure is a
+  snare, and the mine is where By-ends' principles lead. The player may walk to
+  the brink and look in, or keep to the road; either way the charge against Demas
+  is spoken and his father is named.
+- **The pillar of salt** is a monolith at the roadside with the words cut over
+  it, and Hopeful's confession is the point of it: "wherein was the difference
+  betwixt her sin and mine? She only looked back; and I had a desire to go see."
+- **The river** is the one unshadowed screen in the book — water, fruit, leaves
+  for medicine, and a meadow to sleep in — and the level gives it the whole bank
+  so the player walks it rather than reads it (`sawRiver`).
+- **The stile has to be climbed.** By-path Meadow is a second plain zone beside
+  the road, separated from it by a hedge with a stile in it; the meadow path runs
+  level along by the wayside, which is exactly Christian's argument, and the
+  player walks it because it is easier. It leads straight into the pit
+  (`vainFell`), and the pit is a real hole in the map: the path runs into it, and
+  the way round is the grass on either hand.
+- **The flood and the dark.** Vain-confidence drops out of sight, the rain and
+  thunder come, and the water stands over the meadow in a sheet the player has to
+  wade (`bypathNight`). The voice on the highway [Jer. 31:21], the nine or ten
+  drownings going back, and the shelter where they sleep are all in the scene,
+  because the giant catches them asleep and the level has to earn that.
+- **Giant Despair stands in his own gate** (48-px strip sprite, `despair`), and
+  the capture (`caught`) drives them into the castle.
+- **Doubting Castle is a 26×9 dungeon at 2×**, and the cell fills in order:
+  the beating with the crab-tree cudgel, the counsel to make away with
+  themselves, the giant finding them alive, the yard of bones, the prayer at
+  midnight, and the key called Promise. Each scene refuses until the one before
+  it has happened — the guard is a flag, so a player who wanders cannot skip the
+  beatings — and the giant blocks the way to the gate until he has gone to bed
+  (`giantAbed`), which is the only reason the escape is possible at all.
+- **The escape is a door you tap.** The iron gate is a prop at the end of the
+  hall; without the key the scene says so and nothing happens, with the key it
+  opens the dungeon door, the yard door and the gate that goes damnable hard, and
+  the creak wakes him where he stands. Then the pillar at the stile, lettered with
+  the warning, and the song.
+
 
 - **Character art** — all twelve figures are on 24×32 sheets, but no one has
   judged the eight road-and-street ones on a phone yet (see "Art status").
@@ -514,9 +568,9 @@ to `{222}`.
 - **Slough feel** — the mechanic now engages, but no human has judged its
   difficulty or touch feel yet; the numbers are still provisional.
 - **Read-aloud** — a `readAloud` setting exists in state; no voice is shipped.
-- **Act IV onward** — Doubting Castle, the Delectable Mountains, the Enchanted
-  Ground, Beulah and the river are not built. Act III ends at the east rim of the
-  fair, with Hopeful on the road and Faithful in the chariot.
+- **Act V onward** — the Delectable Mountains, the Enchanted Ground, Beulah and
+  the river are not built. Act IV ends at the iron gate of Doubting Castle, with
+  the pillar lettered at the stile behind them and Hopeful on the road.
 - **Single-file build** (`tools/pack.js`) and a content linter
   (`tools/lint-content.js`) — neither is written yet.
 - **Audio** is oscillator cues only; there is no music file and no ambience bed.
@@ -721,12 +775,13 @@ pilgrimsprogress/
                       z12_washhouse z13_kitchen
     src/content/act2/ z1_humiliation z2_shadow
     src/content/act3/ z1_vanity z2_court
+    src/content/act4/ z1_road z2_bypath z3_castle
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_interior.png
                       (128×112), sprites/*.png (seventeen 72x96 sheets, a dog, a
                       cat, a hen, an 80x48 gig, a 16x24 four-frame candle, a
-                      24x24 four-frame burden, a 96x32 handcart and the street's
-                      stall, hoop and bucket strips), icons/
+                      24x24 four-frame burden, a 96x32 handcart, the street's
+                      stall, hoop and bucket strips, and a 96x64 giant), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
                       tile-specs.py, creature-specs.py, dump-zone.js, serve.py,
                       test/run.js

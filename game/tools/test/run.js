@@ -509,14 +509,14 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 17 zones', zoneIds.length === 17, zoneIds.join(', '));
+  check('has 20 zones', zoneIds.length === 20, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
   check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
-  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate -> hill -> valley -> fair',
+  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate -> hill -> valley -> fair -> road -> bypath -> castle',
     chainResult.chain.map((z) => z.id).join('>') ===
-    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act2.humiliation>act2.shadow>act3.vanity',
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act2.humiliation>act2.shadow>act3.vanity>act4.road>act4.bypath>act4.castle',
     chainResult.chain.map((z) => z.id).join(' > '));
   check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
 
@@ -583,7 +583,7 @@ async function main() {
     check('entry scene completes: ' + z.id + ' / ' + z.entry, r.ok, r.error || (r.steps + ' steps'));
     if (!r.ok) break;
   }
-  check('walked all twelve zones in order', visitedZones.length === 12, visitedZones.join(' > '));
+  check('walked all fifteen zones in order', visitedZones.length === 15, visitedZones.join(' > '));
   check('act I sets act1.done', g.flags.has('act1.done'));
   // The crossing happens at the cross, not at the gate: the hill's own scene is
   // where the burden goes, so the honest path plays it the way a player does.
@@ -1463,6 +1463,202 @@ async function main() {
   check('an uncondemned Faithful is not burned', rWait.ok && !g.flags.has('faithfulMartyred'));
 
   // And a green harness leaves no duel or scene running.
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+
+  section('the road out of the fair');
+  g.flags.reset();
+  g.world.load('act4.road', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const road = g.content.getZone('act4.road');
+  const bypath = g.content.getZone('act4.bypath');
+  const castle = g.content.getZone('act4.castle');
+  check('the fair lets out onto the rough road', fair.exitTo === 'act4.road');
+  check('the road is the plain beyond the fair, three screens long',
+    road.kind === 'plain' && (road.screens || []).length === 3);
+  check('the dreamer walks onto the road on ground he can stand on',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the road leads on to By-path Meadow', road.exitTo === 'act4.bypath');
+  const roadStuck = g.world.actors.filter((a) => !a.hidden && g.world.isSolidPx(a.x, a.y));
+  check('the men on the road stand where a man can walk to',
+    roadStuck.length === 0, roadStuck.map((a) => a.id).join(' '));
+  check('every man on the road has a scene that exists',
+    (road.cast || []).every((c) => !c.scene || !!g.content.get(c.scene)),
+    (road.cast || []).filter((c) => c.scene && !g.content.get(c.scene)).map((c) => c.scene).join(' '));
+  check('the road has four places on it, in the book\'s order',
+    (road.triggers || []).map((t) => t.once).join(',') ===
+    'sawEase,metDemas,sawSalt,sawRiver',
+    (road.triggers || []).map((t) => t.once).join(','));
+  check('the pillar of salt is something he can stop at',
+    (road.props || []).some((p) => p.look && !!g.content.get(p.scene)));
+
+  const rby = playScene('act4.road.byends', { pick: 'first' });
+  check('By-ends overtakes them and the scene completes', rby.ok, rby.error || (rby.steps + ' steps'));
+  check('By-ends is met and leaves with his three companions',
+    g.flags.has('byendsMet') && g.flags.has('byendsGone'));
+  check('By-ends is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.byends'));
+  const byText = (id) => {
+    const s = g.content.get(id);
+    return Object.keys(s.beats).reduce((a, b) => a + s.beats[b].map((st) => st.text || '').join(' '), '');
+  };
+  check('By-ends is named as Bunyan names him',
+    byText('act4.road.byends').indexOf('whose name was By-ends') >= 0);
+  check('his three companions are named',
+    byText('act4.road.byends').indexOf('Mr. Hold-the-world, Mr. Money-love, and Mr. Save-all') >= 0);
+  check('his creed is the book\'s: never strive against wind and tide',
+    byText('act4.road.byends').indexOf('we never strive against wind and tide') >= 0);
+  const rby2 = playScene('act4.road.byends', { pick: 'first' });
+  check('a second meeting with By-ends does not re-record him',
+    rby2.ok && g.state.journal.filter((e) => e.id === 'a4.byends').length === 1);
+
+  const rdm = playScene('act4.road.demas', { pick: 'first' });
+  check('Demas calls from the mine and the scene completes', rdm.ok, rdm.error || (rdm.steps + ' steps'));
+  check('Demas is met and the mine is refused', g.flags.has('metDemas'));
+  check('the mine is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.demas'));
+  check('Demas is answered with Bunyan\'s charge and its reference',
+    byText('act4.road.demas').indexOf('thou art an enemy to the right ways of the Lord of this way') >= 0 &&
+    byText('act4.road.demas').indexOf('[2 Tim. 4:10]') >= 0);
+  check('By-ends and his companions go into the pit and are not seen again',
+    g.flags.has('byendsLost'));
+
+  const rsalt = playScene('act4.road.salt', { pick: 'first' });
+  check('the monument is read and the scene completes', rsalt.ok, rsalt.error || (rsalt.steps + ' steps'));
+  check('Lot\'s wife is seen and marked', g.flags.has('sawSalt'));
+  check('the pillar is lettered as the book letters it',
+    byText('act4.road.salt').indexOf('Remember Lot\'s Wife') >= 0 &&
+    byText('act4.road.salt').indexOf('[Gen. 19:26]') >= 0);
+  const rriv = playScene('act4.road.river', { pick: 'first' });
+  check('the river of life is drunk of and the scene completes', rriv.ok, rriv.error || (rriv.steps + ' steps'));
+  check('the river and its meadow are seen', g.flags.has('sawRiver'));
+  check('the trees of the bank bear fruit and leaves for medicine',
+    byText('act4.road.river').indexOf('the leaves of the trees were good for medicine') >= 0);
+
+  section('By-path Meadow');
+  g.flags.reset();
+  g.world.load('act4.bypath', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the meadow is a plain the player walks, not a screen with a road on it',
+    bypath.kind === 'plain' && (bypath.screens || []).length === 3);
+  check('the dreamer stands in the meadow grass', !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const byStuck = g.world.actors.filter((a) => !a.hidden && g.world.isSolidPx(a.x, a.y));
+  check('Vain-confidence and the giant stand on ground a man can walk to',
+    byStuck.length === 0, byStuck.map((a) => a.id).join(' '));
+  check('the meadow leads into the castle', bypath.exitTo === 'act4.castle');
+  check('the meadow has three places on it, in the book\'s order',
+    (bypath.triggers || []).map((t) => t.once).join(',') === 'vainFell,bypathNight,caught');
+
+  const rst = playScene('act4.bypath.stile', { pick: 'first' });
+  check('the stile is climbed and the scene completes', rst.ok, rst.error || (rst.steps + ' steps'));
+  check('the stile is taken and the meadow entered', g.flags.has('tookStile'));
+  check('the meadow is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.bypath'));
+  check('Hopeful\'s caution is the book\'s',
+    byText('act4.bypath.stile').indexOf('But how if this path should lead us out of the way?') >= 0);
+  check('Vain-confidence points them at the Celestial Gate',
+    byText('act4.bypath.stile').indexOf('To the Celestial Gate') >= 0);
+
+  const rf = playScene('act4.bypath.fall', { pick: 'first' });
+  check('Vain-confidence falls and the scene completes', rf.ok, rf.error || (rf.steps + ' steps'));
+  check('the fall into the pit is marked', g.flags.has('vainFell'));
+  check('the pit is Bunyan\'s, with its purpose and its reference',
+    byText('act4.bypath.fall').indexOf('fell into a deep pit [Isa. 9:16]') >= 0 &&
+    byText('act4.bypath.fall').indexOf('to catch vain-glorious fools withal') >= 0);
+  check('Christian asks his brother\'s forgiveness',
+    byText('act4.bypath.fall').indexOf('pray, my brother, forgive me; I did not do it of an evil intent') >= 0);
+
+  const rn = playScene('act4.bypath.night', { pick: 'first' });
+  check('the flood comes and the scene completes', rn.ok, rn.error || (rn.steps + ' steps'));
+  check('the night in the meadow is marked', g.flags.has('bypathNight'));
+  check('the voice on the highway is quoted with its reference',
+    byText('act4.bypath.night').indexOf('Set thine heart toward the highway') >= 0 &&
+    byText('act4.bypath.night').indexOf('[Jer. 31:21]') >= 0);
+  check('the drowning nine or ten times is the book\'s',
+    byText('act4.bypath.night').indexOf('drowned nine or ten times') >= 0);
+
+  const rc = playScene('act4.bypath.caught', { pick: 'first' });
+  check('the giant takes them and the scene completes', rc.ok, rc.error || (rc.steps + ' steps'));
+  check('the capture is marked and recorded', g.flags.has('caught') &&
+    g.state.journal.some((e) => e.id === 'a4.castle'));
+  check('the giant\'s charge is the book\'s',
+    byText('act4.bypath.caught').indexOf('You have this night trespassed on me, by trampling in and lying on my grounds') >= 0);
+  check('the dungeon is described with Bunyan\'s psalm against it',
+    byText('act4.bypath.caught').indexOf('nasty and stinking to the spirits of these two men. [Ps. 88:18]') >= 0);
+
+  section('Doubting Castle');
+  g.flags.reset();
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the castle is a hand-authored room, not generated screens',
+    !castle.screens && castle.rows && castle.rows.length === 9);
+  check('every row of the castle is the same width',
+    castle.rows.every((r) => r.length === castle.rows[0].length),
+    castle.rows.map((r) => r.length).join(','));
+  check('the castle puts the dreamer on the floor of his cell',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('Giant Despair stands between them and the gate',
+    !!g.world.actors.find((a) => a.id === 'despair'));
+  check('the iron gate is a door he can try', (castle.props || []).some((p) => p.scene === 'act4.castle.door'));
+  check('the gate\'s step is ground a man can stand on',
+    (castle.props || []).filter((p) => p.stand).every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)));
+
+  // The cell fills in order: each scene refuses until the one before it has
+  // happened, so a player who wanders cannot skip the beatings.
+  g.flags.reset();
+  const rb0 = playScene('act4.castle.beating', { pick: 'first' });
+  check('a man not yet in the dungeon is not beaten', rb0.ok && !g.flags.has('beaten'));
+  const rEnter = playScene('act4.castle.enter', { pick: 'first' });
+  check('the dungeon is entered and the scene completes', rEnter.ok, rEnter.error || (rEnter.steps + ' steps'));
+  check('the dungeon is marked', g.flags.has('dungeoned'));
+  const rb1 = playScene('act4.castle.beating', { pick: 'first' });
+  check('the first beating lands once he is in the cell', rb1.ok && g.flags.has('beaten'),
+    rb1.error || (rb1.steps + ' steps'));
+  check('the beating is Diffidence\'s counsel and the crab-tree cudgel',
+    byText('act4.castle.beating').indexOf('a grievous crab-tree cudgel') >= 0 &&
+    byText('act4.castle.beating').indexOf('beat them without any mercy') >= 0);
+  const rb2c = playScene('act4.castle.counsel', { pick: 'first' });
+  check('the counsel to make away with themselves is heard', rb2c.ok && g.flags.has('counselHeard'),
+    rb2c.error || (rb2c.steps + ' steps'));
+  check('Hopeful answers it with the sixth commandment',
+    byText('act4.castle.counsel').indexOf('Thou shalt do no murder') >= 0 &&
+    byText('act4.castle.counsel').indexOf('let us not be our own murderers') >= 0);
+  check('Christian\'s despair quotes Job with its reference',
+    byText('act4.castle.counsel').indexOf('[Job 7:15]') >= 0);
+  const rb3 = playScene('act4.castle.second', { pick: 'first' });
+  check('the giant finds them alive', rb3.ok && g.flags.has('secondVisit'),
+    rb3.error || (rb3.steps + ' steps'));
+  check('Hopeful\'s second reply remembers the fair',
+    byText('act4.castle.second').indexOf('thou playedst the man at Vanity Fair') >= 0);
+  const rb4 = playScene('act4.castle.bones', { pick: 'first' });
+  check('the yard of bones is shown them', rb4.ok && g.flags.has('sawBones'),
+    rb4.error || (rb4.steps + ' steps'));
+  check('the giant goes to his bed, and his fits with him', g.flags.has('giantAbed'));
+  check('the bones are the book\'s threat of ten days',
+    byText('act4.castle.bones').indexOf('within ten days, I will do you') >= 0);
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('with the giant in his bed the way to the gate is open',
+    !g.world.actors.find((a) => a.id === 'despair'));
+
+  const rLock = playScene('act4.castle.door', { pick: 'first' });
+  check('a man without the key cannot open the gate', rLock.ok && !g.flags.has('castleEscaped'));
+  const rp = playScene('act4.castle.prayer', { pick: 'first' });
+  check('the prayer ends in the key called Promise', rp.ok && g.flags.has('hasKey'),
+    rp.error || (rp.steps + ' steps'));
+  check('the key is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.key'));
+  check('the key is Bunyan\'s, in his own words',
+    byText('act4.castle.prayer').indexOf('I have a Key in my bosom called Promise') >= 0);
+  const rEsc = playScene('act4.castle.door', { pick: 'first' });
+  check('the doors are opened and the scene completes', rEsc.ok && g.flags.has('castleEscaped'),
+    rEsc.error || (rEsc.steps + ' steps'));
+  check('the escape is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.escape'));
+  check('the iron gate is the hard one, and the creak wakes him',
+    byText('act4.castle.door').indexOf('that Lock went damnable hard') >= 0 &&
+    byText('act4.castle.door').indexOf('such a creaking, that it waked Giant Despair') >= 0);
+  check('the pillar is lettered with the warning for those who follow',
+    byText('act4.castle.door').indexOf('Over this stile is the way to Doubting Castle') >= 0);
+  check('and they sing the book\'s song over it',
+    byText('act4.castle.door').indexOf('Out of the way we went, and then we found') >= 0);
+
   g.flags.reset();
   g.world.load('act1.home', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();

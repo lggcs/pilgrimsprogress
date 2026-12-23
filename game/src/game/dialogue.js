@@ -45,6 +45,13 @@
     envy: { name: 'Envy', sprite: 'street_man' },
     superstition: { name: 'Superstition', sprite: 'street_man' },
     pickthank: { name: 'Pickthank', sprite: 'street_man' },
+    // The road out of the fair: the man who has never been inconvenienced by his
+    // religion, the gentleman at the silver mine, and the giant in whose grounds
+    // they lie down.
+    byends: { name: 'Mr. By-ends', sprite: 'street_man' },
+    demas: { name: 'Demas', sprite: 'street_man' },
+    vain: { name: 'Vain-confidence', sprite: 'street_man' },
+    despair: { name: 'Giant Despair', sprite: 'despair' },
     narrator: { name: '', sprite: null }
   };
 
