@@ -24,6 +24,9 @@
     miller: { name: "The Miller's Wife", sprite: 'street_woman' },
     shoe: { name: 'The Shoemaker', sprite: 'street_man' },
     reader: { name: 'The Man at the Window', sprite: 'street_man' },
+    // The two rooms the town keeps for its work, and the women who keep them.
+    washer: { name: 'The Washerwoman', sprite: 'street_woman' },
+    goodwife: { name: "The Neighbour's Wife", sprite: 'street_woman' },
     // The three who come to him at the cross, and speak in the order Bunyan
     // gives them: the first forgives, the second clothes, the third marks and
     // hands him the roll.

@@ -509,7 +509,7 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 11 zones', zoneIds.length === 11, zoneIds.join(', '));
+  check('has 13 zones', zoneIds.length === 13, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
@@ -1082,6 +1082,67 @@ async function main() {
     !!g.dlg.active && g.dlg.scene.id === 'act1.stable.loaded',
     g.dlg.scene && g.dlg.scene.id);
   if (g.dlg.active) g.dlg.end();
+  g.flags.reset();
+
+  section("the town's other rooms");
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  ['act1.washhouse', 'act1.kitchen'].forEach((id) => {
+    const door = g.world.props.find((pr) => pr.enter === id);
+    const room = g.content.getZone(id);
+    check('a door in the row opens into ' + id, !!door);
+    check(id + ' is a two-room authored interior at 2x',
+      room.kind === 'interior' && room.zoom === 2 &&
+      room.rows.length === 9 && room.rows[0].length === 26,
+      room.kind + ' ' + room.rows.length + 'x' + room.rows[0].length);
+    check(id + ' lets him back out onto its own doorstep',
+      room.exitTo === 'act1.street' && !!door &&
+      Math.abs(room.exitSpawn.x - door.stand.x) < 2 &&
+      Math.abs(room.exitSpawn.y - door.stand.y) < 2);
+    check(id + ' puts the step on ground a man can stand on',
+      !!door && !g.world.isSolidPx(door.stand.x, door.stand.y));
+  });
+
+  // The washhouse: the copper, the shirt, and a choice that all three answers
+  // remember. The dreamer is asked about the woman at the door, in the one room
+  // where the question has an answer.
+  g.flags.reset();
+  g.world.load('act1.washhouse', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the washhouse opens on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const washStuck = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
+  check('the washerwoman stands at her copper on open boards',
+    washStuck.length === 0, washStuck.map((a) => a.id).join(' '));
+  g.dlg.start('act1.washhouse.arrive');
+  let washGuarded = 0;
+  while (g.dlg.active && !g.dlg.choice && washGuarded++ < 40) g.dlg.advance();
+  check('the washhouse puts the shirt question to him', !!g.dlg.choice);
+  if (g.dlg.choice) g.dlg.choose(0);
+  while (g.dlg.active && washGuarded++ < 80) g.dlg.advance();
+  check('washing one thing in the town sets its flag', g.flags.has('sawWashhouse'));
+  check('the shirt on the peg has its own scene', !!g.content.get('look.linen'));
+
+  // The kitchen: the loaf is a real item, not a line of dialogue.
+  g.flags.reset();
+  g.world.load('act1.kitchen', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the kitchen opens on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const kitchenStuck = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
+  check('the goodwife and her cat stand on open boards',
+    kitchenStuck.length === 0, kitchenStuck.map((a) => a.id).join(' '));
+  g.dlg.start('act1.kitchen.arrive');
+  let kitGuarded = 0;
+  while (g.dlg.active && !g.dlg.choice && kitGuarded++ < 40) g.dlg.advance();
+  check('the kitchen puts the loaf in front of him', !!g.dlg.choice);
+  if (g.dlg.choice) g.dlg.choose(0);
+  while (g.dlg.active && kitGuarded++ < 80) g.dlg.advance();
+  check('taking the bread gives him bread to carry',
+    g.flags.item('bread') && g.flags.has('tookBread'));
+  check('the dresser of loaves has its own scene', !!g.content.get('look.bread'));
+  check('the kitchen is not a dead end: he can leave it',
+    !!g.world.exitSpot(), g.world.exitSpot() ? 'exit marked' : 'no exit');
   g.flags.reset();
 
   section('settings: 2x text');

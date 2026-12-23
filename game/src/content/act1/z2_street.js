@@ -229,7 +229,18 @@
       { x: 65, y: 6, rows: ['%`%'] },
       { x: 66, y: 5, rows: ['7'] },
       { x: 66, y: 4, rows: ['_'] },
-      { x: 66, y: 7, rows: ['-'] }
+      { x: 66, y: 7, rows: ['-'] },
+      // the washhouse and the neighbour's kitchen: two more doorways of the same
+      // cut, because these are rooms a street actually keeps -- the one where the
+      // linen is boiled and the one where the bread is baked.
+      { x: 32, y: 6, rows: ['%`%'] },
+      { x: 33, y: 5, rows: ['7'] },
+      { x: 33, y: 4, rows: ['_'] },
+      { x: 33, y: 7, rows: ['-'] },
+      { x: 85, y: 6, rows: ['%`%'] },
+      { x: 86, y: 5, rows: ['7'] },
+      { x: 86, y: 4, rows: ['_'] },
+      { x: 86, y: 7, rows: ['-'] }
     ],
     props: [
       { id: 'well', x: 11 * PG.TILE, y: 7 * PG.TILE, look: true },
@@ -241,9 +252,17 @@
       // trade in it.
       { id: 'stable_gate', x: 66 * PG.TILE, y: 6 * PG.TILE, enter: 'act1.stable',
         stand: { x: 66 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+      // Two more doors that open, because a street of one shop and one yard is a
+      // street with nothing in it between: the washhouse where the town's linen
+      // is boiled, and the neighbour's kitchen where its bread is baked.
+      { id: 'washhouse_door', x: 33 * PG.TILE, y: 6 * PG.TILE, enter: 'act1.washhouse',
+        stand: { x: 33 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+      { id: 'kitchen_door', x: 86 * PG.TILE, y: 6 * PG.TILE, enter: 'act1.kitchen',
+        stand: { x: 86 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
       // The rest of the row answers through the wood -- a chain, a hammer, a
-      // letterbox, an upstairs window -- and one door says nothing at all. Only
-      // the draper's door opens, which is the joke the street tells about itself.
+      // letterbox, an upstairs window -- and one door says nothing at all. Four
+      // doors open: the shop, the yard, the washhouse and the kitchen. The joke
+      // the street tells about itself is that the other five do not.
       { id: 'door_23', x: 23 * PG.TILE, y: 3 * PG.TILE, answer: 'act1.door.chain',
         stand: { x: 23 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
       { id: 'door_53', x: 53 * PG.TILE, y: 3 * PG.TILE, answer: 'act1.door.shoe',

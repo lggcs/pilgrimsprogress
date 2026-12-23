@@ -319,8 +319,8 @@ its spec.
 ## What is playable
 
 Nine zones on the chain, in order, with flags and journal entries carrying
-state forward, and two places off it: the draper's house and the carter's yard,
-both entered from doors in the terrace.
+state forward, and four rooms off it, each entered from a door in the terrace:
+the draper's house, the carter's yard, the washhouse and the neighbour's kitchen.
 
 | Zone | What happens | The choice it asks |
 | --- | --- | --- |
@@ -362,11 +362,11 @@ of them can be answered.
   nothing. Each choice sets `mocked.<id>` (which changes that villager's barks) and
   writes a journal entry. Obstinate, on the plain, quotes the first mocker he heard
   answered back at him.
-- **The house.** The draper's shop door is the one house door in the terrace that opens:
-  tapping it walks the dreamer to the step and fades into `act1.parlour`, two
-  authored 13×9 rooms at the cottage's 2× — the shop he sells from and the parlour
-  where the cloth is cut. Leaving by the shop door returns him to the same
-  doorstep, not to the start of the street.
+- **The house.** The draper's shop door is the first of four doors in the terrace
+  that open: tapping it walks the dreamer to the step and fades into
+  `act1.parlour`, two authored 13×9 rooms at the cottage's 2× — the shop he sells
+  from and the parlour where the cloth is cut. Leaving by the shop door returns him
+  to the same doorstep, not to the start of the street.
 - **The book.** In the parlour the book lies open on the table; tapping it starts a
   minigame that takes the whole screen. The room puts three charges to him — the
   wife and the bread, the book has turned his head, he will be back inside a week —
@@ -528,6 +528,12 @@ then drives the real game loop. It checks:
   lantern state and goes back on the floor, a spent lantern ends the chore with
   `halfLoad`, five right sacks set `loadedCart`, and neither ending can be reached
   twice;
+- the town's other rooms: a door opens into the washhouse and another into the
+  neighbour's kitchen, both authored 26×9 interiors at 2× that return him to their
+  own doorstep; the washerwoman stands at her copper on open boards, the shirt
+  question sets `sawWashhouse` whichever answer is given, and the loaf in the
+  kitchen is a real item — `bread` in the pack and `tookBread` on the flags — not a
+  line of dialogue;
 - walking east into the Slough sinks the player and brings Help without the
   player seeking it;
 - wading into the mire slows the player, and sinking takes seconds of walking
@@ -592,6 +598,7 @@ pilgrimsprogress/
                       minigames/slough minigames/book minigames/sacks world
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
     src/content/act1/ z1_home … z8_gate z9_parlour z10_hill z11_stable
+                      z12_washhouse z13_kitchen
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_interior.png
                       (128×112), sprites/*.png (thirteen 72x96 sheets, a dog, a
