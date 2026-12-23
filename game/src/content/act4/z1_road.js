@@ -15,7 +15,7 @@
   // fool; he is a man who has never once been inconvenienced by his faith, and
   // Christian will not have him in the company.
   PG.content.scene('act4.road.byends', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -101,7 +101,7 @@
   // is a hole in the ground with a man beside it, and Bunyan names him before he
   // opens his mouth.
   PG.content.scene('act4.road.ease', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -117,7 +117,7 @@
   // Demas at the mine. The invitation is the whole temptation of the act, and the
   // answer is Bunyan's: the treasure hinders a man in his pilgrimage.
   PG.content.scene('act4.road.demas', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -183,7 +183,7 @@
   // Lot's wife. The monument is a woman made into a pillar of salt for looking
   // back at what she was leaving, and Hopeful sees his own heart in her.
   PG.content.scene('act4.road.salt', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -207,7 +207,7 @@
   // it the whole bank: trees on either side, leaves for medicine, water loud
   // enough to lie down beside.
   PG.content.scene('act4.road.river', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {

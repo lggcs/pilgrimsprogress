@@ -10,10 +10,17 @@
       const d = PG.dlg;
       if (!d.active) return;
 
+      // A choice is a decision, not a remark. The box behind it belonged to the
+      // last speaker and is empty while you pick, and there was never room over
+      // it for the question, so the panel takes the screen.
+      if (d.choice) {
+        PG.render.clear('rgba(13,11,15,0.92)');
+        this._choice(ctx, d);
+        return;
+      }
+
       if (d.stage) this._stage(ctx, d);
       else this._inline(ctx, d);
-
-      if (d.choice) this._choice(ctx, d);
     },
 
     _name(ctx, x, y) {
@@ -67,24 +74,48 @@
       }
     },
 
+    // The prompt and every answer wrap to as many lines as they need and the
+    // rows grow to hold them. Nothing here is allowed to cut a sentence: the
+    // reported bug was a question ending at "It is the".
     _choice(ctx, d) {
       const opts = d.choice.options;
       this.rows = [];
-      const rowH = 30;
-      const total = opts.length * (rowH + 4);
-      let y = Math.max(26, 160 - total);
+      const want = PG.state.settings.text === 2 ? 2 : 1;
+      const X = 32, W = PG.W - 64;
+      const TOP = 16, BOTTOM = PG.H - 14;
+
+      const lay = (sc) => {
+        const lineH = 10 * sc + 2;
+        const chars = Math.floor((W - 32) / (PG.text.GW * sc));
+        const prompt = d.choice.prompt ? PG.text.wrap(d.choice.prompt, chars) : [];
+        const labels = opts.map((o) => PG.text.wrap(o.say, chars));
+        const heights = labels.map((ls) => Math.max(30, ls.length * lineH + 12));
+        const promptH = prompt.length ? prompt.length * lineH + 10 : 0;
+        const total = promptH + heights.reduce((n, h) => n + h + 4, 0);
+        return { sc, lineH, prompt, labels, heights, promptH, total };
+      };
+
+      // A four-answer scene at the large text size is more lines than the screen
+      // measures. Showing it smaller is honest; hiding the end of a question is
+      // what we are here to stop.
+      let L = lay(want);
+      if (L.total > BOTTOM - TOP && want > 1) L = lay(1);
+
+      const sc = L.sc;
+      let y = TOP;
+      L.prompt.forEach((ln, i) => {
+        PG.text.draw(ctx, ln, X, y + i * L.lineH, C.bone, sc);
+      });
+      y += L.promptH;
+
       opts.forEach((o, i) => {
-        const r = { x: 24, y: y + i * (rowH + 4), w: PG.W - 48, h: rowH, i };
+        const r = { x: X, y, w: W, h: L.heights[i], i };
         this.rows.push(r);
         PG.render.panel(r.x, r.y, r.w, r.h, '#241a12', C.earth);
         PG.ui.icon(ctx, o.intent, r.x + 8, r.y + 11, C.goldLit);
-        const sc = PG.state.settings.text === 2 ? 2 : 1;
-        const label = PG.text.wrap(o.say, Math.floor(56 / sc))[0] || o.say;
-        PG.text.draw(ctx, label, r.x + 24, r.y + 11, C.parchment, sc);
+        PG.text.drawLines(ctx, L.labels[i], r.x + 24, r.y + 11, C.parchment, sc, L.lineH);
+        y += r.h + 4;
       });
-      if (d.choice.prompt) {
-        PG.text.draw(ctx, d.choice.prompt, 24, y - 14, C.bone, 1);
-      }
     },
 
     tap(p) {

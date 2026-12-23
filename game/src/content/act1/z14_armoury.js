@@ -35,7 +35,7 @@
   // The arming itself. Every line of the inventory is Bunyan's, and the last two
   // sentences are the ones he writes as Christian walks out of the palace.
   PG.content.scene('act1.armoury.take', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {

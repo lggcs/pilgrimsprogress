@@ -6,7 +6,7 @@
     [532, 560], 1);
 
   PG.content.scene('act1.talk.open', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'walk',
     onEnter: [{ music: 'road' }],
     beats: {

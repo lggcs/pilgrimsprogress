@@ -20,7 +20,7 @@
   ];
 
   PG.content.scene('act3.court.enter', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -60,7 +60,7 @@
   });
 
   PG.content.scene('act3.court.envy', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -95,7 +95,7 @@
   });
 
   PG.content.scene('act3.court.superstition', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -122,7 +122,7 @@
   });
 
   PG.content.scene('act3.court.pickthank', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -154,7 +154,7 @@
   // sworn, which is the one piece of procedure in the fair that the player has to
   // honour: the room is walked, not watched.
   PG.content.scene('act3.court.judge', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {

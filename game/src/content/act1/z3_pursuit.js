@@ -9,7 +9,7 @@
     [465, 474], 1);
 
   PG.content.scene('act1.pursuit.meet', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'hail',
     onEnter: [{ music: 'road' }],
     beats: {

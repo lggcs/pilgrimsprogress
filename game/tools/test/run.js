@@ -2859,6 +2859,80 @@ async function main() {
       err && err.stack ? err.stack.split('\n')[0] : String(err));
   }
 
+  // A boxed scene has to keep its lines inside the box, or the panel changes
+  // size under the reader's eyes. Long beats used to be promoted to the full
+  // screen one at a time by their own length; now the scene says `stage` itself
+  // and this keeps the next scene honest.
+  section('questions on screen');
+  const overlong = [];
+  Object.keys(g.content.scenes).forEach((id) => {
+    const s = g.content.scenes[id];
+    if (s.mode === 'stage') return;
+    Object.keys(s.beats).forEach((b) => {
+      (s.beats[b] || []).forEach((st) => {
+        if (st.text && st.text.length > 200) overlong.push(id + '/' + b + ' ' + st.text.length);
+      });
+    });
+  });
+  check('a boxed scene keeps its lines short enough for the box',
+    overlong.length === 0, overlong.join(' '));
+
+  // Every question and every answer in the book, laid out at both text sizes.
+  // The knife question stopped at "It is the" because the prompt was drawn as
+  // one unwrapped line, and long answers lost their second half to a [0].
+  const choices = [];
+  Object.keys(g.content.scenes).forEach((id) => {
+    const s = g.content.scenes[id];
+    Object.keys(s.beats).forEach((b) => {
+      (s.beats[b] || []).forEach((st) => {
+        if (st.choice) choices.push({ id: id + '/' + b, choice: st.choice });
+      });
+    });
+  });
+  const panelCtx = makeCtx({ width: 480, height: 270 });
+  const spoke = [];
+  const realTextDraw = g.text.draw;
+  g.text.draw = function (ctx, s, x, y, color, scale) {
+    spoke.push({ s: String(s), x, y, scale: scale || 1 });
+    return realTextDraw.apply(this, arguments);
+  };
+  const wasTextSize = g.state.settings.text;
+  const cut = [];
+  const offPanel = [];
+  [1, 2].forEach((size) => {
+    g.state.settings.text = size;
+    choices.forEach((c) => {
+      const opts = c.choice.options || [];
+      spoke.length = 0;
+      g.dlgUI._choice(panelCtx, { choice: { prompt: c.choice.prompt || '', options: opts } });
+      const rows = g.dlgUI.rows;
+      const said = spoke.map((e) => e.s).join(' ').replace(/\s+/g, ' ').trim();
+      const whole = [c.choice.prompt || ''].concat(opts.map((o) => o.say || ''))
+        .join(' ').replace(/\s+/g, ' ').trim();
+      if (said !== whole) cut.push(c.id + '@' + size + ' "' + said.slice(-24) + '"');
+      if (rows.length !== opts.length) offPanel.push(c.id + '@' + size + ' rows ' + rows.length + '/' + opts.length);
+      rows.forEach((r) => {
+        if (r.x < 0 || r.y < 0 || r.x + r.w > g.W || r.y + r.h > g.H) {
+          offPanel.push(c.id + '@' + size + ' row ' + r.i + ' ' + Math.round(r.x) + ',' + Math.round(r.y) + ' ' + r.w + 'x' + r.h);
+        }
+      });
+      spoke.forEach((e) => {
+        const w = e.s.length * g.text.GW * e.scale;
+        if (e.x < 0 || e.y < 0 || e.x + w > g.W || e.y + g.text.GH * e.scale > g.H) {
+          offPanel.push(c.id + '@' + size + ' glyphs "' + e.s.slice(0, 12) + '" at ' + Math.round(e.x) + ',' + Math.round(e.y));
+        }
+      });
+    });
+  });
+  g.state.settings.text = wasTextSize;
+  g.text.draw = realTextDraw;
+  check('every question and every answer is drawn whole, at both text sizes',
+    cut.length === 0, cut.join(' '));
+  check('no question or answer is drawn off the screen, at both text sizes',
+    offPanel.length === 0, offPanel.join(' '));
+  check('the panel is asked to layout the questions the book actually has',
+    choices.length > 20, choices.length + ' choices found');
+
   section('harness hygiene');
   check('no unmodelled canvas context calls', unknownCtxProps.size === 0,
     Array.from(unknownCtxProps.keys()).join(', '));

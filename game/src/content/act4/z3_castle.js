@@ -13,7 +13,7 @@
   // knife. Friday: the second visit. Saturday: the bones in the yard, and at
   // midnight the key that was in his bosom all along. Then three doors.
   PG.content.scene('act4.castle.enter', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -45,7 +45,7 @@
 
   // Diffidence's first counsel: beat them without any mercy.
   PG.content.scene('act4.castle.beating', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -73,7 +73,7 @@
   // Diffidence's second counsel: make away with themselves. This is the heart of
   // the castle, and Hopeful answers it with the whole of his faith.
   PG.content.scene('act4.castle.counsel', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -122,7 +122,7 @@
 
   // The giant finds them alive.
   PG.content.scene('act4.castle.second', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -147,7 +147,7 @@
   // takes them out and beats them all the way back, and at night he goes to bed
   // sure they have picklocks about them. The door is barred behind them.
   PG.content.scene('act4.castle.bones', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -174,7 +174,7 @@
   // Saturday, about midnight: the key in his bosom. It was never lost and never
   // found; it is remembered, which is what the four days were for.
   PG.content.scene('act4.castle.prayer', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -275,7 +275,7 @@
 
   // The creak. The gate wakes the giant, and his fits take him where he stands.
   PG.content.scene('act4.castle.creak', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {
@@ -300,7 +300,7 @@
 
   // The stile: the pillar, and the sentence cut on it, and the song.
   PG.content.scene('act4.castle.pillar', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [

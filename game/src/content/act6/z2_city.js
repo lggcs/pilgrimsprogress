@@ -16,7 +16,7 @@
 
   // The host comes out, and the trumpeters with it.
   PG.content.scene('act6.city.host', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {
@@ -40,7 +40,7 @@
 
   // The inscription, and the certificates carried in to the King.
   PG.content.scene('act6.city.gate', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -64,7 +64,7 @@
   // who had no certificate -- and then the dream ends, which is where the book
   // ends too.
   PG.content.scene('act6.city.inside', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {

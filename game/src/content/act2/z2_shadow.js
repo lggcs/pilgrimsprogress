@@ -12,7 +12,7 @@
   // Two men come back out of the valley with the news of it, and Christian goes
   // in anyway. Every sentence they say is Bunyan's.
   PG.content.scene('act2.shadow.arrive', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -44,7 +44,7 @@
   // The ditch and the quagmire, which are the whole geometry of the valley: the
   // way is one rut wide and the dark takes the rest.
   PG.content.scene('act2.shadow.ditch', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -62,7 +62,7 @@
   });
 
   PG.content.scene('act2.shadow.pit', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -80,7 +80,7 @@
   // says plainly that it was suggested by another and that Christian thought it
   // his own; the scene keeps that ambiguity and gives him no answer to it.
   PG.content.scene('act2.shadow.fiends', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -94,7 +94,7 @@
   });
 
   PG.content.scene('act2.shadow.voice', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {

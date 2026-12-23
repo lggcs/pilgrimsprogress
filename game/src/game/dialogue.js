@@ -167,7 +167,11 @@
     _line(step) {
       const who = step.who || 'narrator';
       const sp = SPEAKERS[who] || { name: who, sprite: who };
-      const stage = !!step.stage || step.text.length > 200 || (this.scene.mode === 'stage');
+      // The scene decides once how it reads, and never changes its mind halfway.
+      // A beat used to be promoted to the full screen by its own length, so one
+      // long paragraph in a boxed conversation lifted the box away under the
+      // reader; the long argument scenes declare `mode: 'stage'` instead.
+      const stage = !!step.stage || this.scene.mode === 'stage';
       const sc = PG.state.settings.text === 2 ? 2 : 1;
       const maxChars = Math.floor((stage ? 68 : 58) / sc);
       const maxLines = stage ? 8 : 3;

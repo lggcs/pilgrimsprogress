@@ -344,6 +344,38 @@ props and on the scenes' own guards.
 
 ---
 
+## D18 — The scene declares how it reads
+
+**Decision.** A scene carries one presentation mode for its whole length, and the
+engine never changes it mid-conversation. `mode: 'stage'` lifts the box away and
+reads the words against a still; `inline` keeps the last speaker's face and three
+lines in a box at the foot of the level. The long scenes — the arguments, the
+trial, the narrations — declare `stage` themselves. A boxed scene keeps its lines
+short enough to fit the box, and a harness check fails the build when one does
+not. A question and every one of its answers wrap to as many lines as they need,
+and the panel grows to hold them; it takes the screen so there is room.
+
+**Why.** A beat longer than two hundred characters used to be promoted to the
+full screen by its own length, so a single paragraph lifted the box away under the
+reader's eyes and the next short beat put it back. Nothing in the scene said which
+it was, which is the confusion that reads as "sometimes the text takes the whole
+screen". The same panel drew its question as one unwrapped line and each answer as
+the first line of its wrap, so "It is the only thing in the room that catches the
+light" ended at "It is the" and long answers lost their second half.
+
+**Rejected.** Keeping the length rule and documenting the threshold (a number in
+the engine is not an authoring decision, and 201 characters would still flip the
+panel); paging the question (a question split across presses is not a question);
+scrolling the answers (no pointer affordance for it, and a decision list should be
+seen whole); drawing the panel at the large text size when it overflows (the words
+are complete but off the bottom of the screen, which is the same bug in better
+clothes).
+
+**Reversal cost.** Low. `mode` is one key per scene, and each panel is one function
+in `dialogue-ui.js`.
+
+---
+
 ## Open questions for the next review
 
 1. Does the 3-line inline page feel too short in the mire? (Test on device.)

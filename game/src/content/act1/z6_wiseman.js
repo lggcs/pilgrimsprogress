@@ -9,7 +9,7 @@
     [750, 790], 1);
 
   PG.content.scene('act1.wiseman.meet', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'meet',
     onEnter: [{ music: 'road' }],
     beats: {

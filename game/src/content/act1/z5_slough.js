@@ -36,7 +36,7 @@
   });
 
   PG.content.scene('act1.slough.help', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'cry',
     beats: {
       cry: [

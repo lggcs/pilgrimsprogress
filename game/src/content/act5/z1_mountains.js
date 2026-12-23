@@ -22,7 +22,7 @@
   // pilgrims come up to them, and the question they ask is the one the whole
   // mountain answers.
   PG.content.scene('act5.mountains.arrive', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'hill' }],
     beats: {
@@ -71,7 +71,7 @@
 
   // Experience asks the questions back, and gives them the tents.
   PG.content.scene('act5.mountains.welcome', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -95,7 +95,7 @@
 
   // First sight: the hill called Error, and the men dashed at its foot.
   PG.content.scene('act5.mountains.error', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -120,7 +120,7 @@
   // Second sight: Mount Caution, and the blind men among the tombs who went over
   // the stile before them.
   PG.content.scene('act5.mountains.caution', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -147,7 +147,7 @@
 
   // Third sight: the door in the side of the hill, and the smell of it.
   PG.content.scene('act5.mountains.byway', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -175,7 +175,7 @@
 
   // Fourth sight: hill Clear and the perspective glass, held in shaking hands.
   PG.content.scene('act5.mountains.glass', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -199,7 +199,7 @@
   // The four charges at the parting, and the dream breaking off in the middle of
   // the road.
   PG.content.scene('act5.mountains.charge', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [

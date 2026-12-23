@@ -10,7 +10,7 @@
     'Then said the Giant, You have this night trespassed on me, by trampling in and lying on my grounds, and therefore you must go along with me.', [2000, 480], 4);
 
   PG.content.scene('act4.bypath.stile', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'road' }],
     beats: {
@@ -55,7 +55,7 @@
   });
 
   PG.content.scene('act4.bypath.fall', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -91,7 +91,7 @@
   });
 
   PG.content.scene('act4.bypath.night', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -114,7 +114,7 @@
   });
 
   PG.content.scene('act4.bypath.caught', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'none' }],
     beats: {

@@ -15,7 +15,7 @@
     'You have but two difficulties more to meet with, and then you are in the city.', [2540, 460], 5);
 
   PG.content.scene('act5.beulah.arrive', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'beulah' }],
     beats: {
@@ -38,7 +38,7 @@
 
   // The city seen from the road, and the sickness that comes of wanting it.
   PG.content.scene('act5.beulah.sick', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -59,7 +59,7 @@
 
   // The gardener, the vineyards, and the sleep in the arbours.
   PG.content.scene('act5.beulah.gardener', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -81,7 +81,7 @@
 
   // The two shining men, and the two difficulties left.
   PG.content.scene('act5.beulah.shining', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [

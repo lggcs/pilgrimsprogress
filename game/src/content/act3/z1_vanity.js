@@ -18,7 +18,7 @@
   // set up, and who set it up. Bunyan gives a whole chapter to the town before
   // either pilgrim speaks in it, and the level takes the same time.
   PG.content.scene('act3.vanity.arrive', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -109,7 +109,7 @@
   });
 
   PG.content.scene('act3.vanity.mob', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -140,7 +140,7 @@
   });
 
   PG.content.scene('act3.vanity.cage', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -154,7 +154,7 @@
   });
 
   PG.content.scene('act3.vanity.stocks', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -173,7 +173,7 @@
   });
 
   PG.content.scene('act3.vanity.stake', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -197,7 +197,7 @@
   });
 
   PG.content.scene('act3.vanity.after', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {

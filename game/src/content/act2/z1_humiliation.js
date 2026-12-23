@@ -27,7 +27,7 @@
   // Apollyon. The argument is Bunyan's and so is every answer; the fight is the
   // only part the game adds hands to.
   PG.content.scene('act2.humiliation.meet', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'sight',
     onEnter: [
       { music: 'burden' },
@@ -112,7 +112,7 @@
   });
 
   PG.content.scene('act2.humiliation.won', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {
@@ -154,7 +154,7 @@
   // Losing is not an ending: Bunyan has him throw the sword away and get it
   // again, so the fall is a scene he stands up from.
   PG.content.scene('act2.humiliation.pressed', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [

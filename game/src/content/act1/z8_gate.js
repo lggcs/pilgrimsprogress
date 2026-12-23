@@ -9,7 +9,7 @@
     [1015, 1030], 1);
 
   PG.content.scene('act1.gate.knock', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'sign',
     onEnter: [{ music: 'gate' }],
     beats: {

@@ -29,7 +29,7 @@
   // The cross, and the whole of the book in twenty lines. Every sentence here is
   // Bunyan's, and the three who come keep their own words.
   PG.content.scene('act1.hill.cross', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'ascend',
     onEnter: [
       { music: 'gate' },

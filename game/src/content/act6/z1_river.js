@@ -19,7 +19,7 @@
 
   // The bank: no bridge, and the waters deeper or shallower as he believes.
   PG.content.scene('act6.river.bank', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -62,7 +62,7 @@
   // and Hopeful, who can feel the bottom, answers him with the seventy-third
   // Psalm and then with Isaiah.
   PG.content.scene('act6.river.cross', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'burden' }],
     beats: {
@@ -92,7 +92,7 @@
 
   // The far bank: the two men waiting, and the garments left in the river.
   PG.content.scene('act6.river.far', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
     beats: {
@@ -113,7 +113,7 @@
 
   // The climb, and what the shining ones say the place is.
   PG.content.scene('act6.river.talk', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [

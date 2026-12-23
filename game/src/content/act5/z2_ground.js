@@ -20,7 +20,7 @@
   // The descent from the mountains: the crooked lane, and the brisk lad out of the
   // country of Conceit.
   PG.content.scene('act5.ground.ignorance', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -55,7 +55,7 @@
   // The country itself: the air, the sleep, and the shepherd's charge remembered
   // just in time.
   PG.content.scene('act5.ground.sleep', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -80,7 +80,7 @@
 
   // Right fear, in three marks.
   PG.content.scene('act5.ground.fear', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -109,7 +109,7 @@
 
   // Temporary, and the four ways the ignorant stifle what they are afraid of.
   PG.content.scene('act5.ground.temporary', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -137,7 +137,7 @@
 
   // The reasons for backsliding, and the nine steps of the going back.
   PG.content.scene('act5.ground.backslide', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
@@ -163,7 +163,7 @@
   });
 
   PG.content.scene('look.arbour', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
