@@ -509,14 +509,14 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 13 zones', zoneIds.length === 13, zoneIds.join(', '));
+  check('has 15 zones', zoneIds.length === 15, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
   check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
-  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate -> hill',
+  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate -> hill -> valley',
     chainResult.chain.map((z) => z.id).join('>') ===
-    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill',
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act2.humiliation>act2.shadow',
     chainResult.chain.map((z) => z.id).join(' > '));
   check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
 
@@ -583,7 +583,7 @@ async function main() {
     check('entry scene completes: ' + z.id + ' / ' + z.entry, r.ok, r.error || (r.steps + ' steps'));
     if (!r.ok) break;
   }
-  check('walked all nine zones in order', visitedZones.length === 9, visitedZones.join(' > '));
+  check('walked all eleven zones in order', visitedZones.length === 11, visitedZones.join(' > '));
   check('act I sets act1.done', g.flags.has('act1.done'));
   // The crossing happens at the cross, not at the gate: the hill's own scene is
   // where the burden goes, so the honest path plays it the way a player does.
@@ -1143,6 +1143,113 @@ async function main() {
   check('the dresser of loaves has its own scene', !!g.content.get('look.bread'));
   check('the kitchen is not a dead end: he can leave it',
     !!g.world.exitSpot(), g.world.exitSpot() ? 'exit marked' : 'no exit');
+  g.flags.reset();
+
+  section('the valley of humiliation');
+  g.flags.reset();
+  g.world.load('act2.humiliation', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const valley = g.content.getZone('act2.humiliation');
+  check('the way off the hill goes down into the valley',
+    g.content.getZone('act1.hill').exitTo === 'act2.humiliation');
+  check('the valley is a hill zone of three screens',
+    valley.kind === 'hill' && (valley.screens || []).length === 3,
+    valley.kind + ' ' + (valley.screens || []).length);
+  check('the valley road goes on into the shadow', valley.exitTo === 'act2.shadow');
+  const fiend = g.world.actors.find((a) => a.id === 'apollyon');
+  check('Apollyon stands in the road', !!fiend, g.world.actors.map((a) => a.id).join(' '));
+  check('and he stands on ground a man can reach',
+    !!fiend && !g.world.isSolidPx(fiend.x, fiend.y),
+    fiend ? fiend.x + ',' + fiend.y : 'none');
+  check('the meeting fires before he is reached, and only once',
+    valley.triggers.length === 1 && valley.triggers[0].scene === 'act2.humiliation.meet' &&
+    valley.triggers[0].once === 'metApollyon' && valley.triggers[0].x < fiend.x,
+    valley.triggers.map((t) => t.scene).join(' '));
+  const meet = g.content.get('act2.humiliation.meet');
+  const meetText = meet ? Object.keys(meet.beats).reduce((s, b) =>
+    s + meet.beats[b].map((st) => st.text || '').join(' '), '') : '';
+  check('the fiend speaks in the book\'s own words',
+    meetText.indexOf('I am an enemy to this Prince; I hate his person, his laws, and people') >= 0 &&
+    meetText.indexOf('here will I spill thy soul') >= 0);
+  check('the meeting gives him the shield answer Bunyan gives him',
+    meetText.indexOf('Christian had a shield in his hand, with which he caught it') >= 0);
+
+  // The duel, played the way the book plays it: shield against the dart, sword
+  // against the rush, three times.
+  check('the duel starts in the valley', g.battle.start());
+  let duelGuard = 0;
+  while (g.battle.active && duelGuard++ < 300) {
+    g.battle.update(1 / 30);
+    if (g.battle.phase === 'tell') {
+      const bs = g.battle.layout();
+      const b = g.battle.move === 0 ? bs[0] : bs[1];
+      g.battle.tap({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    }
+  }
+  check('three right answers put the fiend to flight', g.flags.has('apollyonSlain'));
+  check('the winning duel ends in the book\'s own scene',
+    !!g.dlg.scene && g.dlg.scene.id === 'act2.humiliation.won',
+    g.dlg.scene && g.dlg.scene.id);
+  const wonText = g.dlg.scene ? Object.keys(g.dlg.scene.beats).reduce((s, b) =>
+    s + g.dlg.scene.beats[b].map((st) => st.text || '').join(' '), '') : '';
+  check('the victory quotes Micah and Romans with their references',
+    wonText.indexOf('Rejoice not against me, O mine enemy; when I fall I shall arise') >= 0 &&
+    wonText.indexOf('more than conquerors through him that loved us') >= 0,
+    wonText.slice(0, 60));
+  if (g.dlg.active) g.dlg.end();
+
+  // A won duel is won: the fiend is not in the road when it is walked again.
+  g.world.load('act2.humiliation', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a beaten Apollyon is not standing there on a second walk',
+    !g.world.actors.some((a) => a.id === 'apollyon'));
+
+  // Losing is a fall, not a game over: three wounds and he is pressed, not dead.
+  g.flags.reset();
+  check('the duel can be fought again', g.battle.start());
+  duelGuard = 0;
+  while (g.battle.active && duelGuard++ < 300) {
+    g.battle.update(1 / 30);
+    if (g.battle.phase === 'tell') {
+      const bs = g.battle.layout();
+      const b = g.battle.move === 0 ? bs[1] : bs[0];
+      g.battle.tap({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    }
+  }
+  check('three wrong answers cost him the fall', g.flags.has('apollyonPressed'));
+  check('the fall does not kill the run', !g.flags.has('apollyonSlain'));
+  check('and it ends in the pressed scene, where the sword is on the ground',
+    !!g.dlg.scene && g.dlg.scene.id === 'act2.humiliation.pressed',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+
+  section('the valley of the shadow');
+  g.flags.reset();
+  g.world.load('act2.shadow', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const shadow = g.content.getZone('act2.shadow');
+  check('the shadow is its own valley, and the second act ends in it',
+    shadow.mechanic === 'shadow' && shadow.exitTo === null,
+    shadow.mechanic + ' ' + shadow.exitTo);
+  check('the ditch and the quag pinch the road to one rut',
+    g.world.isSolidPx(45 * g.TILE, 9 * g.TILE + 8) &&
+    !g.world.isSolidPx(45 * g.TILE, 10 * g.TILE + 14),
+    'row 9 / row 10');
+  const dark0 = g.world.shadow;
+  check('the valley is dark when he walks into it', dark0 > 0.7, dark0.toFixed(2));
+  g.flags.set('shadowPit');
+  g.world.lightenShadow();
+  check('the places of the valley lift the dark as he passes them',
+    g.world.shadow < dark0, dark0.toFixed(2) + ' -> ' + g.world.shadow.toFixed(2));
+  check('four places light it and the last of them opens the morning',
+    ['shadowDitch', 'shadowPit', 'shadowFiends', 'shadowVoice']
+      .every((f) => shadow.triggers.some((t) => t.once === f)));
+  const voice = g.content.get('act2.shadow.voice');
+  const voiceText = voice ? Object.keys(voice.beats).reduce((s, b) =>
+    s + voice.beats[b].map((st) => st.text || '').join(' '), '') : '';
+  check('the psalm in the dark is Bunyan\'s, with his reference',
+    voiceText.indexOf('Though I walk through the valley of the shadow of death, I will fear no evil, for thou art with me.') >= 0,
+    voiceText.slice(0, 50));
   g.flags.reset();
 
   section('settings: 2x text');

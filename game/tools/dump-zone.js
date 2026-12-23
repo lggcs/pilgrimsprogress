@@ -45,9 +45,15 @@ function load(rel) {
 load('src/core/util.js');
 load('src/game/content.js');
 load('src/game/world.js');
-const contentDir = path.join(root, 'src/content/act1');
-fs.readdirSync(contentDir).filter((f) => f.endsWith('.js')).sort()
-  .forEach((f) => load(path.join('src/content/act1', f)));
+// Every act's content, in act order, because a zone in act II can be entered
+// from a zone in act I and the dump has to know both of them.
+const contentRoot = path.join(root, 'src/content');
+fs.readdirSync(contentRoot).filter((d) => /^act\d+$/.test(d)).sort()
+  .forEach((dir) => {
+    const full = path.join(contentRoot, dir);
+    fs.readdirSync(full).filter((f) => f.endsWith('.js')).sort()
+      .forEach((f) => load(path.join('src/content', dir, f)));
+  });
 
 const PG = sandbox.window.PG;
 const zone = PG.content.getZone(zoneId);

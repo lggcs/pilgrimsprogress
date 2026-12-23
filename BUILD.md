@@ -421,6 +421,41 @@ harness hangs) at the cottage's 2×, leaving him under the same gate he came in 
   sets `halfLoad`. Neither can be reached twice, and there is no game over — the
   carter simply loads it himself by daylight.
 
+## Act II: the two valleys
+
+The hill no longer ends at the cross. Its far rim is a road, and the road goes down
+into the Valley of Humiliation: three hill screens whose banks close as the ground
+drops, narrowing to a single rut at the place where Apollyon stands.
+
+- Apollyon is in the road, not in a menu. Walking up the valley fires the meeting
+  once; tapping him afterwards starts it again, and after the duel is won he is
+  gone from the cast, because a cast entry may now be conditioned on the flags
+  (`if` / `not`) the same way a bark line is. The argument is Bunyan's from
+  `{143}` to `{149}`: "Whence come you? and whither are you bound?" through the
+  straddling of the way and "here will I spill thy soul."
+- The duel is tap-only and two-button. He telegraphs a flaming dart or a
+  straddling rush for 2.2 s. The shield answers the dart and the sword answers the
+  rush; the right answer takes one of his three strength and a wrong one takes one
+  of Christian's three wounds — head, hand and foot, the three the book names.
+  Three right answers put him to flight and set `apollyonSlain`; three wrong ones
+  put Christian on the ground, set `apollyonPressed`, and end in the pressed scene
+  with the sword in the road. Tapping the fiend picks the sword up again: there is
+  no game over, because Bunyan's fall is not one either.
+- Winning plays `{151}` whole: the fall, the sword caught up again, Micah 7:8,
+  Romans 8:37, James 4:7, the thanksgiving, and Bunyan's marginal verse about the
+  valiant man quitting the field.
+- Behind it lies the Valley of the Shadow of Death. The way is one rut: a rock
+  ditch on the right hand and the quag on the left, and the player walks the row
+  between them. The valley brings its own weather — a darkness overlay that starts
+  at 0.84 and drops 0.18 at each of four places (the ditch, the mouth of hell, the
+  fiends, the voice). It is derived from the flags, not stored, so walking back in
+  brings the dark back and the same road is lighter after each place than before.
+- The four scenes are the chapter's spine: the two men coming back out with the
+  news, the ditch and the quag and the narrow path, the mouth of hell and
+  All-prayer ("O Lord, I beseech thee, deliver my soul!"), the whisper that sounds
+  like his own voice, the psalm heard ahead of him, and the morning. Act II ends on
+  the morning.
+
 ## What is stubbed or deferred
 
 - **Character art** — all twelve figures are on 24×32 sheets, but no one has
@@ -431,7 +466,9 @@ harness hangs) at the cottage's 2×, leaving him under the same gate he came in 
 - **Slough feel** — the mechanic now engages, but no human has judged its
   difficulty or touch feel yet; the numbers are still provisional.
 - **Read-aloud** — a `readAloud` setting exists in state; no voice is shipped.
-- **Act II onward** — out of scope for the slice; the gate is the last zone.
+- **Act III onward** — Vanity Fair, Doubting Castle, the Delectable Mountains,
+  Beulah and the river are not built. Act II ends on the morning, and the shadow
+  valley's far rim is where the next act attaches.
 - **Single-file build** (`tools/pack.js`) and a content linter
   (`tools/lint-content.js`) — neither is written yet.
 - **Audio** is oscillator cues only; there is no music file and no ambience bed.
@@ -479,9 +516,19 @@ then drives the real game loop. It checks:
 
 - every referenced file exists (scripts, stylesheet, manifest, both icons);
 - `PG.content.validate()` is clean and the zone chain is
-  home → street → pursuit → talk → slough → wiseman → evangelist → gate → hill;
+  home → street → pursuit → talk → slough → wiseman → evangelist → gate → hill →
+  humiliation → shadow;
 - every scene in the game reaches its end, and the "tap the first answer" path
-  walks all nine zones, sets `act1.done` and records 12 unique journal entries;
+  walks all eleven zones, sets `act1.done` and records 12 unique journal entries;
+- the valley: the hill's rim now leads into it, the fiend stands on open road, the
+  meeting fires once and before he is reached, and the argument is checked word for
+  word against the book;
+- the duel both ways: three right answers set `apollyonSlain` and play the winning
+  scene with Micah 7:8 and Romans 8:37 in it; three wrong answers set
+  `apollyonPressed` and play the fall, without killing the run; a beaten Apollyon
+  is not in the cast when the valley is loaded again;
+- the shadow: the ditch row is rock and the road row under it is walkable, the
+  valley starts dark, and each of the four places lightens it;
 - the coda at the cross: walking into the rise starts the scene without being
   asked, the burden leaves him (the scene sets `crossed`), he is given the roll,
   and the figure and the speaker portrait are both the raiment from then on;
@@ -595,13 +642,15 @@ pilgrimsprogress/
     src/boot.js       namespace, constants, crash screen
     src/core/         util layout loop input assets text render audio save stack
     src/game/         flags journal content camera tilemap nav actor dialogue
-                      minigames/slough minigames/book minigames/sacks world
+                      minigames/slough minigames/book minigames/sacks
+                      minigames/battle world
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
     src/content/act1/ z1_home … z8_gate z9_parlour z10_hill z11_stable
                       z12_washhouse z13_kitchen
+    src/content/act2/ z1_humiliation z2_shadow
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_interior.png
-                      (128×112), sprites/*.png (thirteen 72x96 sheets, a dog, a
+                      (128×112), sprites/*.png (seventeen 72x96 sheets, a dog, a
                       cat, a hen, an 80x48 gig, a 16x24 four-frame candle, a
                       24x24 four-frame burden, a 96x32 handcart and the street's
                       stall, hoop and bucket strips), icons/

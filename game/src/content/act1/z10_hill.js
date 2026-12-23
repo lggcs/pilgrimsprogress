@@ -121,7 +121,9 @@
     ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.hill.climb',
-    exitTo: null,
+    // The way on from the cross is down into the valley. The far rim was the end
+    // of the first act; now it is a road.
+    exitTo: 'act2.humiliation',
     // The place speaks: walking up to the footing of the cross is the scene.
     triggers: [
       { x: 61 * PG.TILE, w: 5 * PG.TILE, scene: 'act1.hill.cross', once: 'crossed' }

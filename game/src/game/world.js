@@ -367,6 +367,7 @@
     enterSpawn: null,
     bark: null,
     barkCool: 0,
+    shadow: 0,
     titleT: 0,
     exitArmed: false,
     chimneys: [],
@@ -396,6 +397,10 @@
       const z = PG.content.getZone(zoneId);
       if (!z) { console.warn('missing zone ' + zoneId); return false; }
       opts = opts || {};
+      // A duel belongs to the road it was fought on. Changing zones, or a test
+      // running the scenes in a row, must not leave the valley's overlay on the
+      // next place.
+      if (PG.battle && PG.battle.active) PG.battle.stop();
       this.zone = z;
       this.actors = [];
       this.props = (z.props || []).slice();
@@ -407,7 +412,7 @@
       this.enterSpawn = null;
       this.bark = null;
       this.barkCool = 0;
-      this.exitArmed = false;
+      this.shadow = z.mechanic === 'shadow' ? this.shadowDark() : 0;
       this.exitWalking = false;
       this.fade = 0;
       this.titleT = 2.4;
@@ -466,6 +471,11 @@
       });
 
       (z.cast || []).forEach((c) => {
+        // A cast entry can be conditional on the flags, the same way a bark line
+        // is: the fiend the valley is done with must not stand in the road again
+        // when the road is walked a second time.
+        if (c.if && !c.if.every((f) => PG.flags.has(f))) return;
+        if (c.not && c.not.some((f) => PG.flags.has(f))) return;
         this.actors.push(PG.actor.make(c));
       });
 
@@ -592,6 +602,12 @@
       // burns, and the dreamer does not walk out from under the sacks.
       if (PG.sacks && PG.sacks.active) {
         PG.sacks.update(dt);
+        return;
+      }
+      // The duel takes the valley: the road stops walking him and the two of
+      // them have the middle of the frame until one gives way.
+      if (PG.battle && PG.battle.active) {
+        PG.battle.update(dt);
         return;
       }
 
@@ -806,6 +822,21 @@
       return null;
     },
 
+    // The Shadow of Death is not a filter over the valley; it is the valley's own
+    // weather. Four places lift it a little -- the ditch, the pit, the fiends and
+    // the voice -- so the same road is walked darker before them and lighter
+    // after, and coming back in brings the dark back.
+    shadowDark() {
+      if (!this.zone || this.zone.mechanic !== 'shadow') return 0;
+      let lit = 0;
+      ['shadowDitch', 'shadowPit', 'shadowFiends', 'shadowVoice'].forEach((f) => {
+        if (PG.flags.has(f)) lit++;
+      });
+      return Math.max(0.12, 0.84 - lit * 0.18);
+    },
+
+    lightenShadow() { this.shadow = this.shadowDark(); },
+
     tryBark(p) {
       let best = null;
       let bestD = 52;
@@ -846,6 +877,10 @@
       }
       if (pr.use === 'sacks') {
         if (!PG.sacks.start()) this.startScene('look.stable.cart');
+        return true;
+      }
+      if (pr.use === 'battle') {
+        if (!PG.battle.start()) this.startScene('act2.humiliation.talk');
         return true;
       }
       if (pr.scene) return this.startScene(pr.scene);
@@ -974,6 +1009,7 @@
     tap(p) {
       if (PG.book && PG.book.active) return PG.book.tap(p);
       if (PG.sacks && PG.sacks.active) return PG.sacks.tap(p);
+      if (PG.battle && PG.battle.active) return PG.battle.tap(p);
       if (this.talking || this.fadeDir) return false;
       const w = PG.camera.toWorld(p);
       this.exitWalking = false;
@@ -1107,6 +1143,25 @@
       if (PG.slough.active) PG.slough.draw(ctx);
       if (PG.book && PG.book.active) PG.book.draw(ctx);
       if (PG.sacks && PG.sacks.active) PG.sacks.draw(ctx);
+      if (PG.battle && PG.battle.active) PG.battle.draw(ctx);
+
+      // The valley's weather, laid over the road and the man on it. The whisper
+      // is not a jump scare: it fades in on its own clock, low and in his own
+      // voice, which is exactly what Bunyan says it sounded like.
+      if (this.shadow > 0) {
+        const C = PG.render.C;
+        this.shadow = this.shadowDark();
+        const a = Math.min(0.9, this.shadow + Math.sin(PG.loop.time * 5.3) * 0.015);
+        ctx.fillStyle = 'rgba(6,5,9,' + a.toFixed(3) + ')';
+        ctx.fillRect(0, 0, PG.W, PG.H);
+        if (this.shadow > 0.3) {
+          const whispers = ['Go back.', 'Thou art alone in this place.', 'He will not hear thee.'];
+          const i = Math.floor(PG.loop.time / 7) % whispers.length;
+          ctx.globalAlpha = 0.4 + 0.25 * Math.sin(PG.loop.time * 2.2);
+          PG.text.centered(ctx, whispers[i], PG.W / 2, PG.H - 46, C.bloodLit, 1);
+          ctx.globalAlpha = 1;
+        }
+      }
 
       // A phone has no arrow keys and its screen edge belongs to the browser, so
       // the way on gets a button: tap it and the dreamer walks out.

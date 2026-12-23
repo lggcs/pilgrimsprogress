@@ -310,6 +310,102 @@ CHILD_SIDE = [
     '........................',
 ]
 
+# Apollyon, the fiend of the Valley of Humiliation: scales, dragon's wings, bear's
+# feet, a lion's mouth and a furnace in the belly. He is not a man and cannot wear
+# a man's body, so he gets his own -- a hunched mass whose shoulders swallow the
+# neck, a muzzle as wide as the face, and a folded wing rising on each side from
+# the shoulder to above the crown. He is drawn to the full 24 px so that he reads
+# a head taller and half as wide again as the pilgrims beside him.
+#
+# The wing is behind the body: it shares the head's outline from row 8 down, so
+# the wingspan (x1..x22) never floats free of the mass. Both wings show in the
+# front view as well as the back, because the walk frames may not change the
+# silhouette -- a wing that appeared only from behind would make two different
+# creatures. In profile one folded wing shows as a fin behind the neck.
+MONSTER_FRONT = [
+    '........................',
+    '........k......k........',
+    '.......kBk....kBk.......',
+    '......kBBk....kBBk......',
+    '....kkHHHHHHHHHHHHkk....',
+    '...kvkHtttHHHHtttHkvk...',
+    '.kvvvkHwpwHHHHwpwHkvvvk.',
+    '.krvvkHHHHHHHHHHHHkvvrk.',
+    '.krvvkHHtHHHHHHtHHkvvrk.',
+    '.krvvkHmmmmmmmmmmHkvvrk.',
+    '.krvvkHmwSSSSSSwmHkvvrk.',
+    '.krvvkHmmmmmmmmmmHkvvrk.',
+    '.kvvvkHHHHHHHHHHHHkvvvk.',
+    '..kTTHHHTTThhTTTHHHTTk..',
+    '..kTTTTTTTTTTTTTTTTTTk..',
+    '..kTTTHHHTThhTTHHHTTTk..',
+    '...kTTHHHTThhTTHHHTTk...',
+    '...kTTTTTTTTTTTTTTTTk...',
+    '...kHHHTThhTThhTTHHHk...',
+    '....kTTHHTThhTTHHTTk....',
+    '....kTTsSSSSSSSSsTTk....',
+    '....kTTsSSxxxxSSsTTk....',
+    '....kTTHHTThhTTHHTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '.....kTTTTTTTTTTTTk.....',
+    '......kTTTk..kTTTk......',
+    '......kThTk..kThTk......',
+    '......kTTTk..kTTTk......',
+    '......kTTTk..kTTTk......',
+    '....kTTTTTk..kTTTTTk....',
+    '....kTTTTTk..kTTTTTk....',
+    '....kBTBTBk..kBTBTBk....',
+]
+
+MONSTER_SIDE = [
+    '........................',
+    '........................',
+    '............k...........',
+    '...........kBk..........',
+    '....k....kHHHHHHHHHk....',
+    '...kvk...kHHHHtttHHk....',
+    '..kvvk...kHHHHwpwHHk....',
+    '..krvk...kHHHHHHHHHk....',
+    '..krvkHHkHHHHHHHHHHHk...',
+    '..krvkHHkHHmmmmmmmmmk...',
+    '..krvkHHkHHmwSSSSSSmk...',
+    '..krvkHHkHHmmmmmmmmmk...',
+    '..kvvvkHHkHHHHHHHHHHk...',
+    '......kHHHHHHHHHHHHHk...',
+    '.....kHHHHHHHHHHHHHHHk..',
+    '.....kHHHHHHHHHHHHHHHk..',
+    '......kTTTTTTTTTTTTTTk..',
+    '......kTTTTTTTTTTTTTTk..',
+    '......kHHTThhTTHHTTTTk..',
+    '......kTTTTTTTTTTTTTTk..',
+    '......kTsSSSSSSSSsTTTk..',
+    '......kTsSSxxxxSSsTTTk..',
+    '......kHHTThhTTHHTTTTk..',
+    '......kTTTTTTTTTTTTTTk..',
+    '.......kTTTTTTTTTTTTk...',
+    '.........kTTTk..........',
+    '.........kThTk..........',
+    '.........kTTTk..........',
+    '.........kTTTk..........',
+    '........kTTTTTk.........',
+    '........kTTTTTk.........',
+    '........kBTBTBk.........',
+]
+
+# The roar, painted on the standing head instead of cut as a new head. Every span
+# stays inside the standing outline, so the expression cell cannot change the
+# silhouette: the jaw drops two rows into the head, the throat goes hot, and the
+# fangs come up from the lower jaw. This is the `expression` path, the alternative
+# to a `faces` patch for a creature whose head is not a man's oval.
+ROAR_SPANS = [
+    (9, 6, 17, 'm'),
+    (10, 6, 6, 'm'), (10, 7, 7, 'w'), (10, 8, 15, 'S'), (10, 16, 16, 'w'),
+    (10, 17, 17, 'm'),
+    (11, 6, 6, 'm'), (11, 7, 8, 'S'), (11, 9, 9, 'w'), (11, 10, 13, 'S'),
+    (11, 14, 14, 'w'), (11, 15, 16, 'S'), (11, 17, 17, 'm'),
+    (12, 6, 17, 'm'),
+]
+
 # The burden: a sack slung over one shoulder and carried behind the back. The
 # load sits on the shoulder blade, so in the front view only the part past his
 # silhouette shows and a strap crosses the chest -- the thing that used to read
@@ -332,6 +428,31 @@ SACK_SIDE = [
     (14, 4, 7), (15, 3, 8), (16, 4, 8), (17, 4, 8), (18, 5, 7),
 ]
 
+# A satchel: the same idea as the burden at a third of the size. The bag hangs on
+# one hip instead of riding the shoulder blade, so on the body it is a small pale
+# square low on the coat and a strap crosses the chest to it -- enough to say
+# "traveller" without weighing the figure down. Same span form as the sack.
+SATCHEL_FRONT = [(19, 18, 21), (20, 18, 22), (21, 18, 22), (22, 19, 21)]
+SATCHEL_FRONT_STRAP = [
+    (15, 7, 8), (16, 9, 10), (17, 11, 12), (18, 13, 14), (19, 15, 16),
+    (20, 17, 18),
+]
+SATCHEL_BACK = [(19, 2, 4), (20, 1, 5), (21, 1, 5), (22, 2, 4)]
+SATCHEL_BACK_STRAP = [
+    (15, 15, 16), (16, 13, 14), (17, 11, 12), (18, 9, 10), (19, 7, 8),
+    (20, 5, 6),
+]
+SATCHEL_SIDE = [(19, 13, 16), (20, 13, 17), (21, 13, 17), (22, 14, 16)]
+SATCHEL_SIDE_STRAP = [(15, 10, 11), (16, 11, 12), (17, 12, 13), (18, 13, 14)]
+
+# Which bag a view carries: the bag's spans and the strap's spans.
+SACK = {'front': (SACK_FRONT, SACK_FRONT_STRAP),
+        'back': (SACK_BACK, SACK_BACK_STRAP),
+        'side': (SACK_SIDE, [])}
+SATCHEL = {'front': (SATCHEL_FRONT, SATCHEL_FRONT_STRAP),
+           'back': (SATCHEL_BACK, SATCHEL_BACK_STRAP),
+           'side': (SATCHEL_SIDE, SATCHEL_SIDE_STRAP)}
+
 
 def overlay(rows, spans, ch='c'):
     grid = [list(r) for r in rows]
@@ -344,13 +465,13 @@ def overlay(rows, spans, ch='c'):
     return [''.join(r) for r in grid]
 
 
-def burden(rows, body='front'):
-    spans, strap = {
-        'front': (SACK_FRONT, SACK_FRONT_STRAP),
-        'back': (SACK_BACK, SACK_BACK_STRAP),
-        'side': (SACK_SIDE, []),
-    }[body]
+def carry(rows, spans, strap):
+    """Hang a bag and its strap on a cell: bag cloth in 'c', strap in 'q'."""
     return overlay(overlay(rows, spans), strap, 'q')
+
+
+def burden(rows, body='front'):
+    return carry(rows, *SACK[body])
 
 
 def blank():
@@ -623,12 +744,56 @@ FACE_SERENE = [
     '........kkkkkkkk........',
 ]
 
+# Steady: the brows level and the mouth closed and carried wide. It is the face
+# for a plain man who is not frightened and not making a speech -- the opposite
+# of christian's open, block-mouthed fear, and the reason it is the lower mouth
+# row rather than the brow that carries the mood.
+FACE_STEADY = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSmmmmmmSSk......',
+    '......kSSSSSSSSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
+# Speaking: the brows lifted off the eyes and the mouth already open, with the
+# corners one row above the lips. Hopeful is the one who answers Christian in
+# Doubting Castle and on the Enchanted Ground, so the face is caught mid-word --
+# an open mouth alone would be a shout, the lifted corners make it a reply.
+FACE_SPEAK = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHShhSShhSHk......',
+    '......kSSSSSSSSSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSmSSSSmSSk......',
+    '......kSSmmmmmmSSk......',
+    '......kSSSmmmmSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
 FIGURES = {}
 
 
 def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
            sack=False, body='adult', faces=(), bearded=False, staff=False,
-           sash=None, sash_color=None, hands=False, halo=False):
+           sash=None, sash_color=None, hands=False, halo=False,
+           satchel=False, expression=None, extra_legend=None):
+    leg_start = 24
     if body == 'adult':
         front, side = ADULT_FRONT, ADULT_SIDE
         head_rows = (3, 12)
@@ -641,6 +806,12 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
     elif body == 'child':
         front, side = CHILD_FRONT, CHILD_SIDE
         head_rows = (6, 14)
+    elif body == 'monster':
+        front, side = MONSTER_FRONT, MONSTER_SIDE
+        head_rows = (6, 12)
+        # The legs leave the mass at the hips, not the waist: below row 24 the
+        # furnace and the scale bands are done and only the stride moves.
+        leg_start = 25
     else:
         raise ValueError(body)
 
@@ -673,12 +844,17 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         face_cell = stencil(face_cell, HALO_SPANS)
     if face_cell and hands:
         face_cell = stencil(face_cell, HAND_SPANS['front'])
-    if sack:
-        front = burden(front, 'front')
-        back = burden(back, 'back')
-        side = burden(side, 'side')
+    # Some heads are not ovals to be swapped: the fiend's face is painted inside
+    # the standing outline instead, so an expression cannot move a horn or a wing.
+    if face_cell is None and expression:
+        face_cell = stencil(front, expression)
+    kit = SACK if sack else SATCHEL if satchel else None
+    if kit:
+        front = carry(front, *kit['front'])
+        back = carry(back, *kit['back'])
+        side = carry(side, *kit['side'])
         if face_cell:
-            face_cell = burden(face_cell, 'front')
+            face_cell = carry(face_cell, *kit['front'])
 
     legend = {
         '.': None, 'k': K, 'T': tunic, 't': tunic2, 'L': leg, 'B': boot,
@@ -686,6 +862,11 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         'm': K, 'd': hair,
         'c': '#94703f', 'q': '#45301d', 'e': '#8ec9df',
     }
+    # A body that is not a man needs symbols the human legend has no use for:
+    # wing membrane, wing rib, furnace core. They are passed in whole rather than
+    # keyed to one figure, so the next creature can borrow them.
+    if extra_legend:
+        legend.update(extra_legend)
     # `q` is the belt, the strap and the staff, so recolouring it is what turns the
     # robe's belt into a sash on the one figure that wears cloth rather than rope.
     if sash_color:
@@ -798,6 +979,31 @@ figure('shining',
        skin='#9c6b45', skin2='#cfae86', hair='#d9c894', hair2='#a8955f',
        tunic='#f6f5ee', tunic2='#b7c6d6', leg='#45301d', boot='#241a12',
        body='robed', hands=True, halo=True, faces=[FACE_SERENE])
+
+# The two pilgrims who go with Christian after the cross, and the fiend they meet
+# in the Valley of Humiliation. Faithful is the plain one: the same adult body as
+# the men in the Street, an undyed brown coat, a satchel instead of the burden and
+# a steady face. Hopeful is the younger, warmer one: russet, a short beard, and a
+# mouth already open in answer.
+figure('faithful',
+       skin='#6f4527', skin2='#a06d45', hair='#4a3a2a', hair2='#5f4a34',
+       tunic='#6b4a2c', tunic2='#45301d', leg='#45301d', boot='#241a12',
+       satchel=True, faces=[FACE_STEADY])
+
+figure('hopeful',
+       skin='#7a4f2e', skin2='#b07a4f', hair='#2a1d14', hair2='#3f2c1e',
+       tunic='#8a4b2a', tunic2='#5e2f1a', leg='#45301d', boot='#241a12',
+       bearded=True, faces=[FACE_SPEAK])
+
+# Apollyon: hide in two dark tones with two lighter scale tones, the belly a lit
+# furnace seam, bone horns and claws, pale eyes. The five symbols the human bodies
+# do not use are supplied whole in `extra_legend`; the roar is stencilled inside
+# the standing silhouette rather than cut as a head patch.
+figure('apollyon',
+       skin='#5e1418', skin2='#a3262b', hair='#2a2f42', hair2='#454b5c',
+       tunic='#171a26', tunic2='#101c2e', leg='#171a26', boot='#c4b9a3',
+       body='monster', expression=ROAR_SPANS,
+       extra_legend={'v': '#24405f', 'r': '#101c2e', 'x': '#f0cf6a'})
 
 
 # ---------------------------------------------------------------------------

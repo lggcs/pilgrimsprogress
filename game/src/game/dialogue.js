@@ -33,6 +33,9 @@
     shining1: { name: 'The First Shining One', sprite: 'shining' },
     shining2: { name: 'The Second Shining One', sprite: 'shining' },
     shining3: { name: 'The Third Shining One', sprite: 'shining' },
+    // The fiend who holds the valley road. He has no name but his own, and he
+    // speaks in the book's capitals.
+    apollyon: { name: 'Apollyon', sprite: 'apollyon' },
     narrator: { name: '', sprite: null }
   };
 
