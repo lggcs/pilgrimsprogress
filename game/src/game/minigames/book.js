@@ -4,53 +4,51 @@
   const C = PG.render.C;
 
   // Three charges, and for each the book lies open at eight lines: one answers
-  // the room and seven do not. Every line is Bunyan's own text, set here exactly
-  // as it stands in the running book (the harness checks each against the source),
-  // because a made-up verse would read as a puzzle and not as scripture.
+  // the room and seven do not. Every line is a sentence Bunyan set down, word for
+  // word, with the reference he printed against it — the harness checks both
+  // against the text of the book, because a made-up verse reads as a puzzle and
+  // not as scripture.
   const PAGES = [
     {
       charge: 'You would leave your wife and children with no bread in the house.',
-      key: 'there, where I go, is enough and to spare',
-      answer: 'It is written: there is bread enough and to spare.',
+      key: 3,
       lines: [
-        'Flee from the wrath to come.',
-        'What shall I do to be saved?',
-        'the wages of sin is death',
-        'an inheritance incorruptible, undefiled, and that fadeth not away',
-        'there, where I go, is enough and to spare',
-        'it is laid up in heaven, and safe there',
-        'made by Him that cannot lie.',
-        'I will in no wise cast out'
+        { q: 'What shall I do?', ref: 'Acts 2:37' },
+        { q: 'the wages of sin is death', ref: 'Rom 6:23' },
+        { q: 'it is laid up in heaven, and safe there', ref: 'Heb. 11:16' },
+        { q: 'there, where I go, is enough and to spare.', ref: 'Luke 15:17' },
+        { q: 'My grace is sufficient for thee.', ref: '2 Cor.12:9' },
+        { q: 'he drew him out, and set him upon sound ground', ref: 'Ps. 40:2' },
+        { q: 'it was made by Him that cannot lie.', ref: 'Titus 1:2' },
+        { q: 'the ground is good when they are once got in at the gate.', ref: '1 Sam. 12:23' }
       ]
     },
     {
-      charge: 'The book has turned your head. You are mad, and the street knows it.',
-      key: 'the just shall live by faith',
-      answer: 'It is written: the just shall live by faith.',
+      charge: 'The book has turned your head. You are running, and there is nothing behind you to run from.',
+      key: 2,
       lines: [
-        'Believe on the Lord Jesus Christ, and thou shalt be saved',
-        'Strive to enter in at the strait gate',
-        'few there be that find it',
-        'wiser in their own eyes than seven men that can render a reason',
-        "Remember Lot's Wife",
-        "God's things unspeakable",
-        'the just shall live by faith',
-        'all is confirmed by the blood of Him that made it'
+        { q: 'the just shall live by faith', ref: 'Heb. 10:38' },
+        { q: 'Be not faithless, but believing.', ref: 'John 20:27' },
+        { q: 'Flee from the wrath to come.', ref: 'Matt. 3.7' },
+        { q: 'Strive to enter in at the strait gate', ref: 'Luke 13:24' },
+        { q: 'See that ye refuse not him that speaketh.', ref: 'Heb. 12:25' },
+        { q: 'seven men that can render a reason.', ref: 'Prov. 26:16' },
+        { q: 'the holy virgins with their golden harps', ref: 'Rev. 14:1-5' },
+        { q: 'Life! life! eternal life!', ref: 'Luke 14:26' }
       ]
     },
     {
       charge: 'You will be back inside a week. They always come back inside a week.',
-      key: 'I have laid my hand to the plough.',
-      answer: 'It is written: no man, looking back, is fit for the kingdom.',
+      key: 4,
       lines: [
-        'So he looked not behind him, but fled towards the middle of the plain.',
-        'his wife and children, perceiving it, began to cry after him to return',
-        'I have laid my hand to the plough.',
-        'the man put his fingers in his ears, and ran on',
-        'Life! life! eternal life!',
-        'Flee from the wrath to come.',
-        'the wages of sin is death',
-        "Remember Lot's Wife"
+        { q: 'Christ Jesus came into the world to save sinners.', ref: '1 Tim. 1:15' },
+        { q: 'The soul of the sluggard desireth, and hath nothing.', ref: 'Prov. 13:4' },
+        { q: 'him that cometh to me, I will in no wise cast out.', ref: 'John 6:37' },
+        { q: 'the elders with their golden crowns', ref: 'Rev. 4:4' },
+        { q: 'I have laid my hand to the plough.', ref: 'Luke 9:62' },
+        { q: 'He that cometh to me shall never hunger', ref: 'John 6:35' },
+        { q: 'before the treasures in Egypt.', ref: 'Heb. 11:25,26' },
+        { q: 'fall into Tophet.', ref: 'Isa. 30:33' }
       ]
     }
   ];
@@ -144,7 +142,7 @@
     _answer(i) {
       const d = this.data;
       this.picked = i;
-      if (d.lines[i] === d.key) {
+      if (i === d.key) {
         this.verdict = 1;
         this.hold = RIGHT_HOLD;
         PG.audio.sfx('choice');
@@ -240,10 +238,13 @@
 
       // The charge, in the room's voice, and the candle in its niche.
       PG.text.draw(ctx, 'THEY SAY', 30, 20, C.goldLit, 1);
-      const charge = PG.text.wrap(this.verdict === 1 ? d.answer
+      const key = d.lines[d.key];
+      const said = this.verdict === 1
+        ? 'It is written: ' + key.q + ' (' + key.ref + ')'
         : this.verdict === -1 ? 'That is not the answer to the charge.'
           : this.verdict === 2 ? 'The candle is out.'
-            : d.charge, 54);
+            : d.charge;
+      const charge = PG.text.wrap(said, 54);
       const chargeColor = this.verdict === 1 ? C.goldLit
         : this.verdict === -1 ? C.bloodLit
           : this.verdict === 2 ? C.stoneLit : C.parchment;
@@ -255,14 +256,15 @@
       // a thumb finds one without aiming at a word.
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
-        const line = d.lines[i];
-        const isKey = line === d.key;
+        const item = d.lines[i];
+        const isKey = i === d.key;
         let color = '#241a12';
+        let refColor = C.clay;
         if (this.verdict === 1 && isKey) color = C.goldDark;
-        else if (this.verdict === -1) color = 'rgba(36,26,18,0.45)';
-        else if (this.verdict === 2) color = 'rgba(36,26,18,0.32)';
-        if (this.verdict === 1 && !isKey) color = 'rgba(36,26,18,0.35)';
-        if (this.verdict === -1 && r.i === this.picked) color = C.blood;
+        else if (this.verdict === -1) { color = 'rgba(36,26,18,0.45)'; refColor = 'rgba(69,48,29,0.45)'; }
+        else if (this.verdict === 2) { color = 'rgba(36,26,18,0.32)'; refColor = 'rgba(69,48,29,0.3)'; }
+        if (this.verdict === 1 && !isKey) { color = 'rgba(36,26,18,0.35)'; refColor = 'rgba(69,48,29,0.3)'; }
+        if (this.verdict === -1 && r.i === this.picked) { color = C.blood; refColor = C.blood; }
 
         // a rule under each row, the way a ruled page is ruled
         ctx.fillStyle = 'rgba(69,48,29,0.22)';
@@ -271,8 +273,12 @@
           ctx.fillStyle = 'rgba(184,134,42,0.22)';
           ctx.fillRect(r.x + 4, r.y, r.w - 8, r.h - 3);
         }
-        const lines = PG.text.wrap(line, LINE_CHARS);
-        PG.text.drawLines(ctx, lines, r.x + 8, r.y + 4, color, 1, 9);
+        const lines = PG.text.wrap(item.q, LINE_CHARS);
+        PG.text.drawLines(ctx, lines, r.x + 8, r.y + 3, color, 1, 9);
+        // The reference under the sentence, right-aligned, the way a printed
+        // margin note sits: the page is the verse and its citation, both.
+        PG.text.draw(ctx, item.ref,
+          r.x + r.w - 8 - PG.text.width(item.ref, 1), r.y + r.h - 13, refColor, 1);
       }
 
       PG.text.draw(ctx, 'TAP THE LINE THAT ANSWERS HIM', 30, 245, C.stone, 1);

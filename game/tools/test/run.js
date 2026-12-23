@@ -882,7 +882,7 @@ async function main() {
   book.tap({ x: 470, y: 20 });
   check('a tap outside the page answers nothing', book.verdict === 0 && book.page === 0);
 
-  const wrongRow = pageRows.find((r) => book.data.lines[r.i] !== book.data.key);
+  const wrongRow = pageRows.find((r) => r.i !== book.data.key);
   book.tap({ x: wrongRow.x + 4, y: wrongRow.y + 4 });
   check('a line that does not answer costs a whole burn state',
     book.verdict === -1 && book.state() === 2, book.burn);
@@ -915,7 +915,7 @@ async function main() {
   check('the book opens again on a fresh run', book.start() === true);
   let answered = 0;
   for (let p = 0; p < 3; p++) {
-    const keyRow = book.layout().find((r) => book.data.lines[r.i] === book.data.key);
+    const keyRow = book.layout().find((r) => r.i === book.data.key);
     check('charge ' + (p + 1) + ' has its key line on the page', !!keyRow);
     if (!keyRow) break;
     const before = book.burn;
@@ -933,7 +933,8 @@ async function main() {
     g.dlg.scene && g.dlg.scene.id);
   if (g.dlg.active) g.dlg.end();
 
-  // Every quoted line has to be Bunyan's, or the page reads as a puzzle.
+  // Every quoted line has to be Bunyan's, with the reference he printed against
+  // it, or the page reads as a puzzle instead of scripture.
   const srcPath = path.join(ROOT, '..', 'pg131.txt');
   const bunyan = fs.existsSync(srcPath) ? fs.readFileSync(srcPath, 'utf8') : '';
   const norm = (s) => s.replace(/[\u2018\u2019]/g, "'")
@@ -943,22 +944,45 @@ async function main() {
   check('the Bunyan source is here to check the pages against',
     hay.length > 100000, bunyan.length + ' bytes');
   let unquoted = 0;
+  let misquoted = 0;
   let quoted = 0;
+  let wrapped = 0;
   for (let p = 0; p < 3; p++) {
     book.page = p;
     const d = book.data;
     check('charge ' + (p + 1) + ' keeps its key on the page',
-      d.lines.indexOf(d.key) >= 0, d.key);
+      d.key >= 0 && d.key < d.lines.length, d.key);
     d.lines.forEach((line) => {
       quoted++;
-      if (hay.indexOf(norm(line)) < 0) {
+      const q = norm(line.q);
+      const at = hay.indexOf(q);
+      if (at < 0) {
         unquoted++;
-        if (unquoted <= 3) check('  not in Bunyan: ' + line.slice(0, 40), false);
+        if (unquoted <= 3) check('  not in Bunyan: ' + line.q.slice(0, 40), false);
+        return;
+      }
+      // The reference has to be the one the book prints for that sentence.
+      const tail = hay.slice(at + q.length, at + q.length + 400);
+      const m = tail.match(/\[([^\]]*)\]/);
+      if (!m || norm(m[1]) !== norm(line.ref)) {
+        misquoted++;
+        if (misquoted <= 3) {
+          check('  wrong reference for "' + line.q.slice(0, 30) + '": ' + line.ref, false);
+        }
+      }
+      // Two lines of text and a citation line are what the row is cut for.
+      if (g.text.wrap(line.q, 31).length > 2 || g.text.width(line.ref, 1) > 188) {
+        wrapped++;
+        if (wrapped <= 3) check('  does not fit its row: ' + line.q.slice(0, 30), false);
       }
     });
   }
   check('every line on the three pages is Bunyan\'s own text',
     unquoted === 0, unquoted + ' of ' + quoted + ' unquoted');
+  check('every line carries the reference Bunyan printed against it',
+    misquoted === 0, misquoted + ' of ' + quoted + ' misquoted');
+  check('every line and its reference fit the ruled row',
+    wrapped === 0, wrapped + ' of ' + quoted + ' too long');
   book.stop();
   g.dlg.end();
 

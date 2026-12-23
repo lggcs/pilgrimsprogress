@@ -450,8 +450,10 @@ then drives the real game loop. It checks:
   candle burns down and ends the room with `answeredRoom`, three right answers set
   `keptSilence` and cost no candle time, and the book cannot be reopened on either
   flag;
-- every one of the 24 lines on the three book pages appears in Bunyan's text
-  (`pilgrimsprogress/pg131.txt`), with whitespace and case normalised;
+- every one of the 24 lines on the three book pages is a sentence Bunyan set down,
+  with the reference he printed against it: the text and the citation are both
+  checked word for word against `pilgrimsprogress/pg131.txt`, and each line is
+  proved to fit its ruled row at one line of text per column of the leaf;
 - walking east into the Slough sinks the player and brings Help without the
   player seeking it;
 - wading into the mire slows the player, and sinking takes seconds of walking
