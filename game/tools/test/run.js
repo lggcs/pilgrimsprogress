@@ -509,14 +509,14 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 9 zones', zoneIds.length === 9, zoneIds.join(', '));
+  check('has 10 zones', zoneIds.length === 10, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
   check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
-  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate',
+  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate -> hill',
     chainResult.chain.map((z) => z.id).join('>') ===
-    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate',
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill',
     chainResult.chain.map((z) => z.id).join(' > '));
   check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
 
@@ -583,9 +583,14 @@ async function main() {
     check('entry scene completes: ' + z.id + ' / ' + z.entry, r.ok, r.error || (r.steps + ' steps'));
     if (!r.ok) break;
   }
-  check('walked all eight zones in order', visitedZones.length === 8, visitedZones.join(' > '));
+  check('walked all nine zones in order', visitedZones.length === 9, visitedZones.join(' > '));
   check('act I sets act1.done', g.flags.has('act1.done'));
-  check('act I crosses the gate', g.flags.has('crossed'));
+  // The crossing happens at the cross, not at the gate: the hill's own scene is
+  // where the burden goes, so the honest path plays it the way a player does.
+  const rcross = playScene('act1.hill.cross', { pick: 'first' });
+  check('the cross scene completes', rcross.ok, rcross.error || (rcross.steps + ' steps'));
+  check('act I takes the burden off him at the cross', g.flags.has('crossed'));
+  check('act I gives him the roll', g.flags.item('roll'));
   check('journal recorded entries along the way', g.state.journal.length > 0, g.state.journal.length + ' entries');
   const uniqueJournal = new Set(g.state.journal.map((e) => e.id));
   check('journal entries are unique', uniqueJournal.size === g.state.journal.length,

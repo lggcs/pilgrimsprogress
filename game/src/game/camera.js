@@ -9,6 +9,11 @@
     x: 0,
     y: 0,
     zoom: 1,
+    // Some places are about what stands above the walker -- a cross on a rise, a
+    // cottage chimney -- and a frame centred on his feet cuts the top off them. A
+    // zone may lift the frame by declaring `camY`, in world pixels; negative looks
+    // up the map. Everything else stays centred.
+    biasY: 0,
 
     viewW() { return PG.W / this.zoom; },
     viewH() { return PG.H / this.zoom; },
@@ -17,7 +22,7 @@
       const vw = this.viewW();
       const vh = this.viewH();
       const targetX = tx - vw / 2;
-      const targetY = ty - vh / 2;
+      const targetY = ty - vh / 2 + this.biasY;
       const maxX = Math.max(0, mapW - vw);
       const maxY = Math.max(0, mapH - vh);
       const t = Math.min(1, dt * 7);
@@ -36,7 +41,7 @@
       const vw = this.viewW();
       const vh = this.viewH();
       this.x = PG.util.clamp(tx - vw / 2, 0, Math.max(0, mapW - vw));
-      this.y = PG.util.clamp(ty - vh / 2, 0, Math.max(0, mapH - vh));
+      this.y = PG.util.clamp(ty - vh / 2 + this.biasY, 0, Math.max(0, mapH - vh));
     },
 
     toWorld(p) { return { x: p.x / this.zoom + this.x, y: p.y / this.zoom + this.y }; },

@@ -104,6 +104,13 @@
     '`': { t: [1, 12], solid: true },  // 98  door
     '7': { t: [0, 13], solid: true },  // 105 door, upper
 
+    // The hill past the wicket, ids 107-109: the rock the hill is made of, and the
+    // Sepulchre cut into that same rock -- a head and a mouth, because the mouth
+    // is a doorway two tiles tall and the book's burden goes in at it.
+    "'": { t: [2, 13], solid: true },   // 107 tomb mouth
+    '"': { t: [3, 13], solid: true },   // 108 tomb mouth, upper
+    '\\': { t: [4, 13], solid: true },  // 109 rock face
+
     'F': { t: [0, 0], kind: 0, interior: true },
     'f': { v: [[0, 0], [1, 0]], kind: 0, interior: true },
     'R': { t: [2, 0], kind: 0, interior: true },
@@ -300,6 +307,32 @@
       return h < 0.5 ? '.' : ',';
     }
 
+    if (kind === 'hill') {
+      // The way up to the cross. The highway is fenced on either side with a wall,
+      // and Bunyan names that wall Salvation, so the road here is a walled lane
+      // climbing through green: rock breaking out of the bank above it, flowers
+      // and boulders on the ground falling away below. The wall is what makes the
+      // climb read as a way and not as a field with a cross dropped in it.
+      if (y <= 1) return h < 0.42 ? 'j' : (g < 0.18 ? 'p' : '\\');
+      if (y <= 5) {
+        if (g < 0.07) return 'g';
+        if (g < 0.11) return '*';
+        if (g < 0.15) return 'j';
+        return h < 0.5 ? '.' : ',';
+      }
+      if (y <= 7) {
+        if (g < 0.05) return 'i';
+        if (g < 0.1) return '*';
+        return h < 0.5 ? '.' : ',';
+      }
+      if (y === 8) return 'b';
+      if (y <= 11) return h < 0.86 ? '=' : '-';
+      if (y === 12) return 'b';
+      if (y === 13) return h < 0.12 ? 'g' : (h < 0.5 ? '.' : ',');
+      if (y === 14) return g < 0.12 ? 'o' : (h < 0.5 ? '.' : ',');
+      return h < 0.07 ? 'o' : (g < 0.06 ? 'p' : (h < 0.5 ? '.' : ','));
+    }
+
     if (kind === 'interior') {
       if (y <= 2) return 'W';
       if (y === 3) return h < 0.5 ? 'F' : 'f';
@@ -422,7 +455,9 @@
       }
       this.player = PG.actor.make({
         id: 'player',
-        sprite: PG.flags.item('roll') ? 'christian' : (PG.flags.has('burdened') || !PG.flags.has('crossed') ? 'christian_burden' : 'christian'),
+        // Past the cross the figure is a different one: the third Shining One
+        // clothes him, so a reload must not put the rags and the load back on.
+        sprite: PG.flags.has('crossed') ? 'christian_raiment' : (PG.flags.has('burdened') || !PG.flags.item('roll') ? 'christian_burden' : 'christian'),
         x: start.x,
         y: start.y,
         speed: PG.flags.has('crossed') ? 72 : 56,
@@ -592,7 +627,27 @@
         // a line and turn round (a carriage down the middle of the road).
         if (!this.talking) this.roam(a, dt);
         PG.actor.update(a, dt, this);
+        // A thing thrown ends when it arrives: the burden has no home to walk
+        // back to, and an actor left standing at the tomb mouth would be a sack
+        // beside the door for the rest of the level.
+        if (a.tumble && !a.path.length) {
+          a.tumble = false;
+          a.hidden = true;
+        }
       });
+
+      // A place that speaks. Tapping a person is how the street talks; a stretch
+      // of ground does it by being walked into -- the footing of the cross -- and
+      // the flag it sets is what keeps the scene from playing twice.
+      const triggers = this.zone.triggers || [];
+      for (let i = 0; i < triggers.length; i++) {
+        const tr = triggers[i];
+        if (tr.once && PG.flags.has(tr.once)) continue;
+        if (p.x < tr.x || p.x > tr.x + (tr.w || T)) continue;
+        if (tr.y !== undefined && (p.y < tr.y || p.y > tr.y + (tr.h || T))) continue;
+        if (tr.once) PG.flags.set(tr.once);
+        if (tr.scene) { this.startScene(tr.scene); break; }
+      }
 
       if (this.pendingTalk) {
         const a = this.pendingTalk;
@@ -679,6 +734,43 @@
       a.flip = a.x > this.player.x;
       if (a.scene) this.startScene(a.scene);
       else if (a.look) this.startScene('look.' + a.id);
+    },
+
+    // The burden leaves him at the cross, and it is the only one of it in the game.
+    // It does not walk: it is let go from his back, it tumbles down the bank, and
+    // it is gone into the mouth of the sepulchre. The path is given as points
+    // rather than found, because a thing that falls does not keep to the road.
+    looseBurden() {
+      const a = this.actors.filter((x) => x.id === 'burden')[0];
+      const p = this.player;
+      if (!a || !p) return false;
+      const mouthX = 71 * T + 9;
+      const mouthY = 13 * T + 13;
+      a.hidden = false;
+      a.x = p.x - 4;
+      a.y = p.y - 14;
+      a.speed = 92;
+      a.tumble = true;
+      a.path = [
+        { x: p.x + 14, y: p.y + 12 },
+        { x: p.x + 46, y: p.y + 26 },
+        { x: mouthX - 34, y: mouthY - 30 },
+        { x: mouthX - 10, y: mouthY - 10 },
+        { x: mouthX, y: mouthY }
+      ];
+      return true;
+    },
+
+    // Three come to him while he stands weeping, and they stand where he can see
+    // them: on the rise, either side of the cross.
+    shiningOnes() {
+      this.actors.forEach((a) => {
+        if (a.id.indexOf('shining') === 0) {
+          a.hidden = false;
+          a.dir = 'down';
+          a.flip = false;
+        }
+      });
     },
 
     // A line the villager will say when the dreamer comes near. The cast lists

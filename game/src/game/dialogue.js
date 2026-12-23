@@ -18,6 +18,12 @@
     woman: { name: 'The Woman at the Door', sprite: 'street_woman' },
     dame: { name: "The Draper's Wife", sprite: 'street_woman' },
     neighbour: { name: 'The Neighbour', sprite: 'pliable' },
+    // The three who come to him at the cross, and speak in the order Bunyan
+    // gives them: the first forgives, the second clothes, the third marks and
+    // hands him the roll.
+    shining1: { name: 'The First Shining One', sprite: 'shining' },
+    shining2: { name: 'The Second Shining One', sprite: 'shining' },
+    shining3: { name: 'The Third Shining One', sprite: 'shining' },
     narrator: { name: '', sprite: null }
   };
 

@@ -396,6 +396,35 @@ def plant_staff(rows, view):
     return [''.join(r) for r in grid]
 
 
+# The light about the head of one of the Shining Ones: two rows of gold centred on
+# the crown, pale over gold because the light comes from above. It is drawn on
+# after the head, not before -- a face patch is cut from the plain body and is
+# blank over the crown, so a light put on first would be cut away from the cell
+# that carries the expression and the face cell would stop matching the stand.
+HALO_SPANS = [(0, 8, 15, 'y'), (1, 7, 16, 'o')]
+
+# Hands at the sleeve ends: a lit row over a shadowed one, kept inside the garment's
+# outline so that the silhouette -- and with it all nine cells of the walk -- does
+# not change. Two hands in front and behind, one on the arm the profile shows.
+HAND_SPANS = {
+    'front': [(22, 6, 7, 'S'), (22, 16, 17, 'S'),
+              (23, 6, 7, 's'), (23, 16, 17, 's')],
+    'side': [(22, 13, 14, 'S'), (23, 13, 14, 's')],
+}
+
+
+def stencil(rows, spans):
+    """Paint (row, x0, x1, symbol) spans onto a cell; each span sets one symbol."""
+    grid = [list(r) for r in rows]
+    for y, x0, x1, ch in spans:
+        if not 0 <= y < len(grid):
+            continue
+        for x in range(x0, x1 + 1):
+            if 0 <= x < CELL_W:
+                grid[y][x] = ch
+    return [''.join(r) for r in grid]
+
+
 # ---------------------------------------------------------------------------
 # Figures. `faces` are extra front-stand heads, drawn from row 0 of the cell.
 # ---------------------------------------------------------------------------
@@ -574,11 +603,32 @@ FACE_WELCOME = [
     '........kkkkkkkk........',
 ]
 
+# Serene: the Welcome face with the grin taken out. Brows up a row so the eyes are
+# not anxious, and a level closed mouth -- a face that is calm rather than glad,
+# which is what a messenger standing at the cross has any business wearing.
+FACE_SERENE = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHShhSShhSHk......',
+    '......kSSSSSSSSSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSmmmmSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
 FIGURES = {}
 
 
 def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
-           sack=False, body='adult', faces=(), bearded=False, staff=False):
+           sack=False, body='adult', faces=(), bearded=False, staff=False,
+           sash=None, sash_color=None, hands=False, halo=False):
     if body == 'adult':
         front, side = ADULT_FRONT, ADULT_SIDE
         head_rows = (3, 12)
@@ -594,6 +644,18 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
     else:
         raise ValueError(body)
 
+    # The garments go on before the back view is derived, so the sash and the hands
+    # are where they belong from behind as well as in front.
+    if halo:
+        front = stencil(front, HALO_SPANS)
+        side = stencil(side, HALO_SPANS)
+    if hands:
+        front = stencil(front, HAND_SPANS['front'])
+        side = stencil(side, HAND_SPANS['side'])
+    if sash is not None:
+        front = belt(front, sash)
+        side = belt(side, sash)
+
     back = to_back(front, head_rows)
     if bearded:
         front = beard(front, BEARD_FRONT)
@@ -604,6 +666,13 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
     face_cell = compose(front, faces[0]) if faces else None
     if face_cell and bearded:
         face_cell = beard(face_cell, BEARD_FRONT)
+    # A patch is rows 0..13 of the body and blank over the crown, so anything worn
+    # above the head is painted again onto the expression cell to keep its
+    # silhouette the standing cell's.
+    if face_cell and halo:
+        face_cell = stencil(face_cell, HALO_SPANS)
+    if face_cell and hands:
+        face_cell = stencil(face_cell, HAND_SPANS['front'])
     if sack:
         front = burden(front, 'front')
         back = burden(back, 'back')
@@ -617,6 +686,13 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         'm': K, 'd': hair,
         'c': '#94703f', 'q': '#45301d', 'e': '#8ec9df',
     }
+    # `q` is the belt, the strap and the staff, so recolouring it is what turns the
+    # robe's belt into a sash on the one figure that wears cloth rather than rope.
+    if sash_color:
+        legend['q'] = sash_color
+    if halo:
+        legend['o'] = '#dfb04a'
+        legend['y'] = '#fbeaa8'
     cells = {
         'front-stand': front,
         'front-step': step(front, [-1, 1]),
@@ -703,6 +779,25 @@ figure('street_man',
        skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
        tunic='#7a6a45', tunic2='#54492e', leg='#45301d', boot='#241a12',
        bearded=True, faces=[FACE_EAGER])
+
+# The raiment: the same man at the cross, out of the rags and into new cloth. Every
+# part of him is christian's -- height, head, face, boots, gait -- except the coat.
+# The linen is bright and its shadow runs cool, which is what makes the change of
+# clothes read on the road at 32 px instead of looking like the same coat relit.
+figure('christian_raiment',
+       skin='#5f3c22', skin2='#94643c', hair='#241a12', hair2='#3d2c1c',
+       tunic='#e8e4d2', tunic2='#a3b3bf', leg='#45301d', boot='#241a12',
+       sash=22, sash_color='#33597a', faces=[FACE_AFRAID])
+
+# One of the three Shining Ones who meet him at the cross: a white robe with the
+# light about the head drawn as a gold band above the crown, hands out of the
+# sleeves, and the belt at the waist that keeps a man's robe from reading as the
+# woman's gown. Brightness is the whole figure -- at 2x on a phone it has to be the
+# white thing on the screen, so the robe is near-white and only the boots go dark.
+figure('shining',
+       skin='#9c6b45', skin2='#cfae86', hair='#d9c894', hair2='#a8955f',
+       tunic='#f6f5ee', tunic2='#b7c6d6', leg='#45301d', boot='#241a12',
+       body='robed', hands=True, halo=True, faces=[FACE_SERENE])
 
 
 # ---------------------------------------------------------------------------

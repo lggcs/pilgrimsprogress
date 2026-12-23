@@ -105,9 +105,9 @@
       ],
       end: [
         { text: 'Now, at the gate, the burden on his back was no lighter; but there was a roof over him, and a man who knew his name, and the road went on.', who: 'narrator' },
-        { set: ['act1.done', 'crossed'] },
+        { set: 'act1.done' },
         { trust: ['christian', 1] },
-        { text: 'END OF ACT I', who: 'narrator', stage: true },
+        { text: 'The road past the gate climbs, and the wall along it has a name.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -148,7 +148,7 @@
     ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.gate.knock',
-    exitTo: null,
+    exitTo: 'act1.hill',
     cast: [
       { id: 'goodwill', sprite: 'goodwill', x: 900, y: 10 * PG.TILE + 8, scene: 'act1.gate.goodwill' }
     ]

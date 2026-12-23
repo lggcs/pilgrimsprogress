@@ -284,6 +284,199 @@ def wheels(g, cx, cy, r, turn):
     px(g, cx, cy, 'f')
 
 
+def burden():
+    """The pack of rags and linen that has been on the pilgrim's back since the
+    cottage, in the four frames of it coming off him at the cross: slipping from
+    the shoulder still whole, tipping onto a corner, tumbling with the straps
+    flying, and small and far as it goes out of sight. It carries no ground
+    shadow, so the mass has to read against the grass on its own lit rim: the
+    linen is the lightest thing in the cell and the underside is left in clay
+    and earth. Each frame sits on the bottom row, where the weight is."""
+    def lump(g, spans, body='n', lit='l', shade='c', deep='e'):
+        """A sack-shaped mass from per-row spans, shaded from the top left: the
+        lit rim along the top, the far side turning away, and the weight along
+        the bottom edge, which is all the shadow this thing is allowed."""
+        solid = set()
+        for y, x0, x1 in spans:
+            for x in range(x0, x1 + 1):
+                solid.add((x, y))
+                px(g, x, y, body)
+        for x, y in solid:
+            if (x, y + 1) not in solid:
+                px(g, x, y, deep)
+            elif (x + 1, y) not in solid:
+                px(g, x, y, shade)
+            elif (x, y - 1) not in solid:
+                px(g, x, y, lit)
+        return g
+
+    def strap(g, pts):
+        """A dark strap laid over the cloth with its own edge showing below, so
+        it reads as leather over linen and not as a hole in it."""
+        for x, y in pts:
+            px(g, x, y, 'k')
+            px(g, x, y + 1, 's')
+
+    # (a) still whole, and sliding off the right shoulder: a fat tilted sack,
+    # heavy to the lower left, one corner just touching the road
+    slipping = canvas(24, 24)
+    lump(slipping, [
+        (7, 12, 16), (8, 10, 18), (9, 9, 19), (10, 8, 19), (11, 7, 20),
+        (12, 6, 20), (13, 6, 20), (14, 5, 19), (15, 5, 19), (16, 5, 18),
+        (17, 6, 18), (18, 6, 17), (19, 7, 17), (20, 8, 16), (21, 8, 16),
+        (22, 9, 15), (23, 9, 15)])
+    # the tied mouth of it, whipped over the top as the weight goes
+    rect(slipping, 13, 5, 16, 6, 'n')
+    px(slipping, 14, 4, 'l')
+    px(slipping, 15, 4, 'n')
+    px(slipping, 16, 5, 'c')
+    px(slipping, 12, 6, 'c')
+    # the patches: a red wool square, a paler linen one, and a stitch or two
+    rect(slipping, 9, 18, 12, 20, 'm')
+    px(slipping, 10, 17, 'r')
+    px(slipping, 12, 19, 'r')
+    px(slipping, 11, 20, 'r')
+    rect(slipping, 15, 14, 17, 15, 'l')
+    px(slipping, 16, 16, 'c')
+    # the strap that held it on him, across the face of the cloth
+    strap(slipping, [(7, 16), (8, 15), (9, 15), (10, 14), (11, 14), (12, 13),
+                     (13, 13), (14, 12), (15, 12), (16, 11), (17, 11), (18, 10)])
+
+    # (b) tipping over, a corner down: the sack has turned on its axis and the
+    # mouth is thrown out to the left
+    tipping = canvas(24, 24)
+    lump(tipping, [
+        (9, 9, 12), (10, 7, 14), (11, 6, 16), (12, 5, 17), (13, 5, 18),
+        (14, 6, 19), (15, 7, 19), (16, 8, 19), (17, 9, 19), (18, 10, 18),
+        (19, 11, 18), (20, 12, 17), (21, 13, 16), (22, 13, 15), (23, 13, 15)])
+    # the mouth, thrown out to the left and hanging on to the cloth
+    rect(tipping, 9, 7, 11, 8, 'n')
+    px(tipping, 9, 6, 'l')
+    px(tipping, 12, 7, 'c')
+    px(tipping, 8, 8, 'c')
+    rect(tipping, 12, 18, 14, 19, 'm')
+    px(tipping, 13, 17, 'r')
+    px(tipping, 15, 20, 'c')
+    strap(tipping, [(9, 13), (10, 14), (11, 14), (12, 15), (13, 15), (14, 16),
+                    (15, 16), (16, 17), (17, 17), (18, 18)])
+    px(tipping, 8, 12, 'k')
+    px(tipping, 7, 13, 's')
+
+    # (c) tumbling away, rounder now, the straps off and flying
+    tumbling = canvas(24, 24)
+    lump(tumbling, [
+        (11, 13, 17), (12, 11, 19), (13, 10, 20), (14, 9, 21), (15, 9, 21),
+        (16, 9, 21), (17, 9, 20), (18, 10, 20), (19, 10, 19), (20, 11, 18),
+        (21, 12, 17), (22, 13, 16), (23, 13, 15)])
+    # the strap ends, whipping out of the cloth and up: every step is a whole
+    # pixel sideways or down so the line stays joined and reads as a strap
+    for x, y in [(11, 15), (10, 15), (9, 14), (8, 14), (8, 13), (7, 13), (7, 12)]:
+        px(tumbling, x, y, 'k')
+    for x, y in [(19, 13), (20, 13), (21, 12), (22, 12)]:
+        px(tumbling, x, y, 'k')
+    # the neck of the sack, whirled round to trail up and to the right
+    rect(tumbling, 17, 10, 19, 11, 'n')
+    px(tumbling, 20, 10, 'c')
+    px(tumbling, 18, 9, 'l')
+    px(tumbling, 16, 12, 'c')
+    rect(tumbling, 12, 17, 14, 18, 'm')
+    px(tumbling, 13, 16, 'r')
+
+    # (d) small and far, the last of it going out of sight: eight pixels of sack
+    # with one strap trailing behind, and no more than that
+    far = canvas(24, 24)
+    lump(far, [(18, 17, 19), (19, 16, 20), (20, 16, 21), (21, 16, 21),
+               (22, 17, 20), (23, 18, 19)])
+    px(far, 19, 21, 'm')
+    px(far, 15, 20, 'k')
+    px(far, 15, 21, 'k')
+    px(far, 14, 21, 'k')
+    px(far, 14, 22, 'k')
+
+    return {'cellw': 24, 'h': 24,
+            'frames': [rows_of(slipping), rows_of(tipping), rows_of(tumbling), rows_of(far)]}
+
+
+def handcart():
+    """A two-wheeled hand barrow of the kind that stands in a street: a plank
+    bed on two spoked wheels, the two handles out the back at a man's hand
+    height, and a load of two tied sacks with a folded cloth against the front
+    board. It is built low and open on purpose -- the gig is what a horse draws,
+    this is what a man pushes -- and the whole thing stays inside 48 px so it
+    keeps the street's spacing. Frame two turns the spokes half a step, which is
+    the whole difference between standing and being pushed."""
+    def build(turn):
+        g = canvas(48, 32)
+
+        # the bed: three planks end to end on edge, with the light along the top
+        rect(g, 5, 16, 43, 19, 'J')
+        rect(g, 5, 16, 43, 16, 'e')
+        for x in (11, 17, 23, 29, 35, 41):
+            px(g, x, 17, 's')
+        # the front board, low enough to see the load over it and no taller
+        rect(g, 42, 14, 44, 19, 'J')
+        rect(g, 42, 14, 44, 14, 'e')
+        px(g, 44, 15, 's')
+
+        # the handles, out the back at hip height: the near rail in the light,
+        # the far one a little lower and darker with a short riser up to the
+        # bed, which in a side view is all you get of a second handle
+        rect(g, 1, 19, 7, 20, 'e')
+        rect(g, 1, 19, 2, 20, 'c')
+        rect(g, 2, 22, 7, 23, 's')
+        px(g, 7, 21, 's')
+
+        # the first sack: round-bellied, leaning back on the bed, tied at the neck
+        rect(g, 9, 8, 21, 15, 'n')
+        rect(g, 10, 7, 20, 7, 'n')
+        rect(g, 13, 4, 17, 6, 'n')
+        rect(g, 9, 15, 21, 15, 'c')
+        rect(g, 9, 9, 9, 14, 'c')
+        rect(g, 21, 8, 21, 14, 'c')
+        rect(g, 10, 8, 12, 9, 'l')
+        px(g, 20, 8, 'l')
+        rect(g, 12, 7, 18, 7, 'k')
+        px(g, 13, 4, 'l')
+        px(g, 17, 5, 'n')
+        px(g, 14, 8, 'k')
+        px(g, 15, 9, 's')
+
+        # the second sack, smaller, shoved in against the first so they press
+        # into one another and no daylight shows between them
+        rect(g, 22, 11, 29, 15, 'n')
+        rect(g, 23, 10, 28, 10, 'n')
+        rect(g, 24, 8, 26, 9, 'n')
+        rect(g, 22, 15, 29, 15, 'c')
+        rect(g, 22, 12, 22, 14, 'c')
+        rect(g, 29, 11, 29, 14, 'c')
+        rect(g, 23, 11, 24, 12, 'l')
+        px(g, 26, 8, 'l')
+        rect(g, 23, 10, 28, 10, 'k')
+
+        # the folded cloth against the front board, a wool stripe through it
+        rect(g, 30, 12, 39, 15, 'l')
+        rect(g, 30, 14, 39, 15, 'n')
+        rect(g, 30, 15, 39, 15, 'c')
+        rect(g, 33, 12, 34, 15, 'm')
+        rect(g, 39, 12, 39, 13, 'c')
+        px(g, 37, 13, 'c')
+
+        # the wheels: an axle set forward of the middle, the way a barrow puts
+        # the weight on the wheel and leaves a long pair of handles behind it;
+        # the far one shows only as its rim past the near one, so the spokes of
+        # the two never tangle into noise
+        rim = canvas(48, 32)
+        ring(rim, 35, 25, 6, 'k')
+        for y in range(20, 32):
+            for x in range(29, 43):
+                if rim[y][x] != '.' and (x - 30) ** 2 + (y - 25) ** 2 > 36:
+                    px(g, x, y, 'k')
+        wheels(g, 30, 25, 6, turn)
+        return rows_of(g)
+
+    return {'cellw': 48, 'h': 32, 'frames': [build(0), build(1)]}
+
+
 def candle():
     """The parlour candle on its brass saucer, four burn states: lit, half burnt,
     guttering, snuffed. The book lays the strip out tallest first, because the
@@ -344,6 +537,8 @@ CREATURES = {
     'cat': cat(),
     'chicken': chicken(),
     'carriage': carriage(),
+    'burden': burden(),
+    'handcart': handcart(),
     'candle': candle(),
 }
 

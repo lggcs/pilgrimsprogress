@@ -260,7 +260,15 @@ stacked under a roof.
   boulders and a dead tree;
 - **the gate** — a coursed wall with a cap course, two posts, and the wicket
   itself, with Goodwill on the road below it;
-- **the cross** — arms, upright and footing, on the rise past Sinai.
+- **the cross** — arms, two courses of upright and the footing it stands on, on a
+  grassy rise where the wall opens for it, so it reads as a cross on the skyline
+  rather than as a signpost;
+- **the hill** (ids 107–109) — the wall of Salvation running in courses on both
+  sides of the road, and the Sepulchre cut into the rock beside it: a
+  round-headed doorway with a dressed ring of voussoirs, its mouth open one tile
+  below the head, the whole thing cut from the same `rock face` tile as the bank
+  it sits in. The rock is tooled in five-row courses, so the tomb does not look
+  pasted onto the hill.
 
 
 The house is authored rather than generated: three 13×9 rooms (parlour with the
@@ -303,7 +311,7 @@ its spec.
 
 ## What is playable
 
-Eight zones on the chain, in order, with flags and journal entries carrying
+Nine zones on the chain, in order, with flags and journal entries carrying
 state forward, and one house off it:
 
 | Zone | What happens | The choice it asks |
@@ -315,7 +323,8 @@ state forward, and one house off it:
 | `act1.slough` | the Slough of Despond: a tap-to-struggle mechanic, then Help | struggle out; Help's question |
 | `act1.wiseman` | Mr. Worldly Wiseman's shortcut, the mountain, the cry | yield / ask / refuse |
 | `act1.evangelist` | Evangelist returns; confession | honest / hope / silent |
-| `act1.gate` | the gate, Goodwill, the knock and the answer | neighbours / Pliable / refuse → then the act ends |
+| `act1.gate` | the gate, Goodwill, the knock and the answer | neighbours / Pliable / refuse |
+| `act1.hill` | the highway fenced with the wall called Salvation, the climb, the cross | none — the place asks nothing, it answers |
 
 Systems wired and exercised: flags and intents (no numeric stats), the journal
 (7 entries per page, tap the lower half to page), autosave + continue +
@@ -323,8 +332,10 @@ export-save, pause menu with 1×/2× text size and mute, the road map screen,
 procedural WebAudio cues (road / burden / gate) and effect one-shots, the
 slough minigame, and the book minigame in the draper's parlour.
 
-Reaching the gate ends the slice with an "END OF ACT I" card and sets
-`act1.done` + `crossed`.
+The gate is the end of the town and the start of the hill: the road past it climbs
+between walls, and walking up to the footing of the cross is the last scene of the
+act. There the load comes off, the third of the three Shining Ones clothes him,
+and `act1.done` and `crossed` are set with the roll in his hand.
 
 ## The street and the room
 
@@ -419,9 +430,12 @@ then drives the real game loop. It checks:
 
 - every referenced file exists (scripts, stylesheet, manifest, both icons);
 - `PG.content.validate()` is clean and the zone chain is
-  home → street → pursuit → talk → slough → wiseman → evangelist → gate;
+  home → street → pursuit → talk → slough → wiseman → evangelist → gate → hill;
 - every scene in the game reaches its end, and the "tap the first answer" path
-  walks all eight zones, sets `act1.done` and records 12 unique journal entries;
+  walks all nine zones, sets `act1.done` and records 12 unique journal entries;
+- the coda at the cross: walking into the rise starts the scene without being
+  asked, the burden leaves him (the scene sets `crossed`), he is given the roll,
+  and the figure and the speaker portrait are both the raiment from then on;
 - dialogue paginates at 1× and 2× text size and stays inside the font atlas;
 - save → read → apply round-trips flags, items, journal and zone;
 - the world builds a tilemap, the player walks without entering solids, and
@@ -517,13 +531,15 @@ pilgrimsprogress/
     src/game/         flags journal content camera tilemap nav actor dialogue
                       minigames/slough minigames/book world
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
-    src/content/act1/ z1_home … z8_gate z9_parlour
+    src/content/act1/ z1_home … z8_gate z9_parlour z10_hill
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_interior.png
-                      (128×112), sprites/*.png (twelve 72x96 sheets, a dog, a cat,
-                      a hen, an 80x48 gig and a 16x24 four-frame candle), icons/
+                      (128×112), sprites/*.png (thirteen 72x96 sheets, a dog, a
+                      cat, a hen, an 80x48 gig, a 16x24 four-frame candle and a
+                      24x24 four-frame burden), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
-                      tile-specs.py, creature-specs.py, test/run.js
+                      tile-specs.py, creature-specs.py, dump-zone.js, serve.py,
+                      test/run.js
 ```
 
 Save data lives in `localStorage` under `dreamers-road.save.v1`. To wipe a save,

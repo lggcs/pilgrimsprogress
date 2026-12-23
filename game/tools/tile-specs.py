@@ -1114,6 +1114,11 @@ def wicket():
 def cross(part):
     g = [list(r) for r in GRASS_A]
     if part == 'arms':
+        # The post runs up past the bar. Without it the wayside cross read as a T
+        # on the skyline, which is a thing you post a notice on and not a cross.
+        box(g, 1, 5, 6, 9, 'e')
+        box(g, 1, 5, 6, 6, 'c')
+        box(g, 1, 5, 9, 9, 's')
         box(g, 6, 8, 1, 14, 'e')
         box(g, 6, 6, 1, 14, 'c')
         box(g, 8, 8, 1, 14, 's')
@@ -1320,6 +1325,63 @@ def cross_base():
     box(g, 9, 9, 3, 12, 't')
     box(g, 13, 13, 3, 12, 's')
     box(g, 10, 12, 7, 8, 'J')
+    return rows_of(g)
+
+
+def rock_face(seed=161):
+    """The hill's bone: tooled stone in five-row courses. A lit course along the
+    top of each band, its shadow joint under it, and a vertical split in every
+    course set three columns on from the one above, so a wall of the stuff never
+    grows the same seam in a column twice. This is what the hill above the cross
+    is made of, and the tomb is cut into it -- which is why the tomb's own stone
+    is this stone and not another."""
+    g = blank('d')
+    for y in range(16):
+        c = y // 5
+        for x in range(16):
+            h = pick(x, y, seed + c)
+            if y % 5 == 4:
+                g[y][x] = 'J'
+            elif y % 5 == 0:
+                g[y][x] = 't' if h > 0.22 else 'd'
+            elif (x + c * 3) % 6 == 5:
+                g[y][x] = 'J'
+            elif h > 0.94:
+                g[y][x] = 't'
+            elif h < 0.05:
+                g[y][x] = 'J'
+    return rows_of(g)
+
+
+def tomb(part):
+    """The Sepulchre, cut in the rock beside the cross: a round-headed doorway
+    with a dressed ring of voussoirs, one tile of head and one of mouth, because a
+    mouth in a single 16-px tile is a keyhole in a hillside and this is the door
+    the whole book turns on. The dark is ink with a rim of night, so the mouth has
+    a depth to fall into and is not a black rectangle."""
+    g = [list(r) for r in rock_face()]
+    if part == 'head':
+        ring = {2: 1, 3: 2, 4: 3, 5: 4}
+        for y in range(2, 16):
+            half = ring.get(y, 5)
+            box(g, y, y, 8 - half, 7 + half, 'k')
+            g[y][8 - half] = 'b'
+            g[y][7 + half] = 'b'
+            g[y][7 - half] = 'w' if y == 2 else 't'
+            g[y][8 + half] = 't'
+    else:
+        box(g, 0, 11, 3, 12, 'k')
+        for y in range(12):
+            g[y][3] = 'b'
+            g[y][12] = 'b'
+        box(g, 12, 12, 3, 12, 'J')
+        box(g, 13, 13, 2, 13, 't')
+        box(g, 14, 14, 2, 13, 'd')
+        g[14][2] = 't'
+        g[14][13] = 't'
+        for x in range(16):
+            h = pick(x, 15, 163)
+            g[15][x] = 'G' if h > 0.74 else ('Z' if h > 0.3 else 'D')
     return rows_of(g)
 
 
@@ -1977,6 +2039,16 @@ FTILES[104] = chimney('dark')
 FNAMES[105] = 'town door, upper'
 FTILES[105] = door_head()
 
+# The hill and the cross. Past the gate the road climbs, and the hill is rock:
+# tooled courses for the mass of it, and the Sepulchre cut into that same rock
+# beside the three crosses, its mouth two tiles tall so a burden can go in at it.
+FNAMES[107] = 'tomb mouth'
+FTILES[107] = tomb('mouth')
+FNAMES[108] = 'tomb mouth, upper'
+FTILES[108] = tomb('head')
+FNAMES[109] = 'rock face'
+FTILES[109] = rock_face()
+
 
 def shape(tiles, names, tid):
     rows = tiles[tid]
@@ -2031,7 +2103,8 @@ def verify(path, ids=None):
     return diff(path, TILES, NAMES, ids or sorted(TILES))
 
 
-FIELD_IDS = [1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87)) + list(range(89, 106))
+FIELD_IDS = ([1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87))
+             + list(range(89, 106)) + [107, 108, 109])
 
 
 def verify_field(path, ids=None):
