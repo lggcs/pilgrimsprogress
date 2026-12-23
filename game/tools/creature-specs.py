@@ -153,6 +153,49 @@ def chicken():
     return {'cellw': 24, 'frames': [rows_of(down), rows_of(up)]}
 
 
+def sheep():
+    """A ewe on the mountain, seen from the side and facing right: a heavy fleece
+    with the wool scalloped along the back, short dark legs, and the head dipped to
+    graze in the first frame and lifted to look up the road in the second. Her cell
+    is 16 px wide, so the flock reads smaller than the men who keep it."""
+    def build(lift):
+        g = canvas(16)
+        # The fleece: a low, heavy mass, lit along the back and shadowed under the
+        # belly, with the locks drawn as separate scallops so it is wool, not a loaf.
+        rect(g, 1, 21, 9, 26, 'l')
+        rect(g, 2, 20, 8, 20, 'l')
+        for x in (2, 4, 6, 8):
+            px(g, x, 19, 'l')
+            px(g, x + 1, 19, 'l')
+        rect(g, 1, 25, 9, 26, 'n')
+        rect(g, 0, 22, 0, 24, 'l')
+        px(g, 0, 25, 'n')
+        # Four legs, dark and short, the fore pair set under the shoulder.
+        rect(g, 2, 27, 3, 30, 's')
+        rect(g, 7, 27, 8, 30, 's')
+        px(g, 2, 31, 'k')
+        px(g, 3, 31, 'k')
+        px(g, 7, 31, 'k')
+        px(g, 8, 31, 'k')
+        if lift:
+            rect(g, 9, 18, 10, 22, 'l')       # neck
+            rect(g, 10, 15, 14, 19, 'l')     # head
+            px(g, 11, 14, 'l')
+            px(g, 12, 14, 'l')               # ears
+            px(g, 14, 16, 'n')               # muzzle
+            px(g, 13, 16, 'k')               # eye
+        else:
+            rect(g, 9, 22, 10, 26, 'l')       # neck
+            rect(g, 10, 25, 14, 29, 'l')     # head down to graze
+            px(g, 11, 24, 'l')
+            px(g, 12, 24, 'l')
+            px(g, 14, 27, 'n')
+            px(g, 13, 26, 'k')
+        return rows_of(g)
+
+    return {'cellw': 16, 'frames': [build(False), build(True)]}
+
+
 def carriage():
     """A horse-drawn gig, 80 px long and 48 tall: the horse's ears stand level
     with the cab's roof and half again the height of the dreamer, because a horse
@@ -1103,6 +1146,7 @@ CREATURES = {
     'dog': dog(),
     'cat': cat(),
     'chicken': chicken(),
+    'sheep': sheep(),
     'carriage': carriage(),
     'burden': burden(),
     'handcart': handcart(),

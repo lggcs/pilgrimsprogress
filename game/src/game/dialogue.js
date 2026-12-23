@@ -52,6 +52,16 @@
     demas: { name: 'Demas', sprite: 'street_man' },
     vain: { name: 'Vain-confidence', sprite: 'street_man' },
     despair: { name: 'Giant Despair', sprite: 'despair' },
+    // The Delectable Mountains: four shepherds who own the flocks, and the lad out
+    // of the country of Conceit who will not come in at the gate.
+    knowledge: { name: 'Knowledge', sprite: 'shepherd' },
+    experience: { name: 'Experience', sprite: 'shepherd' },
+    watchful: { name: 'Watchful', sprite: 'shepherd' },
+    sincere: { name: 'Sincere', sprite: 'shepherd' },
+    ignorance: { name: 'Ignorance', sprite: 'street_man' },
+    // Beulah: the King's gardener, and the men in raiment that shone like gold.
+    gardener: { name: 'The Gardener', sprite: 'shepherd' },
+    shining: { name: 'A Shining One', sprite: 'shining' },
     narrator: { name: '', sprite: null }
   };
 

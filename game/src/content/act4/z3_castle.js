@@ -281,21 +281,23 @@
     rows: DUNGEON,
     start: { x: 2 * PG.TILE + 8, y: 5 * PG.TILE + 14 },
     entry: 'act4.castle.enter',
-    // Out of the iron gate is the king's highway again, and Act V's mountains are
-    // on it; the level ends here until they are built.
-    exitTo: null,
+    // The iron gate is the way out, and the highway beyond it runs on to the
+    // Delectable Mountains. He reaches it on foot: the corridor's last stretch is
+    // where the gate scene plays, and standing in the doorway afterwards walks him
+    // through it.
+    exitAt: { x: 21 * PG.TILE, y: 1 * PG.TILE },
+    exitTo: 'act5.mountains',
     triggers: [
       { x: 1 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.beating', once: 'beaten' },
       { x: 4 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.counsel', once: 'counselHeard' },
       { x: 7 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.second', once: 'secondVisit' },
       { x: 10 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.bones', once: 'sawBones' },
-      { x: 14 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.prayer', once: 'hasKey' }
+      { x: 14 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.prayer', once: 'hasKey' },
+      { x: 18 * PG.TILE, w: 6 * PG.TILE, scene: 'act4.castle.door', once: 'castleEscaped' }
     ],
     props: [
       { id: 'bones', x: 12 * PG.TILE, y: 6 * PG.TILE, look: true,
-        scene: 'look.bones', stand: { x: 12 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
-      { id: 'gate', x: 21 * PG.TILE, y: 2 * PG.TILE, look: true,
-        scene: 'act4.castle.door', stand: { x: 21 * PG.TILE + 8, y: 3 * PG.TILE + 12 } }
+        scene: 'look.bones', stand: { x: 12 * PG.TILE + 8, y: 7 * PG.TILE + 12 } }
     ],
     cast: [
       { id: 'despair', sprite: 'despair', cellW: 48, x: 19 * PG.TILE + 8, y: 5 * PG.TILE + 16,

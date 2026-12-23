@@ -553,11 +553,93 @@ carry it, and the middle one is the whole act.
   it has happened — the guard is a flag, so a player who wanders cannot skip the
   beatings — and the giant blocks the way to the gate until he has gone to bed
   (`giantAbed`), which is the only reason the escape is possible at all.
-- **The escape is a door you tap.** The iron gate is a prop at the end of the
-  hall; without the key the scene says so and nothing happens, with the key it
-  opens the dungeon door, the yard door and the gate that goes damnable hard, and
-  the creak wakes him where he stands. Then the pillar at the stile, lettered with
-  the warning, and the song.
+- **The escape is a door you walk through.** The iron gate is the zone's doorway:
+  the corridor's last stretch is where the gate scene plays (without the key it
+  says so and nothing happens; with the key it opens the dungeon door, the yard
+  door and the gate that goes damnable hard, and the creak wakes him where he
+  stands), and tapping the doorway afterwards walks him through it onto the
+  highway. Then the pillar at the stile, lettered with the warning, and the song.
+
+
+## Act V: the mountains, the ground, and Beulah
+
+Act V is the road's reward and its last warning, and its three zones are three
+temperatures: rock, drowsy green, and a country that is nearly heaven.
+
+- **The Delectable Mountains (`act5.mountains`)** are a mountain road with the
+  cliff above it and the flocks on it. The sheepfold is a drystone pen with its gap
+  on the road, a well and a trough stand at the verge, and four shepherds — 
+  Knowledge, Experience, Watchful and Sincere — stand by the way with their sheep
+  about them, each of them tap-to-talk.
+- **The four sights fire in Bunyan's order** as the player walks east: hill Error
+  and the men dashed at its foot [2 Tim. 2:17,18] (`sawError`), Mount Caution and
+  the blind men among the tombs who went over the stile into By-path Meadow
+  [Pro. 21:16] (`sawCaution`), the door in the side of the hill with the smoke and
+  the brimstone behind it (`sawByway`), and hill Clear, where the perspective glass
+  shakes in their hands and they sing the shepherds' song (`sawGlass`). The hills,
+  the row of tombs and the door are patches on the mountain band, and each has a
+  prop to look at from the road.
+- **The four charges** are the act's last beat at the eastern rim — the note of the
+  way, beware of the Flatterer, sleep not upon the Enchanted Ground, God-speed —
+  and the dream breaks off in the middle of the road (`charged`).
+- **The Enchanted Ground (`act5.ground`)** is a plain whose air puts a stranger to
+  sleep: two arbours with the grass beaten flat under them, orchards in rows, and a
+  sleeper under the first arbour who is what the country does to a man alone.
+  Ignorance comes in by the crooked lane out of the country of Conceit and will not
+  be shown the gate.
+- **The ground is carried by talk, not by danger.** Four conversations fire in
+  order as he walks — the country and the charge against sleeping [1 Thess. 5:6]
+  (`enteredGround`), right fear in its three marks (`spokeFear`), Temporary and the
+  four ways the ignorant stifle their fear (`spokeTemporary`), and the reasons and
+  the nine steps of backsliding (`spokeBacksliding`). That is the level's only
+  mechanic, and it is the book's.
+- **Beulah (`act5.beulah`)** is the last zone of the act: vineyards on both hands
+  with their gates open on the highway, the King's walled garden, the sun up night
+  and day, and the city's gate standing at the end of the road. The gardener takes
+  them in among the vines (`sawVineyards`), the sight of the city makes Christian
+  sick of love (`fellSick`), and the two shining men meet them at the last rise
+  with the two difficulties that are left (`metShining`) and the charge that they
+  must obtain it by their own faith. The river is on the other side of that gate,
+  which is where Act VI begins.
+
+
+## Act VI: the river and the gates
+
+The last act is two zones and a card, and it is the only place in the game where
+the player is given nothing to solve, because Bunyan gives Christian nothing to
+solve either.
+
+- **The River of Death (`act6.river`)** is a plain with a river across it from the
+  hedge at the top of the frame to the bottom: no bridge, no stones and no ford,
+  and the water is walkable, so the crossing is a walk through a wall of water and
+  not a lever. Four stations carry it, in the book's order: the bank, where the men
+  say *You must go through, or you cannot come at the gate* and that the water is
+  deeper or shallower as he believes in the King of the place (`sawDeathRiver`);
+  the crossing itself, where he sinks and Hopeful answers him with the
+  seventy-third Psalm and then with Isaiah (`crossedRiver`); the far bank, where
+  the two shining men wait as ministering spirits [Heb. 1:14] and the mortal
+  garments stay in the river (`metFarMen`); and the climb, where the talk is of
+  Mount Zion and of seeing him as he is [1 John 3:2] (`heardCityTalk`).
+- **The Celestial City (`act6.city`)** is the walled ascent: a coursed wall with
+  coping, two gate posts and the wicket standing open on the road, and the road
+  runs *through* the gate rather than stopping at it. The heavenly host comes out
+  to meet them with the trumpeters' ten thousand welcomes (`metHost`), the
+  inscription in letters of gold is read and the certificates are carried in to the
+  King, who commands the gate opened [Isa. 26:2] (`knockedGate`), and inside they
+  are transfigured, given harps and crowns, and the city is seen shining like the
+  sun through the open gate. Ignorance comes up behind them with no certificate and
+  is carried to the door in the side of the hill, and the dream closes on
+  *So I awoke, and behold it was a dream* (`enteredCity`).
+- **The closing card (`src/ui/credits.js`)** is the game's ending screen, and it is
+  reached from the world and not from the dialogue: a zone may declare
+  `ending: { flag }`, and `world.update` hands the stack over to the card between
+  scenes, never on top of the last line of Scripture. The card sets the book's own
+  conclusion -- *Now, Reader, I have told my dream to thee* -- over the city on its
+  hill, and offers the road again or the title.
+- **The way-map (`src/ui/map-ui.js`)** now runs to fifteen stations and six acts,
+  and each station carries the act that lights it, so Act V's mountains and Beulah
+  and Act VI's two places are lit when they are reached instead of when the act
+  before them is.
 
 
 - **Character art** — all twelve figures are on 24×32 sheets, but no one has
@@ -568,9 +650,9 @@ carry it, and the middle one is the whole act.
 - **Slough feel** — the mechanic now engages, but no human has judged its
   difficulty or touch feel yet; the numbers are still provisional.
 - **Read-aloud** — a `readAloud` setting exists in state; no voice is shipped.
-- **Act V onward** — the Delectable Mountains, the Enchanted Ground, Beulah and
-  the river are not built. Act IV ends at the iron gate of Doubting Castle, with
-  the pillar lettered at the stile behind them and Hopeful on the road.
+- **Act VI onward** — the river of death, the Celestial City and the credits are
+  not built. Act V ends in Beulah, in sight of the gate, with the two shining men
+  walking beside them and the river between them and it.
 - **Single-file build** (`tools/pack.js`) and a content linter
   (`tools/lint-content.js`) — neither is written yet.
 - **Audio** is oscillator cues only; there is no music file and no ambience bed.
@@ -771,17 +853,21 @@ pilgrimsprogress/
                       minigames/slough minigames/book minigames/sacks
                       minigames/battle world
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
+                      credits
     src/content/act1/ z1_home … z8_gate z9_parlour z10_hill z11_stable
                       z12_washhouse z13_kitchen
     src/content/act2/ z1_humiliation z2_shadow
     src/content/act3/ z1_vanity z2_court
     src/content/act4/ z1_road z2_bypath z3_castle
+    src/content/act5/ z1_mountains z2_ground z3_beulah
+    src/content/act6/ z1_river z2_city
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_interior.png
-                      (128×112), sprites/*.png (seventeen 72x96 sheets, a dog, a
-                      cat, a hen, an 80x48 gig, a 16x24 four-frame candle, a
-                      24x24 four-frame burden, a 96x32 handcart, the street's
-                      stall, hoop and bucket strips, and a 96x64 giant), icons/
+                      (128×112), sprites/*.png (nineteen 72x96 sheets, a dog, a
+                      cat, a hen, a two-frame sheep, an 80x48 gig, a 16x24
+                      four-frame candle, a 24x24 four-frame burden, a 96x32
+                      handcart, the street's stall, hoop and bucket strips, and
+                      a 96x64 giant), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
                       tile-specs.py, creature-specs.py, dump-zone.js, serve.py,
                       test/run.js

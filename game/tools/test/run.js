@@ -509,14 +509,14 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 20 zones', zoneIds.length === 20, zoneIds.join(', '));
+  check('has 25 zones', zoneIds.length === 25, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
   check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
-  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate -> hill -> valley -> fair -> road -> bypath -> castle',
+  check('zone chain is home -> street -> ... -> mountains -> ground -> beulah -> river -> city',
     chainResult.chain.map((z) => z.id).join('>') ===
-    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act2.humiliation>act2.shadow>act3.vanity>act4.road>act4.bypath>act4.castle',
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act2.humiliation>act2.shadow>act3.vanity>act4.road>act4.bypath>act4.castle>act5.mountains>act5.ground>act5.beulah>act6.river>act6.city',
     chainResult.chain.map((z) => z.id).join(' > '));
   check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
 
@@ -583,7 +583,7 @@ async function main() {
     check('entry scene completes: ' + z.id + ' / ' + z.entry, r.ok, r.error || (r.steps + ' steps'));
     if (!r.ok) break;
   }
-  check('walked all fifteen zones in order', visitedZones.length === 15, visitedZones.join(' > '));
+  check('walked all twenty zones in order', visitedZones.length === 20, visitedZones.join(' > '));
   check('act I sets act1.done', g.flags.has('act1.done'));
   // The crossing happens at the cross, not at the gate: the hill's own scene is
   // where the burden goes, so the honest path plays it the way a player does.
@@ -1597,7 +1597,12 @@ async function main() {
     !g.world.isSolidPx(g.world.player.x, g.world.player.y));
   check('Giant Despair stands between them and the gate',
     !!g.world.actors.find((a) => a.id === 'despair'));
-  check('the iron gate is a door he can try', (castle.props || []).some((p) => p.scene === 'act4.castle.door'));
+  check('the iron gate is the way out, and the mountains are beyond it',
+    castle.exitTo === 'act5.mountains' && !!castle.exitAt &&
+    castle.exitAt.x === 21 * g.TILE, castle.exitTo);
+  check('the gate is tried by walking up to it',
+    (castle.triggers || []).some((tr) => tr.scene === 'act4.castle.door'),
+    (castle.triggers || []).map((tr) => tr.scene).join(', '));
   check('the gate\'s step is ground a man can stand on',
     (castle.props || []).filter((p) => p.stand).every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)));
 
@@ -1658,6 +1663,377 @@ async function main() {
     byText('act4.castle.door').indexOf('Over this stile is the way to Doubting Castle') >= 0);
   check('and they sing the book\'s song over it',
     byText('act4.castle.door').indexOf('Out of the way we went, and then we found') >= 0);
+
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+
+  section('the Delectable Mountains');
+  g.flags.reset();
+  const mountains = g.content.getZone('act5.mountains');
+  const ground = g.content.getZone('act5.ground');
+  const beulah = g.content.getZone('act5.beulah');
+  check('the mountains begin where the castle gate lets out', castle.exitTo === 'act5.mountains');
+  check('the mountains are a mountain road with three screens',
+    mountains.kind === 'mount' && (mountains.screens || []).length === 3);
+  check('the mountains lead down onto the Enchanted Ground', mountains.exitTo === 'act5.ground');
+  g.world.load('act5.mountains', { silent: true, noSave: true });
+  check('the mountains put the dreamer on the highway',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const shepherds = ['knowledge', 'experience', 'watchful', 'sincere'];
+  check('the four shepherds stand by the way',
+    shepherds.every((id) => !!g.world.actors.find((a) => a.id === id)));
+  check('the flock is on the mountain',
+    g.world.actors.filter((a) => a.id.indexOf('sheep_') === 0).length >= 4);
+  const standing = (zone) => {
+    const bad = [];
+    (zone.cast || []).forEach((c) => {
+      if (!c.x) return;
+      if (g.world.isSolidPx(c.x, c.y)) bad.push(c.id);
+    });
+    return bad;
+  };
+  check('every shepherd stands on the mountain, not in it',
+    standing(mountains).length === 0, standing(mountains).join(', '));
+  check('the sights are places a man can stand before',
+    (mountains.props || []).filter((p) => p.stand)
+      .every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)),
+    (mountains.props || []).map((p) => p.id).join(', '));
+  check('the sights come in Bunyan\'s order',
+    (mountains.triggers || []).map((tr) => tr.once).join(',') ===
+    'sawError,sawCaution,sawByway,sawGlass,charged',
+    (mountains.triggers || []).map((tr) => tr.once).join(', '));
+
+  const rArr5 = playScene('act5.mountains.arrive', { pick: 'first' });
+  check('the pilgrims come up to the mountains and ask whose they are',
+    rArr5.ok && g.flags.has('sawMountains'), rArr5.error || (rArr5.steps + ' steps'));
+  check('the question is Bunyan\'s',
+    byText('act5.mountains.arrive').indexOf('Whose Delectable Mountains are these? And whose be the sheep that feed upon them?') >= 0);
+  check('the mountains are recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a5.mountains'));
+
+  const rAns = playScene('act5.mountains.answer', { pick: 'first' });
+  check('Knowledge answers for the mountain', rAns.ok && g.flags.has('shepAnswer'),
+    rAns.error || (rAns.steps + ' steps'));
+  check('the answer is Immanuel\'s Land, with the book\'s reference',
+    byText('act5.mountains.answer').indexOf('These mountains are Immanuel\'s Land') >= 0 &&
+    byText('act5.mountains.answer').indexOf('[John 10:11]') >= 0);
+  check('the way is "too far for any but those that shall get thither indeed"',
+    byText('act5.mountains.answer').indexOf('Too far for any but those that shall get thither indeed') >= 0);
+
+  const rWel = playScene('act5.mountains.welcome', { pick: 'first' });
+  check('the shepherds welcome them and give them the tents',
+    rWel.ok && g.flags.has('shepWelcome'), rWel.error || (rWel.steps + ' steps'));
+  check('the four shepherds are named as the book names them',
+    byText('act5.mountains.welcome').indexOf('Knowledge, Experience, Watchful, and Sincere') >= 0);
+
+  const rErr = playScene('act5.mountains.error', { pick: 'first' });
+  check('hill Error is shown and the scene completes', rErr.ok && g.flags.has('sawError'),
+    rErr.error || (rErr.steps + ' steps'));
+  check('the men at the foot of Error are dashed all to pieces',
+    byText('act5.mountains.error').indexOf('dashed all to pieces') >= 0 &&
+    byText('act5.mountains.error').indexOf('[2 Tim. 2:17,18]') >= 0);
+  check('hill Error is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.error'));
+  const rErr2 = playScene('act5.mountains.error', { pick: 'first' });
+  check('a second look at hill Error does not re-record it',
+    rErr2.ok && g.state.journal.filter((e) => e.id === 'a5.error').length === 1);
+
+  const rCau = playScene('act5.mountains.caution', { pick: 'first' });
+  check('Mount Caution is shown and the scene completes', rCau.ok && g.flags.has('sawCaution'),
+    rCau.error || (rCau.steps + ' steps'));
+  check('the blind men are those who went over the stile into the meadow',
+    byText('act5.mountains.caution').indexOf('a stile, that led into a meadow') >= 0 &&
+    byText('act5.mountains.caution').indexOf('shall remain in the congregation of the dead') >= 0 &&
+    byText('act5.mountains.caution').indexOf('[Pro. 21:16]') >= 0);
+  check('Caution is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.caution'));
+
+  const rByw = playScene('act5.mountains.byway', { pick: 'first' });
+  check('the door in the side of the hill is opened and the scene completes',
+    rByw.ok && g.flags.has('sawByway'), rByw.error || (rByw.steps + ' steps'));
+  check('the door is the by-way to hell, with the smell of it',
+    byText('act5.mountains.byway').indexOf('This is a by-way to hell') >= 0 &&
+    byText('act5.mountains.byway').indexOf('the scent of brimstone') >= 0);
+  check('the by-way is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.byway'));
+
+  const rGl = playScene('act5.mountains.glass', { pick: 'first' });
+  check('hill Clear and the perspective glass are shown', rGl.ok && g.flags.has('sawGlass'),
+    rGl.error || (rGl.steps + ' steps'));
+  check('their hands shake at the glass',
+    byText('act5.mountains.glass').indexOf('made their hands shake') >= 0);
+  check('they sing the shepherds\' song over it',
+    byText('act5.mountains.glass').indexOf('Thus, by the Shepherds, secrets are reveal\'d') >= 0);
+  check('the glass is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.glass'));
+
+  const rChg = playScene('act5.mountains.charge', { pick: 'first' });
+  check('the four charges are given and the dream breaks off',
+    rChg.ok && g.flags.has('charged'), rChg.error || (rChg.steps + ' steps'));
+  check('the charges are the book\'s four',
+    byText('act5.mountains.charge').indexOf('beware of the Flatterer') >= 0 &&
+    byText('act5.mountains.charge').indexOf('sleep not upon the Enchanted Ground') >= 0 &&
+    byText('act5.mountains.charge').indexOf('bid them God-speed') >= 0 &&
+    byText('act5.mountains.charge').indexOf('So I awoke from my dream.') >= 0);
+  check('the charges are recorded in the journal', g.state.journal.some((e) => e.id === 'a5.charge'));
+
+  section('the Enchanted Ground');
+  g.flags.reset();
+  check('the ground is a plain with three screens',
+    ground.kind === 'plain' && (ground.screens || []).length === 3);
+  check('the ground leads into Beulah', ground.exitTo === 'act5.beulah');
+  g.world.load('act5.ground', { silent: true, noSave: true });
+  check('the ground puts the dreamer on the road',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('everyone on the ground stands on the road, not in a hedge',
+    standing(ground).length === 0, standing(ground).join(', '));
+  check('Ignorance comes in by the crooked lane',
+    !!g.world.actors.find((a) => a.id === 'ignorance'));
+  check('the sleepers are in the arbour',
+    !!g.content.get('look.arbour') &&
+    (ground.props || []).filter((p) => p.stand).every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)));
+  check('the ground\'s talk comes in order',
+    (ground.triggers || []).map((tr) => tr.once).join(',') ===
+    'enteredGround,spokeFear,spokeTemporary,spokeBacksliding',
+    (ground.triggers || []).map((tr) => tr.once).join(', '));
+
+  const rIgn = playScene('act5.ground.ignorance', { pick: 'first' });
+  check('Ignorance is met on the way down and the scene completes',
+    rIgn.ok && g.flags.has('metIgnorance'), rIgn.error || (rIgn.steps + ' steps'));
+  check('Ignorance is out of the country of Conceit',
+    byText('act5.ground.ignorance').indexOf('lieth the country of Conceit') >= 0);
+  check('he will not be shown, and cannot keep pace',
+    byText('act5.ground.ignorance').indexOf('I know my Lord\'s will, and I have been a good liver') >= 0 &&
+    byText('act5.ground.ignorance').indexOf('I cannot keep pace with you') >= 0);
+  check('Ignorance is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.ignorance'));
+
+  const rSlp = playScene('act5.ground.sleep', { pick: 'first' });
+  check('the country makes them drowsy and the scene completes',
+    rSlp.ok && g.flags.has('enteredGround'), rSlp.error || (rSlp.steps + ' steps'));
+  check('the charge against sleeping is Bunyan\'s, with its verse',
+    byText('act5.ground.sleep').indexOf('lest sleeping, we never awake more') >= 0 &&
+    byText('act5.ground.sleep').indexOf('[1 Thess. 5:6]') >= 0);
+  check('the ground is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.ground'));
+
+  const rFea = playScene('act5.ground.fear', { pick: 'first' });
+  check('right fear is described and the scene completes',
+    rFea.ok && g.flags.has('spokeFear'), rFea.error || (rFea.steps + ' steps'));
+  check('right fear is discovered by three things',
+    byText('act5.ground.fear').indexOf('discovered by three things') >= 0 &&
+    byText('act5.ground.fear').indexOf('The fear of the Lord is the beginning of wisdom') >= 0);
+  check('right fear is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.fear'));
+
+  const rTmp = playScene('act5.ground.temporary', { pick: 'first' });
+  check('Temporary is discussed and the scene completes',
+    rTmp.ok && g.flags.has('spokeTemporary'), rTmp.error || (rTmp.steps + ' steps'));
+  check('the four ways the ignorant stifle their fear are counted',
+    byText('act5.ground.temporary').indexOf('they resist them as things that directly tend to their overthrow') >= 0);
+  check('Temporary\'s creed is the dog and its vomit, with the reference',
+    byText('act5.ground.temporary').indexOf('it is not every one that cries, Lord, Lord') >= 0);
+  check('Temporary is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.temporary'));
+
+  const rBac = playScene('act5.ground.backslide', { pick: 'first' });
+  check('the backsliding is described and the scene completes',
+    rBac.ok && g.flags.has('spokeBacksliding'), rBac.error || (rBac.steps + ' steps'));
+  check('the dog and its vomit carries its verse',
+    byText('act5.ground.backslide').indexOf('The dog is turned to his own vomit again') >= 0 &&
+    byText('act5.ground.backslide').indexOf('[2 Pet. 2:22]') >= 0);
+  check('the nine steps are counted out in order',
+    byText('act5.ground.backslide').indexOf('they begin to play with little sins openly') >= 0 &&
+    byText('act5.ground.backslide').indexOf('they everlastingly perish in their own deceivings') >= 0);
+  check('the backsliding is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a5.backsliding'));
+
+  section('Beulah');
+  g.flags.reset();
+  check('Beulah is a plain with three screens',
+    beulah.kind === 'plain' && (beulah.screens || []).length === 3);
+  check('Beulah is the last zone of Act V, and the road leaves it for the river',
+    beulah.exitTo === 'act6.river');
+  g.world.load('act5.beulah', { silent: true, noSave: true });
+  check('Beulah puts the dreamer on the way',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the gardener and the shining ones stand on the ground',
+    standing(beulah).length === 0, standing(beulah).join(', '));
+  check('the gardener is in his vineyards and the shining ones walk with them',
+    !!g.world.actors.find((a) => a.id === 'gardener') &&
+    (beulah.cast || []).filter((c) => c.id.indexOf('shining_') === 0).length === 2);
+
+  const rBeu = playScene('act5.beulah.arrive', { pick: 'first' });
+  check('the pilgrims come into Beulah and the scene completes',
+    rBeu.ok && g.flags.has('enteredBeulah'), rBeu.error || (rBeu.steps + ' steps'));
+  check('the sun shines in Beulah night and day',
+    byText('act5.beulah.arrive').indexOf('the sun shineth night and day') >= 0);
+  check('Beulah is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.beulah'));
+
+  const rSick = playScene('act5.beulah.sick', { pick: 'first' });
+  check('the city is seen and the sickness of wanting it follows', rSick.ok && g.flags.has('fellSick'),
+    rSick.error || (rSick.steps + ' steps'));
+  check('Christian is sick of love, in the book\'s words',
+    byText('act5.beulah.sick').indexOf('sick of love') >= 0 &&
+    byText('act5.beulah.sick').indexOf('paved with gold') >= 0);
+  check('the sickness is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.sick'));
+
+  const rGar = playScene('act5.beulah.gardener', { pick: 'first' });
+  check('the gardener takes them into the vineyards and the scene completes',
+    rGar.ok && g.flags.has('sawVineyards'), rGar.error || (rGar.steps + ' steps'));
+  check('the vineyards are the King\'s, planted for the solace of pilgrims',
+    byText('act5.beulah.gardener').indexOf('They are the King\'s, and are planted here for his own delight') >= 0);
+  check('the gardener\'s remark about the grapes is kept',
+    byText('act5.beulah.gardener').indexOf('the lips of them that are asleep to speak') >= 0);
+  check('the vineyards are recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a5.vineyard'));
+
+  const rShi = playScene('act5.beulah.shining', { pick: 'first' });
+  check('the two shining men meet them and the scene completes',
+    rShi.ok && g.flags.has('metShining'), rShi.error || (rShi.steps + ' steps'));
+  check('two difficulties more, and then the city',
+    byText('act5.beulah.shining').indexOf('You have but two difficulties more to meet with, and then you are in the city.') >= 0);
+  check('they must obtain it by their own faith',
+    byText('act5.beulah.shining').indexOf('you must obtain it by your own faith') >= 0);
+  check('and they come in sight of the gate',
+    byText('act5.beulah.shining').indexOf('until they came in sight of the gate') >= 0);
+  check('Beulah is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.shining'));
+
+  section('the River of Death');
+  g.flags.reset();
+  const river6 = g.content.getZone('act6.river');
+  g.world.load('act6.river', { silent: true, noSave: true });
+  check('the river is a plain with three screens',
+    river6.kind === 'plain' && (river6.screens || []).length === 3);
+  check('the river road leads on to the city', river6.exitTo === 'act6.city', river6.exitTo);
+  check('the dreamer is put on the bank, not in the water',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('Hopeful and the shining men stand on the ground',
+    standing(river6).length === 0, standing(river6).join(', '));
+  check('the crossing is walked in the book\'s order',
+    (river6.triggers || []).map((tr) => tr.once).join(',') ===
+    'sawDeathRiver,crossedRiver,metFarMen,heardCityTalk',
+    (river6.triggers || []).map((tr) => tr.once).join(', '));
+  check('the river is something he can stop at',
+    (river6.props || []).some((p) => p.look && !!g.content.get(p.scene)));
+  check('the water is walkable, so the crossing is not a wall',
+    !g.world.isSolidPx(60 * g.TILE + 8, 10 * g.TILE + 12));
+
+  const rBank6 = playScene('act6.river.bank', { pick: 'first' });
+  check('the bank is reached and there is no bridge',
+    rBank6.ok && g.flags.has('sawDeathRiver'), rBank6.error || (rBank6.steps + ' steps'));
+  check('the charge is the book\'s: go through, or you cannot come at the gate',
+    byText('act6.river.bank').indexOf('You must go through, or you cannot come at the gate') >= 0);
+  check('Enoch and Elijah are the only two who trod the other path',
+    byText('act6.river.bank').indexOf('Enoch and Elijah') >= 0 &&
+    byText('act6.river.bank').indexOf('[1 Cor. 15:51,52]') >= 0);
+  check('the water is deeper or shallower as he believes',
+    byText('act6.river.bank').indexOf('deeper or shallower as you believe in the King of the place') >= 0);
+  check('the river is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.river'));
+
+  const rCross6 = playScene('act6.river.cross', { pick: 'first' });
+  check('the crossing is played and survived',
+    rCross6.ok && g.flags.has('crossedRiver'), rCross6.error || (rCross6.steps + ' steps'));
+  check('Christian sinks in the deep', byText('act6.river.cross').indexOf('I sink in deep waters') >= 0);
+  check('Hopeful feels the bottom and it is good',
+    byText('act6.river.cross').indexOf('I feel the bottom, and it is good') >= 0);
+  check('Hopeful answers him with the seventy-third psalm',
+    byText('act6.river.cross').indexOf('There are no bands in their death') >= 0 &&
+    byText('act6.river.cross').indexOf('[Ps. 73:4,5]') >= 0);
+  check('and with Isaiah, and the river lets them over',
+    byText('act6.river.cross').indexOf('When thou passest through the waters, I will be with thee') >= 0 &&
+    byText('act6.river.cross').indexOf('[Isa. 43:2]') >= 0 &&
+    byText('act6.river.cross').indexOf('Thus they got over') >= 0);
+  check('the crossing is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.cross'));
+
+  const rFar6 = playScene('act6.river.far', { pick: 'first' });
+  check('the two shining men wait on the far bank',
+    rFar6.ok && g.flags.has('metFarMen'), rFar6.error || (rFar6.steps + ' steps'));
+  check('they name themselves ministering spirits, with the reference',
+    byText('act6.river.far').indexOf('We are ministering spirits') >= 0 &&
+    byText('act6.river.far').indexOf('[Heb. 1:14]') >= 0);
+  check('the mortal garments are left behind in the river',
+    byText('act6.river.far').indexOf('they came out without them') >= 0);
+  check('the far bank is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.far'));
+
+  const rTalk6 = playScene('act6.river.talk', { pick: 'first' });
+  check('the climb is talked through and the scene completes', rTalk6.ok && g.flags.has('heardCityTalk'),
+    rTalk6.error || (rTalk6.steps + ' steps'));
+  check('the talk is of Mount Zion and the heavenly Jerusalem',
+    byText('act6.river.talk').indexOf('the Mount Zion, the heavenly Jerusalem') >= 0);
+  check('the promise is that he shall see him as he is',
+    byText('act6.river.talk').indexOf('there you shall see him as he is') >= 0 &&
+    byText('act6.river.talk').indexOf('[1 John 3:2]') >= 0);
+  check('the talk is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.talk'));
+  const rTalk6b = playScene('act6.river.talk', { pick: 'first' });
+  check('a second climb does not re-record it',
+    rTalk6b.ok && g.state.journal.filter((e) => e.id === 'a6.talk').length === 1);
+
+  section('the Celestial City');
+  g.flags.reset();
+  const city6 = g.content.getZone('act6.city');
+  check('the city stands on a hill and nothing lies past it',
+    city6.kind === 'hill' && city6.exitTo === null, city6.kind + '/' + city6.exitTo);
+  check('the game ends when the gate is entered',
+    !!city6.ending && city6.ending.flag === 'enteredCity');
+  g.world.load('act6.city', { silent: true, noSave: true });
+  check('the climb puts the dreamer on the road',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the shining men and the trumpeters stand on the road',
+    standing(city6).length === 0, standing(city6).join(', '));
+  check('the gate is a way through, not a wall',
+    !g.world.isSolidPx(53 * g.TILE, 10 * g.TILE + 12) &&
+    !g.world.isSolidPx(54 * g.TILE, 10 * g.TILE + 12));
+
+  const rHost6 = playScene('act6.city.host', { pick: 'first' });
+  check('the heavenly host comes out and the scene completes',
+    rHost6.ok && g.flags.has('metHost'), rHost6.error || (rHost6.steps + ' steps'));
+  check('the host shouts the blessing of the marriage supper',
+    byText('act6.city.host').indexOf('Blessed are they which are called unto the marriage supper of the Lamb') >= 0 &&
+    byText('act6.city.host').indexOf('[Rev. 19:9]') >= 0);
+  check('the trumpeters salute them with ten thousand welcomes',
+    byText('act6.city.host').indexOf('ten thousand welcomes') >= 0);
+  check('the host is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.host'));
+
+  const rGate6 = playScene('act6.city.gate', { pick: 'first' });
+  check('the gate is knocked at and the King answers',
+    rGate6.ok && g.flags.has('knockedGate'), rGate6.error || (rGate6.steps + ' steps'));
+  check('the inscription is in letters of gold, with its reference',
+    byText('act6.city.gate').indexOf('Blessed are they that do his commandments') >= 0 &&
+    byText('act6.city.gate').indexOf('[Rev. 22:14]') >= 0);
+  check('the certificates are carried in to the King',
+    byText('act6.city.gate').indexOf('each man his certificate') >= 0);
+  check('the King commands the gate opened with Isaiah',
+    byText('act6.city.gate').indexOf('That the righteous nation') >= 0 &&
+    byText('act6.city.gate').indexOf('[Isa. 26:2]') >= 0);
+  check('the gate is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.gate'));
+
+  const rIn6 = playScene('act6.city.inside', { pick: 'first' });
+  check('they go in at the gate and the dream ends',
+    rIn6.ok && g.flags.has('enteredCity'), rIn6.error || (rIn6.steps + ' steps'));
+  check('they are transfigured and given harps and crowns',
+    byText('act6.city.inside').indexOf('they were transfigured') >= 0 &&
+    byText('act6.city.inside').indexOf('the harps to praise withal, and the crowns in token of honour') >= 0);
+  check('the city is seen through the open gate, shining like the sun',
+    byText('act6.city.inside').indexOf('the City shone like the sun') >= 0 &&
+    byText('act6.city.inside').indexOf('the streets also were paved with gold') >= 0);
+  check('Ignorance comes to the gate with no certificate',
+    byText('act6.city.inside').indexOf('so he fumbled in his bosom for one, and found none') >= 0);
+  check('the last word is the book\'s: a way to hell from the gates of heaven',
+    byText('act6.city.inside').indexOf('there was a way to hell, even from the gates of heaven') >= 0 &&
+    byText('act6.city.inside').indexOf('So I awoke, and behold it was a dream') >= 0);
+  check('the city is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.city'));
+
+  // The closing card is not scenery: the world has to hand over to it, and the
+  // hand-over happens after the last line, never on top of it.
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act6.city', { silent: true, noSave: true });
+  g.world.endingShown = false;
+  g.world.update(1 / 30);
+  check('the world does not end before the gate is entered', g.stack.top() === g.worldScreen,
+    g.stack.list.map((s) => s === g.worldScreen ? 'world' : s === g.title ? 'title' : s === g.credits ? 'credits' : 'other').join(','));
+  g.flags.set('enteredCity');
+  g.world.update(1 / 30);
+  check('entering the city hands the game to the closing card', g.stack.top() === g.credits);
+  g.credits.draw(g.render.ctx);
+  check('the closing card offers the way back to the road',
+    g.credits.buttons.length >= 1 && typeof g.credits.buttons[0].action === 'function',
+    g.credits.buttons.length + ' buttons');
+  g.stack.replace(g.worldScreen);
 
   g.flags.reset();
   g.world.load('act1.home', { silent: true, noSave: true });
@@ -1923,13 +2299,21 @@ async function main() {
 
   section('sprite sheets');
   const figures = ['christian_burden', 'christian', 'wife', 'child',
-    'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill'];
+    'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill',
+    'shepherd'];
   figures.forEach((n) => {
     const img = g.assets.img(n);
     check('sheet ' + n + ' is a 72x96 nine-cell sheet',
       !!img && img.width === g.actor.SHEET_W && img.height === g.actor.SHEET_H,
       img ? img.width + 'x' + img.height : 'no image');
   });
+
+  // The flock is a strip of two 16-px cells, one grazing and one with her head up,
+  // and it has to stay small enough that a man stands over it.
+  const sheepImg = g.assets.img('sheep');
+  check('the sheep is a two-frame strip of 16-px cells',
+    !!sheepImg && sheepImg.width === 32 && sheepImg.height === 32,
+    sheepImg ? sheepImg.width + 'x' + sheepImg.height : 'no image');
 
   const probe = g.actor.make({ id: 'probe', sprite: 'christian_burden', x: 100, y: 100 });
   check('standing facing the camera is the front row, first frame',

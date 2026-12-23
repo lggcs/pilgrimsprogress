@@ -1074,6 +1074,16 @@ figure('hategood',
        body='judge', faces=[FACE_SOUR],
        extra_legend={'C': '#1e1a26', 'F': '#e8e2cf', 'f': '#b3a98f'})
 
+# The four shepherds of the Delectable Mountains, and the gardener of Beulah who is
+# of their number: a robed man with a staff planted in the ground. The robe is the
+# colour of the slope he keeps -- a weathered olive that separates from the hedge
+# and the drystone without going as pale as the Shining Ones -- and the staff is
+# what makes him read as a keeper of sheep rather than another traveller.
+figure('shepherd',
+       skin='#7a5232', skin2='#a8764c', hair='#4a3a2a', hair2='#5f4a34',
+       tunic='#5a6340', tunic2='#3c432a', leg='#45301d', boot='#241a12',
+       body='robed', bearded=True, staff=True, faces=[FACE_KIND])
+
 
 # ---------------------------------------------------------------------------
 

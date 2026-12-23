@@ -370,6 +370,7 @@
     shadow: 0,
     titleT: 0,
     exitArmed: false,
+    endingShown: false,
     chimneys: [],
     smoke: [],
     smokeT: 0,
@@ -608,6 +609,16 @@
       // them have the middle of the frame until one gives way.
       if (PG.battle && PG.battle.active) {
         PG.battle.update(dt);
+        return;
+      }
+
+      // The last zone may name a flag that ends the game. It is checked here,
+      // between scenes, because a scene ends the dream by setting the flag and
+      // the closing card must not fall on top of the last line of Scripture.
+      if (this.zone.ending && !this.endingShown && PG.flags.has(this.zone.ending.flag)) {
+        this.endingShown = true;
+        this.haltPlayer();
+        if (PG.credits) PG.stack.push(PG.credits);
         return;
       }
 
