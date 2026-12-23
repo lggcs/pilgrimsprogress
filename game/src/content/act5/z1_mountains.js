@@ -264,43 +264,58 @@
   PG.content.zone('act5.mountains', {
     name: 'The Delectable Mountains',
     act: 5,
-    kind: 'mount',
+    kind: 'pasture',
     tileset: 'field',
     screens: [
-      { kind: 'mount', seed: 271 },
-      { kind: 'mount', seed: 272 },
-      { kind: 'mount', seed: 273 }
+      { kind: 'pasture', seed: 271 },
+      { kind: 'pasture', seed: 272 },
+      { kind: 'pasture', seed: 273 }
     ],
     camY: -4,
+    // The pasture's own furniture, ids 110-112 of the field atlas. They are named
+    // here and not in the shared legend because these letters already mean a
+    // floor, a lintel and a timber indoors, and there is no room in this level.
+    legend: {
+      'H': { t: [5, 13], solid: true },  // 110 headstone
+      'T': { t: [6, 13], solid: true },  // 111 tomb chest
+      'F': { t: [7, 13], solid: true }   // 112 field gate
+    },
     patches: [
-      // The sheepfold at the foot of the first slope: a drystone pen with its gap
-      // on the road side, and the flocks inside it.
-      { x: 10, y: 5, rows: ['ccccccccccc'] },
+      // The fold at the foot of the first slope: a rail pen whose back is the
+      // field's own rail, its sides two posts in from the way, and its gate on
+      // the road side. The flocks stand in it on grass, not on a rail.
       { x: 10, y: 6, rows: ['c.........c'] },
       { x: 10, y: 7, rows: ['c.........c'] },
-      { x: 10, y: 8, rows: ['cccc.cccccc'] },
-      // The well they washed at, and a trough beside the road for the flocks.
-      { x: 5, y: 8, rows: ['G'] },
+      { x: 10, y: 8, rows: ['ccccFcccccc'] },
+      // The well they washed at -- two tiles of it, because a well is a well and
+      // not a post -- and the trough by the road for the flocks.
+      { x: 3, y: 8, rows: ['GI'] },
       { x: 22, y: 8, rows: ['&'] },
-      // The hill called Error: rock breaking out of the grass with a brink on its
-      // far side, so the fall is a thing the level shows rather than describes.
-      { x: 30, y: 6, rows: ['ttttttt'] },
-      { x: 30, y: 7, rows: ['qqqqqqq'] },
-      { x: 30, y: 8, rows: ['qq\\qqqq'] },
-      // Mount Caution: the tombs in a row along the slope, with stone piers between
-      // them, and the grass in front of them walkable so a man can look in.
-      { x: 44, y: 5, rows: ['"c"c"c"c"c"c'] },
-      { x: 44, y: 6, rows: ["'c'c'c'c'c'c"] },
-      // The door in the side of the hill, in a bottom where the rock comes down to
-      // the road: a dark mouth in a face of stone.
-      { x: 64, y: 5, rows: ['qqqqqqqqq'] },
-      { x: 64, y: 6, rows: ['\\\\\\\\w\\\\\\\\'] },
-      { x: 64, y: 7, rows: ['qqqqqqqqq'] },
-      // Hill Clear, high above the way, with the road running under its shoulder.
-      { x: 78, y: 4, rows: ['ttttttttt'] },
-      { x: 78, y: 5, rows: ['qqqqqqqqq'] },
-      { x: 78, y: 6, rows: ['q.......q'] },
-      { x: 78, y: 7, rows: ['qqqqqqqqq'] }
+      // The hill called Error: a grass-topped brink standing above the field,
+      // the rock face under it, and at the foot of the face the stones that are
+      // the men who clambered and fell.
+      { x: 30, y: 4, rows: ['..uuuuuu..'] },
+      { x: 30, y: 5, rows: ['tttttttttt'] },
+      { x: 30, y: 6, rows: ['..l.l.l...'] },
+      // Mount Caution and the tombs: headstones and a chest or two standing in a
+      // row on the grass, with a gap between them, because a churchyard is stones
+      // and not a wall of stone.
+      { x: 44, y: 6, rows: ['H.T..H.T.'] },
+      { x: 52, y: 7, rows: ['T..H.T'] },
+      // The door in the side of the hill, where the rock comes down to the road:
+      // a dark mouth in a face of stone, head over mouth as the Sepulchre is cut,
+      // because a doorway in one tile is half a man high.
+      { x: 64, y: 5, rows: ['ttttttttt'] },
+      { x: 64, y: 6, rows: ['\\'.repeat(3) + '"' + '\\'.repeat(5)] },
+      { x: 64, y: 7, rows: ['\\'.repeat(3) + "'" + '\\'.repeat(5)] },
+      // Hill Clear, where the shepherds set a pilgrim on a clear day to look at
+      // the gate: a summit above the field with the way up it gated, so the climb
+      // is a way and not a gap in the rail.
+      { x: 78, y: 3, rows: ['..uuuuuu..'] },
+      { x: 78, y: 4, rows: ['..tttttt..'] },
+      { x: 78, y: 5, rows: ['ccccccFccc'] },
+      // The stone the perspective glass rests on.
+      { x: 82, y: 6, rows: ['e'] }
     ],
     start: { x: 3 * PG.TILE + 8, y: 10 * PG.TILE + 12 },
     entry: 'act5.mountains.arrive',
@@ -314,12 +329,12 @@
       { x: 88 * PG.TILE, w: 5 * PG.TILE, scene: 'act5.mountains.charge', once: 'charged' }
     ],
     props: [
-      { id: 'error', x: 32 * PG.TILE, y: 6 * PG.TILE, look: true,
-        scene: 'look.error', stand: { x: 32 * PG.TILE + 8, y: 9 * PG.TILE + 12 } },
-      { id: 'tombs', x: 48 * PG.TILE, y: 5 * PG.TILE, look: true,
+      { id: 'error', x: 32 * PG.TILE, y: 4 * PG.TILE, look: true,
+        scene: 'look.error', stand: { x: 32 * PG.TILE + 8, y: 8 * PG.TILE + 12 } },
+      { id: 'tombs', x: 48 * PG.TILE, y: 6 * PG.TILE, look: true,
         scene: 'look.tombs', stand: { x: 48 * PG.TILE + 8, y: 8 * PG.TILE + 12 } },
-      { id: 'byway', x: 68 * PG.TILE, y: 6 * PG.TILE, look: true,
-        scene: 'look.byway', stand: { x: 68 * PG.TILE + 8, y: 8 * PG.TILE + 12 } },
+      { id: 'byway', x: 68 * PG.TILE, y: 7 * PG.TILE, look: true,
+        scene: 'look.byway', stand: { x: 68 * PG.TILE + 8, y: 9 * PG.TILE + 12 } },
       { id: 'glass', x: 82 * PG.TILE, y: 6 * PG.TILE, look: true,
         scene: 'look.glass', stand: { x: 82 * PG.TILE + 8, y: 8 * PG.TILE + 12 } }
     ],

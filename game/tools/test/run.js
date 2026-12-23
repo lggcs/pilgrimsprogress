@@ -2051,8 +2051,8 @@ async function main() {
   const ground = g.content.getZone('act5.ground');
   const beulah = g.content.getZone('act5.beulah');
   check('the mountains begin where the castle gate lets out', castle.exitTo === 'act5.mountains');
-  check('the mountains are a mountain road with three screens',
-    mountains.kind === 'mount' && (mountains.screens || []).length === 3);
+  check('the mountains are a fenced pasture with three screens',
+    mountains.kind === 'pasture' && (mountains.screens || []).length === 3);
   check('the mountains lead down onto the Enchanted Ground', mountains.exitTo === 'act5.ground');
   g.world.load('act5.mountains', { silent: true, noSave: true });
   check('the mountains put the dreamer on the highway',
@@ -2080,6 +2080,32 @@ async function main() {
     (mountains.triggers || []).map((tr) => tr.once).join(',') ===
     'sawError,sawCaution,sawByway,sawGlass,charged',
     (mountains.triggers || []).map((tr) => tr.once).join(', '));
+
+  // The level is a pasture and not the cliff at Sinai: a rail along the top of
+  // the field, open grass the flock stands on, and the highway under it. The old
+  // screens were the mount bands, so the field was crag to the horizon with the
+  // fold and the tombs dropped on it.
+  const rows = g.world.map.rows;
+  const rail = rows[5] || '';
+  const railRun = rail.split('').filter((ch) => ch === 'c' || ch === 'd').length;
+  check('the field is fenced along its top edge',
+    rail.length === 90 && railRun >= 70 &&
+    rail.split('').every((ch) => 'cdtF'.indexOf(ch) >= 0),
+    railRun + ' of 90 columns are rail or post');
+  check('the pasture under the rail is open grass',
+    (rows[7] || '').split('').filter((ch) => ch === '.' || ch === ',').length >= 60,
+    (rows[7] || '').split('').filter((ch) => ch === '.' || ch === ',').length +
+      ' grass cells on row 7');
+  // A door is a head over its mouth, the way the Sepulchre is cut. The old
+  // by-way set a water tile in the rock for a dark mouth, which is a hole of
+  // water in a hillside.
+  check('the door in the hill is cut head over mouth',
+    rows[6][67] === '"' && rows[7][67] === "'",
+    rows[6][67] + ' over ' + rows[7][67]);
+  check('no water tile stands in the pasture or in the rock',
+    rows.slice(3, 9).every((r) => r.indexOf('w') < 0));
+  check('the tombs stand upright on the grass',
+    (rows[6] + rows[7]).split('').filter((ch) => ch === 'H' || ch === 'T').length >= 6);
 
   const rArr5 = playScene('act5.mountains.arrive', { pick: 'first' });
   check('the pilgrims come up to the mountains and ask whose they are',

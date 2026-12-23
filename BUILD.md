@@ -676,19 +676,33 @@ carry it, and the middle one is the whole act.
 Act V is the road's reward and its last warning, and its three zones are three
 temperatures: rock, drowsy green, and a country that is nearly heaven.
 
-- **The Delectable Mountains (`act5.mountains`)** are a mountain road with the
-  cliff above it and the flocks on it. The sheepfold is a drystone pen with its gap
-  on the road, a well and a trough stand at the verge, and four shepherds — 
+- **The Delectable Mountains (`act5.mountains`)** are Immanuel's land and a sheep
+  walk, so the level is a pasture and not the cliff at Sinai: a crest on row 3, a
+  brow of grass, a post-and-rail fence along row 5 with a gate in it, open field on
+  rows 6–8 where the flock stands and graves lie, and the highway on its band under
+  all of it. The generator makes the band (`kind: 'pasture'` in `world.tileAt`) and
+  the zone authors every shape that has a silhouette over it, so the fold, the
+  hills, the churchyard and the rock are set pieces standing on the field rather
+  than bands of their own.
+- **The sheepfold is a gated pen on the field**, its back the field fence and its
+  gap on the road, with a well and a trough at the verge, and four shepherds —
   Knowledge, Experience, Watchful and Sincere — stand by the way with their sheep
   about them, each of them tap-to-talk.
+- **Three field tiles were cut for the pasture** (`tools/tile-specs.py`, ids
+  110–112, row 13 of `tiles_field.png`): a headstone with a round head on a
+  footing, a low chest tomb with a lid wider than its body, and a five-bar field
+  gate hung between its posts on the same grass as the rail. A tomb is a head over
+  a mouth, stacked upright — the old level laid the two halves side by side with
+  fence rail between them, which is what read as artifacts in the grass.
 - **The four sights fire in Bunyan's order** as the player walks east: hill Error
   and the men dashed at its foot [2 Tim. 2:17,18] (`sawError`), Mount Caution and
   the blind men among the tombs who went over the stile into By-path Meadow
   [Pro. 21:16] (`sawCaution`), the door in the side of the hill with the smoke and
   the brimstone behind it (`sawByway`), and hill Clear, where the perspective glass
   shakes in their hands and they sing the shepherds' song (`sawGlass`). The hills,
-  the row of tombs and the door are patches on the mountain band, and each has a
-  prop to look at from the road.
+  the churchyard and the door are patches on the pasture band, and each has a
+  prop to look at from the road. The by-way's mouth is a rock-cut head over an
+  open mouth, never the water tile it used to be.
 - **The four charges** are the act's last beat at the eastern rim — the note of the
   way, beware of the Flatterer, sleep not upon the Enchanted Ground, God-speed —
   and the dream breaks off in the middle of the road (`charged`).

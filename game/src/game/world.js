@@ -345,6 +345,29 @@
       return h < 0.5 ? '.' : ',';
     }
 
+    if (kind === 'pasture') {
+      // The Delectable Mountains are Immanuel's land and a sheep walk, not the
+      // cliff at Sinai: a crest along the top of the frame, the field under it,
+      // a rail along the top of the field, and the highway under the rail. What
+      // the camera lifts to is rows 3-11, so the crest, the rail, the grass the
+      // flock grazes and the road are all of it a player ever sees.
+      if (y <= 2) return h < 0.5 ? 'u' : 'q';
+      if (y === 3) {
+        // A rolling crest, not a ruled line: peaks about every ninth column with
+        // saddles between them, so the skyline is a hillside and not a wall.
+        const p = edge(seed, Math.floor(x / 3), 0, 5);
+        return p > 0.45 ? 'u' : 't';
+      }
+      if (y === 4) return g < 0.04 ? 'l' : (h < 0.5 ? '.' : ',');
+      // The rail: a post every ninth column, the rail running on between.
+      if (y === 5) return x % 9 === 4 ? 'd' : 'c';
+      if (y <= 8) return g < 0.012 ? 'l' : (h < 0.5 ? '.' : ',');
+      if (road) return h < 0.5 ? '=' : '-';
+      if (y === 12) return g < 0.06 ? 'l' : (h < 0.45 ? 'o' : ',');
+      if (y <= 14) return h < 0.5 ? ',' : '.';
+      return h < 0.35 ? 'o' : '.';
+    }
+
     if (kind === 'mount') {
       // The foot of Sinai: a cliff hanging over the way for the whole crossing,
       // with grass on its shoulder so it is a mountain and not a wall.

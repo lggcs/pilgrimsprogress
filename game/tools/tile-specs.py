@@ -2049,6 +2049,76 @@ FTILES[108] = tomb('head')
 FNAMES[109] = 'rock face'
 FTILES[109] = rock_face()
 
+# The pasture's furniture, ids 110-112. The Delectable Mountains are a sheep
+# walk, not the cliff at Sinai: the shepherds' land is grass with a rail along
+# it, and the stones in it are headstones and a low chest, not the Sepulchre's
+# doorway. A rail and a post already exist (39, 40) -- what was missing is the
+# stone a churchyard is made of and something for the rail to hang on.
+def headstone(seed=181):
+    """An upright slab with a round head, tooled flat, on a footing with the
+    grass grown up round it. Nothing carved: the pasture's dead are read by
+    their stones, not by an inscription nobody in the scene ever reads."""
+    g = [list(r) for r in GRASS_A]
+    box(g, 12, 12, 4, 11, 't')
+    box(g, 13, 13, 3, 12, 'd')
+    box(g, 3, 11, 5, 10, 'd')
+    box(g, 2, 2, 6, 9, 't')
+    box(g, 3, 3, 5, 10, 't')
+    box(g, 4, 11, 5, 5, 't')
+    box(g, 3, 11, 10, 10, 'J')
+    box(g, 6, 6, 6, 9, 'J')
+    box(g, 8, 8, 6, 9, 'J')
+    box(g, 14, 14, 3, 12, 'D')
+    g[12][4] = 'G'
+    g[12][11] = 'G'
+    return rows_of(g)
+
+
+def tomb_chest():
+    """A low box tomb: a lid wider than the body, two courses of side, a plinth.
+    Small enough to be a stone in a pasture and not a building on it."""
+    g = [list(r) for r in GRASS_A]
+    box(g, 4, 5, 3, 12, 't')
+    box(g, 6, 6, 4, 11, 'd')
+    box(g, 7, 11, 4, 11, 'd')
+    box(g, 7, 11, 4, 4, 't')
+    box(g, 7, 11, 11, 11, 'J')
+    box(g, 9, 9, 5, 10, 'J')
+    box(g, 12, 12, 3, 12, 't')
+    box(g, 13, 13, 3, 12, 'd')
+    box(g, 14, 14, 2, 13, 'D')
+    g[4][3] = 'D'
+    g[4][12] = 'D'
+    return rows_of(g)
+
+
+def field_gate():
+    """A five-bar gate hung between its posts, on the same grass as the rail, so
+    a gap in the fence is a gate and not a hole in it."""
+    g = [list(r) for r in GRASS_A]
+    box(g, 4, 14, 2, 3, 'c')
+    box(g, 4, 14, 2, 2, 'n')
+    box(g, 14, 14, 2, 3, 's')
+    box(g, 4, 14, 11, 12, 'c')
+    box(g, 4, 14, 11, 11, 'n')
+    box(g, 14, 14, 11, 12, 's')
+    for y in (5, 7, 9, 11, 13):
+        box(g, y, y, 4, 10, 'c')
+        g[y][4] = 'n'
+        g[y][10] = 's'
+    for i in range(9):
+        g[12 - i][4 + i] = 'c'
+    box(g, 15, 15, 2, 12, 'D')
+    return rows_of(g)
+
+
+FNAMES[110] = 'headstone'
+FTILES[110] = headstone()
+FNAMES[111] = 'tomb chest'
+FTILES[111] = tomb_chest()
+FNAMES[112] = 'field gate'
+FTILES[112] = field_gate()
+
 
 def shape(tiles, names, tid):
     rows = tiles[tid]
@@ -2104,7 +2174,7 @@ def verify(path, ids=None):
 
 
 FIELD_IDS = ([1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87))
-             + list(range(89, 106)) + [107, 108, 109])
+             + list(range(89, 106)) + [107, 108, 109, 110, 111, 112])
 
 
 def verify_field(path, ids=None):
