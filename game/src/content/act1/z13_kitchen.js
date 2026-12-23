@@ -114,6 +114,8 @@
   PG.content.zone('act1.kitchen', {
     name: "The Neighbour's Kitchen",
     act: 1,
+    // Past the cross and before the arming: the raiment, not the load.
+    road: 'raiment',
     kind: 'interior',
     tileset: 'interior',
     zoom: 2,

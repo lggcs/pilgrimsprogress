@@ -96,6 +96,8 @@
   PG.content.zone('act1.washhouse', {
     name: 'The Washhouse',
     act: 1,
+    // Past the cross and before the arming: the raiment, not the load.
+    road: 'raiment',
     kind: 'interior',
     tileset: 'interior',
     zoom: 2,

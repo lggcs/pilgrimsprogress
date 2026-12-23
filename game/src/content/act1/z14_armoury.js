@@ -52,13 +52,7 @@
         { text: 'The sword they gave him last, because a man should carry it in his hand and not on his back.', who: 'narrator' },
         { text: 'Take All-prayer with the rest of it. It is the only piece here that never wants mending.', who: 'discretion' },
         { set: 'armoured' },
-        { call: function () {
-          PG.dlg.SPEAKERS.christian.sprite = 'christian_armoured';
-          if (PG.world.player) {
-            PG.world.player.sprite = 'christian_armoured';
-            PG.world.player.speed = 76;
-          }
-        } },
+        { call: function () { PG.world.dress(); } },
         { sfx: 'door' },
         { text: 'Then they harnessed him from head to foot with what was of proof, lest, perhaps, he should meet with assaults in the way.', who: 'narrator' },
         { text: 'He being therefore thus accoutred, walketh out with his friends to the gate, and there he asked the porter if he saw any pilgrims pass by.', who: 'narrator' },
@@ -163,6 +157,9 @@
   PG.content.zone('act1.armoury', {
     name: 'The Armoury',
     act: 1,
+    // He walks in past the cross, so the room starts with the raiment on him; the
+    // arming itself is what changes the figure.
+    road: 'raiment',
     kind: 'interior',
     tileset: 'interior',
     zoom: 2,

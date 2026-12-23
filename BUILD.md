@@ -841,9 +841,12 @@ then drives the real game loop. It checks:
   Hopeful is in the cast from then on and in none of the loads before it;
 - Faithful in the fair: present at the north gate, gone from it once condemned and
   standing at the stake instead;
-- the coda at the cross: walking into the rise starts the scene without being
-  asked, the burden leaves him (the scene sets `crossed`), he is given the roll,
-  and the figure and the speaker portrait are both the raiment from then on;
+- the road dresses him three times and only the story changes it: the load until
+  the cross, the raiment the Shining Ones put on him there, and the steel of
+  palace Beautiful from the arming on; `world.road()` decides, the scenes ask
+  `dress()`, carrying or losing the roll changes nothing he wears, and a
+  `?zone=` jump lands in the clothes that act has him in (the harness fails if a
+  zone past palace Beautiful starts him under the load);
 - dialogue paginates at 1× and 2× text size and stays inside the font atlas;
 - save → read → apply round-trips flags, items, journal and zone;
 - the world builds a tilemap, the player walks without entering solids, and

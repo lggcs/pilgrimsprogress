@@ -500,6 +500,28 @@
       return rows;
     },
 
+    // The three figures the book gives him, in its own order: the load until the
+    // cross, the change of raiment the Shining Ones put on him there, and the
+    // armour of palace Beautiful. The roll is a document, not a garment -- a
+    // missing one never means the load has come back, which is what a roll-keyed
+    // fallback said every time a zone was jumped into.
+    road() {
+      if (PG.flags.has('armoured')) return { sprite: 'christian_armoured', speed: 76 };
+      if (PG.flags.has('crossed')) return { sprite: 'christian_raiment', speed: 72 };
+      return { sprite: 'christian_burden', speed: 56 };
+    },
+
+    // The live figure, for the scenes that change the road under him: the cross
+    // that takes the load, the armoury that puts the steel on. Nothing else
+    // should write `player.sprite` by hand, and nothing writes the speaker table.
+    dress() {
+      if (!this.player) return null;
+      const r = this.road();
+      this.player.sprite = r.sprite;
+      this.player.speed = r.speed;
+      return r.sprite;
+    },
+
     load(zoneId, opts) {
       const z = PG.content.getZone(zoneId);
       if (!z) { console.warn('missing zone ' + zoneId); return false; }
@@ -570,18 +592,16 @@
         }
         start = z.start;
       }
+      // The clothes are the road's, not the zone's: `road()` decides once, so a
+      // jump into a later zone, a save from the middle of it, and a walk into it
+      // cannot dress him three different ways.
+      const dress = this.road();
       this.player = PG.actor.make({
         id: 'player',
-        // Past the cross the figure is a different one: the third Shining One
-        // clothes him, so a reload must not put the rags and the load back on.
-        // Past the armoury it is a different one again, and the steel is slower
-        // than the coat but not slow.
-        sprite: PG.flags.has('armoured') ? 'christian_armoured'
-          : (PG.flags.has('crossed') ? 'christian_raiment'
-            : (PG.flags.has('burdened') || !PG.flags.item('roll') ? 'christian_burden' : 'christian')),
+        sprite: dress.sprite,
         x: start.x,
         y: start.y,
-        speed: PG.flags.has('armoured') ? 76 : (PG.flags.has('crossed') ? 72 : 56),
+        speed: dress.speed,
         block: true,
         radius: 16
       });

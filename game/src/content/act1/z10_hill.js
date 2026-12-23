@@ -48,8 +48,7 @@
         { text: 'And so continued to do, till it came to the mouth of the sepulchre, where it fell in, and I saw it no more.', who: 'narrator' },
         { call: function () {
           PG.flags.set('crossed');
-          PG.dlg.SPEAKERS.christian.sprite = 'christian_raiment';
-          if (PG.world.player) PG.world.player.sprite = 'christian_raiment';
+          PG.world.dress();
         } },
         { journal: 'a1.cross' },
         { goto: 'glad' }

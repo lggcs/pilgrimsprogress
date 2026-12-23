@@ -140,6 +140,9 @@
   PG.content.zone('act1.stable', {
     name: "The Carter's Yard",
     act: 1,
+    // The palace's rooms are past the cross and before the arming: he arrives in
+    // the raiment, not in the load he left on the hill.
+    road: 'raiment',
     kind: 'interior',
     tileset: 'interior',
     zoom: 2,

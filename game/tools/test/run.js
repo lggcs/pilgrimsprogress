@@ -1303,10 +1303,14 @@ async function main() {
   check('the arming scene plays through', arm.ok, arm.error || arm.steps + ' steps');
   check('the armoury puts the armour on him', g.flags.has('armoured'));
   check('and the figure he walks in changes with it',
-    g.dlg.SPEAKERS.christian.sprite === 'christian_armoured' &&
     g.world.player.sprite === 'christian_armoured' &&
     g.world.player.speed === 76,
     g.world.player.sprite + ' at ' + g.world.player.speed);
+  // The table is the book's cast list, not the dreamer's wardrobe: a scene that
+  // wrote `SPEAKERS.christian.sprite` outlived the run it dressed him for, and a
+  // new game kept the steel on the title card.
+  check('the arming changes the man and leaves the speaker table alone',
+    g.dlg.SPEAKERS.christian.sprite === 'christian', g.dlg.SPEAKERS.christian.sprite);
   const armText = g.content.get('act1.armoury.take');
   const armWords = armText ? Object.keys(armText.beats).reduce((s, b) =>
     s + armText.beats[b].map((st) => st.text || '').join(' '), '') : '';
@@ -2756,6 +2760,69 @@ async function main() {
   check('a walking strip alternates its frames', stripFrames.size === 2,
     [...stripFrames].join(','));
   delete g.assets.images.carriage;
+
+  // The road dresses him three times, in the book's order: the load until the
+  // cross, the change of raiment the Shining Ones give him there, and the armour
+  // of palace Beautiful. A jump into a later zone used to hand him the load again
+  // -- the fallback read a missing roll as a burden -- so the castle could be
+  // tested with a man still carrying what he left on the hill.
+  section("the road's clothes");
+  const dress = [
+    ['act1.home', 'christian_burden'],
+    ['act1.hill', 'christian_burden'],
+    ['act1.armoury', 'christian_raiment'],
+    ['act1.kitchen', 'christian_raiment'],
+    ['act2.humiliation', 'christian_armoured'],
+    ['act4.castle', 'christian_armoured'],
+    ['act6.city', 'christian_armoured']
+  ];
+  const wrongDress = [];
+  dress.forEach((pair) => {
+    if (!g.game.startAtZone(pair[0])) { wrongDress.push(pair[0] + ' did not load'); return; }
+    const got = g.world.player && g.world.player.sprite;
+    if (got !== pair[1]) wrongDress.push(pair[0] + ' -> ' + got);
+  });
+  check('a jump lands in the figure the book has him in at that point',
+    wrongDress.length === 0, wrongDress.join(' '));
+
+  const burdenedLate = [];
+  Object.keys(g.content.zones).forEach((id) => {
+    const z = g.content.zones[id];
+    if ((z.act || 1) < 2) return;
+    if (!g.game.startAtZone(id)) return;
+    if (g.world.player && g.world.player.sprite === 'christian_burden') burdenedLate.push(id);
+  });
+  check('no zone after palace Beautiful puts the load back on his back',
+    burdenedLate.length === 0, burdenedLate.join(' '));
+
+  // The road itself, with no zone in the way: the cross gives the raiment, the
+  // armoury the steel, and carrying or losing the roll changes nothing he wears.
+  g.flags.reset();
+  const wear = [];
+  wear.push(g.world.road().sprite);
+  g.flags.set('crossed');
+  wear.push(g.world.road().sprite);
+  g.flags.take('roll');
+  wear.push(g.world.road().sprite);
+  g.flags.set('armoured');
+  wear.push(g.world.road().sprite);
+  check('the cross, the roll and the armoury each change the figure once',
+    wear.join(',') === 'christian_burden,christian_raiment,christian_raiment,christian_armoured',
+    wear.join(' -> '));
+
+  // And the portrait is the same man: the castle's panel cannot show a load on a
+  // face that is wearing steel.
+  g.game.startAtZone('act4.castle');
+  g.dlg.speaker = { id: 'christian', name: 'Christian', sprite: 'christian' };
+  const castleFace = g.dlg.portrait();
+  g.dlg.speaker = null;
+  check("the castle's portrait is the armoured figure too",
+    !!castleFace && castleFace.img === g.assets.img('christian_armoured'));
+
+  // Leave the suite where it started. A pending jump entry bails on its own: the
+  // zone it was scheduled for is no longer the loaded one.
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
 
   section('title, new game + continue');
   let bootOk = true;

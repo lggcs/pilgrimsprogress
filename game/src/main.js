@@ -61,6 +61,14 @@
         return false;
       }
       PG.flags.reset();
+      // A jump has to land in the clothes the book has him in by then, or the
+      // level is tested with the load still on his back: Acts II to VI are all
+      // past palace Beautiful, where the armour was given, and the palace's own
+      // rooms inside Act I are past the cross but before the arming. A zone can
+      // say `road` itself when neither rule covers it.
+      const road = zone.road || ((zone.act || 1) >= 2 ? 'armoured' : 'burden');
+      if (road === 'armoured') PG.flags.setAll(['crossed', 'raiment', 'armoured']);
+      else if (road === 'raiment') PG.flags.setAll(['crossed', 'raiment']);
       PG.state.settings.mute = PG.audio.muted;
       PG.stack.replace(worldScreen);
       PG.world.load(zone.id, { noSave: true });
