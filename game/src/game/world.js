@@ -762,6 +762,64 @@
       return true;
     },
 
+    // The room's own order. A place that is a sequence -- the castle's four days
+    // and then its three doors -- declares `guide`, the things it expects next in
+    // the order the book gives them, and only the first of them whose flags hold
+    // is marked. Glinting every tap target at once was the castle's whole
+    // difficulty: five small marks say "somewhere in here", and not one of them
+    // says "this one, now".
+    guideStep() {
+      const list = this.zone && this.zone.guide;
+      if (!list) return null;
+      for (let i = 0; i < list.length; i++) {
+        const g = list[i];
+        if (g.if && !g.if.every((f) => PG.flags.has(f))) continue;
+        if (g.not && g.not.some((f) => PG.flags.has(f))) continue;
+        const hit = this.props.filter((pr) => pr.id === g.id && this.propLive(pr))[0];
+        if (hit) return hit;
+      }
+      return null;
+    },
+
+    // One mark, on the one thing the room wants next: a gold reticle on the point
+    // a thumb lands on, a chevron breathing over it, and a soft halo so it reads
+    // in a cell kept at half light. Off screen it is pinned to the frame, so it
+    // says which way the next step lies instead of vanishing with the prop.
+    drawGuide(ctx, cam, pr) {
+      const z = cam.zoom || 1;
+      const t = PG.loop.time;
+      const pulse = 0.55 + 0.45 * Math.sin(t * 3.4);
+      const at = cam.toScreen(pr.x + 8, pr.y + 8);
+      const cx = Math.round(PG.util.clamp(at.x, 16, PG.W - 16));
+      const cy = Math.round(PG.util.clamp(at.y, 28, PG.H - 24));
+      const r = Math.max(6, Math.round(7 * z));
+      const w = Math.max(1, Math.round(z));
+      const arm = Math.max(2, Math.round(r * 0.55));
+      if (ctx.createRadialGradient) {
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2);
+        g.addColorStop(0, 'rgba(240,207,106,' + (0.2 * pulse).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(240,207,106,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4);
+      }
+      ctx.fillStyle = 'rgba(240,207,106,' + pulse.toFixed(2) + ')';
+      ctx.fillRect(cx - r, cy - r, arm, w);
+      ctx.fillRect(cx - r, cy - r, w, arm);
+      ctx.fillRect(cx + r - arm, cy - r, arm, w);
+      ctx.fillRect(cx + r - w, cy - r, w, arm);
+      ctx.fillRect(cx - r, cy + r - w, arm, w);
+      ctx.fillRect(cx - r, cy + r - arm, w, arm);
+      ctx.fillRect(cx + r - arm, cy + r - w, arm, w);
+      ctx.fillRect(cx + r - w, cy + r - arm, w, arm);
+      const bob = Math.round(Math.sin(t * 2.6) * 2);
+      const ay = cy - r - Math.round(8 * z) + bob;
+      ctx.fillStyle = 'rgba(255,236,160,' + (0.7 + 0.3 * pulse).toFixed(2) + ')';
+      [7, 5, 3, 1].forEach((wide, i) => {
+        const bw = Math.max(1, wide * w);
+        ctx.fillRect(Math.round(cx - bw / 2), ay + i * w, bw, w);
+      });
+    },
+
     update(dt) {
       if (!this.player) return;
       if (this.fadeDir > 0) {
@@ -1468,27 +1526,38 @@
         ctx.fillRect(Math.round(sp.x) - z, Math.round(sp.y), 3 * z, 3 * z);
       });
 
-      // A door that opens is marked like a person who has something to say: the
-      // same small gold glint, over the lintel rather than over the head.
-      this.props.forEach((pr) => {
-        // Anything in the room that answers to a tap gets the glint, not only a
-        // door: in the castle the slot and the tally are pieces of wall and floor,
-        // and without the mark a player would never know they were worth a tap.
-        if (!this.propLive(pr)) return;
-        if (!(pr.enter || pr.use || pr.look || pr.answer)) return;
-        // The mark belongs to the thing it marks: a prop that has scrolled out of
-        // the frame does not get a rim marker, and one whose mark would land over
-        // the top edge -- a slot high in a wall taller than the screen -- keeps its
-        // glint just inside the frame instead of drawing it where nobody can see.
-        const body = cam.toScreen(pr.x + 8, pr.y + 8);
-        if (body.x < -16 || body.x > PG.W + 16 || body.y < -16 || body.y > PG.H + 16) return;
-        const t = (PG.loop.time * 2) % 1;
-        const sp = cam.toScreen(pr.x + 8, pr.y - 18 - Math.round(t * 2));
-        const gx = PG.util.clamp(Math.round(sp.x) - z, 2, PG.W - 2 - 3 * z);
-        const gy = PG.util.clamp(Math.round(sp.y), 2, PG.H - 2 - 3 * z);
-        ctx.fillStyle = 'rgba(240,207,106,' + (0.45 + 0.35 * Math.sin(PG.loop.time * 4)) + ')';
-        ctx.fillRect(gx, gy, 3 * z, 3 * z);
-      });
+      // A place that is a sequence marks its own next step: the castle says the
+      // slot, then the knife, then the door, and then which door, in the order
+      // Bunyan tells it. One mark at a time is the whole point -- a room that
+      // glints at everything teaches a player nothing about what to do next.
+      if (this.zone && this.zone.guide) {
+        if (!this.talking && !this.fadeDir) {
+          const next = this.guideStep();
+          if (next) this.drawGuide(ctx, cam, next);
+        }
+      } else {
+        // A door that opens is marked like a person who has something to say: the
+        // same small gold glint, over the lintel rather than over the head.
+        this.props.forEach((pr) => {
+          // Anything in the room that answers to a tap gets the glint, not only a
+          // door: in the castle the slot and the tally are pieces of wall and floor,
+          // and without the mark a player would never know they were worth a tap.
+          if (!this.propLive(pr)) return;
+          if (!(pr.enter || pr.use || pr.look || pr.answer)) return;
+          // The mark belongs to the thing it marks: a prop that has scrolled out of
+          // the frame does not get a rim marker, and one whose mark would land over
+          // the top edge -- a slot high in a wall taller than the screen -- keeps its
+          // glint just inside the frame instead of drawing it where nobody can see.
+          const body = cam.toScreen(pr.x + 8, pr.y + 8);
+          if (body.x < -16 || body.x > PG.W + 16 || body.y < -16 || body.y > PG.H + 16) return;
+          const t = (PG.loop.time * 2) % 1;
+          const sp = cam.toScreen(pr.x + 8, pr.y - 18 - Math.round(t * 2));
+          const gx = PG.util.clamp(Math.round(sp.x) - z, 2, PG.W - 2 - 3 * z);
+          const gy = PG.util.clamp(Math.round(sp.y), 2, PG.H - 2 - 3 * z);
+          ctx.fillStyle = 'rgba(240,207,106,' + (0.45 + 0.35 * Math.sin(PG.loop.time * 4)) + ')';
+          ctx.fillRect(gx, gy, 3 * z, 3 * z);
+        });
+      }
 
       if (PG.slough.active) PG.slough.draw(ctx);
       if (PG.book && PG.book.active) PG.book.draw(ctx);

@@ -649,6 +649,12 @@ carry it, and the middle one is the whole act.
   alive; the cell door again → the yard of bones; the tally in the plaster → the
   prayer at midnight and the key called Promise. Nothing is on a timer, so the
   player is never waiting; nothing can be skipped, because the guard is a flag.
+- **The castle marks its own next step.** A room that glinted at five tap targets
+  at once was a hunt rather than a level, so the zone declares `guide`, the order
+  it expects to be played in, and `world.guideStep()` returns only the first entry
+  whose flags hold — `world.drawGuide()` puts a gold reticle on that prop's tap
+  point with a chevron over it, pinned to the frame when the prop is off screen.
+  Zones without a `guide` keep the small glint on everything tappable.
 - **The escape is three locks, and the doors are tiles.** Each door is three
   characters of a wall row, and the scene that opens it stamps the row and
   rebuilds those cells — so a barred door is wall the pathfinder feels, not a

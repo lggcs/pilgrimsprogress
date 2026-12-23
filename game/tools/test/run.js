@@ -1975,6 +1975,76 @@ async function main() {
   g.world.load('act1.home', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
 
+  // A room that glinted at its five tap targets at once was a hunt: the castle
+  // is a sequence, and the mark has to be the next step of it. The zone declares
+  // the order, the world marks only the first thing whose flags hold, and the
+  // mark sits on the point a thumb lands on rather than over the lintel.
+  section('the room marks its next step');
+  g.flags.reset();
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const guideId = (extra) => {
+    g.flags.reset();
+    extra.forEach((f) => g.flags.set(f));
+    const pr = g.world.guideStep();
+    return pr ? pr.id : '-';
+  };
+  check('the castle declares the order it expects to be played in',
+    Array.isArray(castle.guide) && castle.guide.length === 9,
+    String((castle.guide || []).length));
+  check('every step of that order names a prop the castle actually has',
+    (castle.guide || []).every((s) => (castle.props || []).some((p) => p.id === s.id)),
+    (castle.guide || []).filter((s) => !(castle.props || []).some((p) => p.id === s.id))
+      .map((s) => s.id).join(' '));
+  const days = [
+    [['dungeoned'], 'slot'],
+    [['dungeoned', 'beaten'], 'knife'],
+    [['dungeoned', 'beaten', 'counselHeard'], 'door'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit'], 'door'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones'], 'tally'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey'], 'door'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey', 'cellOpen'], 'outward'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey', 'cellOpen',
+      'outwardOpen'], 'gate'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey', 'cellOpen',
+      'outwardOpen', 'gateOpen'], 'pillar']
+  ];
+  const marks = days.map((d) => guideId(d[0]));
+  check('the mark walks the castle one step at a time, in the book\'s order',
+    marks.join(',') === days.map((d) => d[1]).join(','), marks.join(','));
+  check('nothing is marked once the pillar is cut and the highway is open',
+    guideId(['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey',
+      'cellOpen', 'outwardOpen', 'gateOpen', 'pillarCut']) === '-');
+
+  // The mark is a place, not a hint floating over the wall: the reticle is drawn
+  // about the prop's own tap point, and it is gold against the half-light.
+  g.flags.reset();
+  g.flags.set('dungeoned');
+  const firstMark = g.world.guideStep();
+  const drew = [];
+  const guideCtx = makeCtx({ width: 480, height: 270 });
+  guideCtx.fillRect = function (x, y, w, h) {
+    drew.push({ x: x, y: y, w: w, h: h, s: this.fillStyle });
+  };
+  g.camera.reset(g.world.player.x, g.world.player.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+  const markPoint = firstMark
+    ? g.camera.toScreen(firstMark.x + 8, firstMark.y + 8)
+    : { x: 0, y: 0 };
+  if (firstMark) g.world.drawGuide(guideCtx, g.camera, firstMark);
+  const onPoint = drew.filter((d) =>
+    Math.abs(d.x - markPoint.x) < 20 && Math.abs(d.y - markPoint.y) < 20);
+  check('the mark is drawn on the point the tap lands on',
+    !!firstMark && onPoint.length >= 8,
+    firstMark ? onPoint.length + ' of ' + drew.length + ' marks at the prop' : 'no step marked');
+  check('and it is gold, so a cell at half light still shows the way',
+    onPoint.some((d) => /240,207,106|255,236,160/.test(String(d.s))),
+    onPoint.length ? String(onPoint[0].s) : 'nothing drawn');
+
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a room that is not a sequence marks nothing in order', g.world.guideStep() === null);
+
   section('the Delectable Mountains');
   g.flags.reset();
   const mountains = g.content.getZone('act5.mountains');

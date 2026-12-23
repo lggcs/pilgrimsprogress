@@ -519,6 +519,21 @@
       { x: 12 * T + 8, y: 5 * T + 8, r: 64, a: 0.20, c: '150,180,210' },
       { x: 42 * T + 8, y: 4 * T + 8, r: 78, a: 0.16, c: '240,207,106' }
     ],
+    // The order the castle keeps, and the only thing the room marks: Wednesday's
+    // slot, the knife, the giant's second visit, the yard, the key at midnight,
+    // then the three doors and the stile. Anything else in the room is scenery,
+    // and saying so is the point -- five glints at once made the sequence a hunt.
+    guide: [
+      { id: 'slot', not: ['beaten'] },
+      { id: 'knife', if: ['beaten'], not: ['counselHeard'] },
+      { id: 'door', if: ['counselHeard'], not: ['secondVisit'] },
+      { id: 'door', if: ['secondVisit'], not: ['sawBones'] },
+      { id: 'tally', if: ['sawBones'], not: ['hasKey'] },
+      { id: 'door', if: ['hasKey'], not: ['cellOpen'] },
+      { id: 'outward', if: ['cellOpen'], not: ['outwardOpen'] },
+      { id: 'gate', if: ['outwardOpen'], not: ['gateOpen'] },
+      { id: 'pillar', if: ['gateOpen'], not: ['pillarCut'] }
+    ],
     exitAt: { x: 62 * T, y: 8 * T },
     exitTo: 'act5.mountains',
     props: [
