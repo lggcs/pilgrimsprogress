@@ -415,6 +415,9 @@
       this.barkCool = 0;
       this.shadow = z.mechanic === 'shadow' ? this.shadowDark() : 0;
       this.exitWalking = false;
+      // The closing card belongs to one visit. Without this a second journey
+      // reaches the city with the card already spent and the dream never ends.
+      this.endingShown = false;
       this.fade = 0;
       this.titleT = 2.4;
 
@@ -496,6 +499,11 @@
         const self = this;
         setTimeout(() => {
           if (PG.world.zone !== z) return;
+          // The entry must not open on top of the pause menu, the book, the yard or
+          // the duel: 380 ms is a fade, not a promise that the road is still there.
+          if (PG.stack.top() !== PG.worldScreen) return;
+          if ((PG.book && PG.book.active) || (PG.sacks && PG.sacks.active) ||
+              (PG.battle && PG.battle.active)) return;
           self.startScene(z.entry);
         }, 380);
       }
@@ -555,8 +563,11 @@
           this.enterSpawn = null;
           if (next) {
             this.load(next, spawn ? { player: spawn } : {});
-            this.fadeDir = -1;
           }
+          // A fade with nowhere to go -- a doorway on a zone that declares no exit,
+          // or a save written against an older map -- must not leave the screen
+          // black forever: back it out instead of freezing at full opacity.
+          this.fadeDir = -1;
         }
         return;
       }
@@ -564,6 +575,9 @@
         this.fade = Math.max(0, this.fade - dt * 3);
         if (this.fade <= 0) this.fadeDir = 0;
       }
+      // Nothing walks while the screen is changing: a keystroke under the black
+      // would move the dreamer through a place that is no longer on screen.
+      if (this.fadeDir) return;
 
       this.titleT = Math.max(0, this.titleT - dt);
 
@@ -679,7 +693,12 @@
         if (p.x < tr.x || p.x > tr.x + (tr.w || T)) continue;
         if (tr.y !== undefined && (p.y < tr.y || p.y > tr.y + (tr.h || T))) continue;
         if (tr.once) PG.flags.set(tr.once);
-        if (tr.scene) { this.startScene(tr.scene); break; }
+        if (tr.scene) {
+          // A trigger that cannot start its scene must not burn its flag: a typo in
+          // a scene id would then silently skip that station for the rest of the run.
+          if (!this.startScene(tr.scene) && tr.once) PG.state.flags.delete(tr.once);
+          break;
+        }
       }
 
       if (this.pendingTalk) {

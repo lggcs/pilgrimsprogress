@@ -2461,6 +2461,73 @@ async function main() {
   }
   if (bootOk) check('title tap / newGame / continueGame / toTitle run', true);
 
+  section('production hardening');
+  try {
+    // A fade with nowhere to land must back out instead of freezing on black.
+    g.flags.reset();
+    g.stack.replace(g.worldScreen);
+    g.world.load('act6.city', { silent: true, noSave: true });
+    g.world.fade = 1;
+    g.world.fadeDir = 1;
+    g.world.update(1 / 30);
+    check('a fade with no destination backs out instead of freezing',
+      g.world.fadeDir === -1, 'fadeDir ' + g.world.fadeDir);
+
+    // The closing card is spent per visit, not per install: loading a zone clears
+    // the latch so a second journey still ends.
+    g.world.endingShown = true;
+    g.world.load('act6.city', { silent: true, noSave: true });
+    check('loading a zone re-arms the closing card', g.world.endingShown === false);
+    g.world.fade = 0;
+    g.world.fadeDir = 0;
+
+    // A walk order must land on open ground, even when the tap was on a wall.
+    g.flags.reset();
+    g.world.load('act1.pursuit', { silent: true, noSave: true });
+    const m = g.world.map;
+    let wall = null;
+    for (let ty = 1; ty < m.h && !wall; ty++) {
+      for (let tx = 1; tx < m.w; tx++) {
+        if (m.solid[ty * m.w + tx]) { wall = { x: tx * g.TILE + 8, y: ty * g.TILE + 12 }; break; }
+      }
+    }
+    const pl = g.world.player;
+    g.actor.moveTo(pl, wall.x, wall.y, g.world);
+    check('a walk order lands on open ground, never inside the wall tapped',
+      pl.path.length > 0 && pl.path.every((pt) => !g.world.isSolidPx(pt.x, pt.y)),
+      pl.path.map((pt) => Math.round(pt.x) + ',' + Math.round(pt.y)).join(' '));
+
+    // The mire drains once he is out of it, so the next pool is not pre-sunk.
+    g.world.load('act1.slough', { silent: true, noSave: true });
+    g.slough.start();
+    g.slough.bog = true;
+    g.slough.sink = 0.6;
+    g.slough.onTile(3, 10, 0);
+    g.slough.update(1, g.world.player);
+    check('the mire drains once he is out of it', g.slough.sink < 0.6,
+      'sink ' + g.slough.sink.toFixed(2));
+    g.slough.stop();
+
+    // Space turns the page: the road can be walked from the keyboard, so the
+    // scene must be readable from it.
+    g.flags.reset();
+    g.dlg.start('act5.beulah.arrive', null, null);
+    const d = g.dlg;
+    const before = d.page ? d.page.text.length : 0;
+    g.input.pressed[' '] = true;
+    g.game.update(1 / 60);
+    check('space completes the line on screen',
+      !!d.page && d.typed === d.page.text.length && before > 0,
+      d.page ? Math.floor(d.typed) + '/' + d.page.text.length : 'no page');
+    g.input.pressed = Object.create(null);
+    if (g.dlg.active) g.dlg.end();
+    g.flags.reset();
+    g.world.load('act1.home', { silent: true, noSave: true });
+  } catch (err) {
+    check('production hardening probes run', false,
+      err && err.stack ? err.stack.split('\n')[0] : String(err));
+  }
+
   section('harness hygiene');
   check('no unmodelled canvas context calls', unknownCtxProps.size === 0,
     Array.from(unknownCtxProps.keys()).join(', '));

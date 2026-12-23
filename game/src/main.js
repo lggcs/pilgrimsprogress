@@ -71,7 +71,15 @@
       PG.save.apply(data);
       PG.audio.setMute(PG.state.settings.mute);
       PG.stack.replace(worldScreen);
-      PG.world.load(data.zone || 'act1.home', { player: data.player || null, silent: false });
+      const loaded = PG.world.load(data.zone || 'act1.home',
+        { player: data.player || null, silent: false });
+      if (!loaded) {
+        // A save naming a zone this build no longer has must not open on a black
+        // screen with no player in it: start the journey again instead.
+        PG.save.clear();
+        PG.flags.reset();
+        PG.world.load('act1.home');
+      }
     },
 
     toTitle() {
@@ -94,6 +102,21 @@
       if (PG.dlg.active) {
         PG.dlg.update(dt);
         if (PG.input.tap) PG.dlgUI.tap(PG.input.tap);
+        // The road can be walked from the keyboard, so the scene must be readable
+        // from it too: space, enter and E turn the page, and 1-4 pick an answer.
+        if (PG.input.key(' ') || PG.input.key('Enter') ||
+            PG.input.key('e') || PG.input.key('E')) {
+          if (PG.dlg.choice) {
+            if (PG.dlg.choice.options.length) PG.dlg.choose(PG.dlg.choice.index);
+          } else {
+            PG.dlg.advance();
+          }
+        }
+        if (PG.dlg.choice) {
+          for (let i = 1; i <= 4 && i <= PG.dlg.choice.options.length; i++) {
+            if (PG.input.key(String(i))) PG.dlg.choose(i - 1);
+          }
+        }
         if (PG.input.key('Escape')) PG.openPause();
         return;
       }

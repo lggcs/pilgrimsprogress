@@ -103,7 +103,15 @@
 
     _pump() {
       let guard = 0;
-      while (this.active && !this.page && !this.choice && this.wait <= 0 && guard++ < 400) {
+      while (this.active && !this.page && !this.choice && this.wait <= 0) {
+        // Four hundred steps with no line shown is a goto loop or a runaway onEnd.
+        // Leaving the dialogue active with an empty queue used to freeze the game
+        // behind an invisible box; failing the scene is the honest outcome.
+        if (guard++ > 400) {
+          console.warn('scene ' + (this.scene && this.scene.id) + ' ran 400 steps without a line');
+          this.end();
+          return;
+        }
         if (!this.queue.length) {
           if (!this.ending && this.scene.onEnd) {
             this.ending = true;

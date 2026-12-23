@@ -63,7 +63,13 @@
         return;
       }
 
-      if (!this.bog || this.helped) return;
+      if (!this.bog || this.helped) {
+        // Off the mire the feet come clear. Without this the bar kept the half-sunk
+        // reading of the last pool, so the next step into a puddle started with
+        // sinking the dreamer had already walked off.
+        if (this.sink > 0) this.sink = Math.max(0, this.sink - DRAIN * dt);
+        return;
+      }
       // The mire takes time, not a step count, so it reads as wading.
       if (player && player.moving) {
         this.sink = PG.util.clamp(this.sink + FILL * dt, 0, 1);

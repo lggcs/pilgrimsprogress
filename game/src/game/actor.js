@@ -80,8 +80,12 @@
       const gx = Math.floor(tx / PG.TILE);
       const gy = Math.floor((ty - 2) / PG.TILE);
       a.path = PG.nav.find(solid, world.map.w, world.map.h, sx, sy, gx, gy);
-      if (a.path.length) a.path.push({ x: tx, y: ty });
-      return a.path.length > 0;
+      if (!a.path.length) return false;
+      // The exact tap point is a destination only if a body can stand there. A tap
+      // on a wall used to append it anyway, and the walker spent the whole path and
+      // then stopped dead against the tile instead of settling in the nearest place.
+      if (!world.isSolidPx(tx, ty)) a.path.push({ x: tx, y: ty });
+      return true;
     },
 
     update(a, dt, world) {
