@@ -142,14 +142,18 @@
       // The last rise before the gate, so the road climbs to the rim it leaves by.
       { x: 66, y: 12, rows: ['ssssssssssssssssssssssss'] },
       { x: 66, y: 13, rows: ['ssssssssssssssssssssssss'] },
-      // The gate of the city standing in sight at the end of the way: a golden
-      // front, on the road, with the wall of the city either side of it.
-      { x: 84, y: 6, rows: ['zzzz'] },
-      { x: 84, y: 7, rows: ['zZZz'] },
-      { x: 84, y: 8, rows: ['zZZz'] },
-      { x: 84, y: 9, rows: ['zZZz'] },
-      { x: 84, y: 10, rows: ['zZZz'] },
-      { x: 84, y: 11, rows: ['zZZz'] }
+      // The gate of the city standing in sight at the end of the way: the same
+      // coursed wall, coping, posts and open wicket the city itself is built from,
+      // so the gate Beulah sees on the horizon is the gate Act VI walks through.
+      { x: 82, y: 4, rows: ['NNNNNNNN'] },
+      { x: 82, y: 5, rows: ['MMMMMMMM'] },
+      { x: 82, y: 6, rows: ['MMJKJKMM'] },
+      { x: 82, y: 7, rows: ['MML::LMM'] },
+      { x: 82, y: 8, rows: ['MML::LMM'] },
+      { x: 82, y: 9, rows: ['MML::LMM'] },
+      { x: 82, y: 10, rows: ['MML::LMM'] },
+      { x: 82, y: 11, rows: ['MML::LMM'] },
+      { x: 82, y: 12, rows: ['MMMMMMMM'] }
     ],
     start: { x: 3 * PG.TILE + 8, y: 10 * PG.TILE + 12 },
     entry: 'act5.beulah.arrive',
