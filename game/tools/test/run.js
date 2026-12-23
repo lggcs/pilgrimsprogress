@@ -3252,6 +3252,42 @@ async function main() {
   check('no unmodelled canvas context calls', unknownCtxProps.size === 0,
     Array.from(unknownCtxProps.keys()).join(', '));
 
+  // The whole book in one run. Every other section forces the flags a scene
+  // needs before it plays it; this one carries them from the first zone to the
+  // last, so a station that waits on a flag no earlier scene sets shows up as a
+  // road that cannot be walked rather than a scene that plays on its own.
+  section('the whole road in one run');
+  g.flags.reset();
+  g.dlg.end();
+  if (g.stack.top() !== g.worldScreen) g.stack.replace(g.worldScreen);
+  const spine = zoneChain().chain;
+  const broke = [];
+  const played = [];
+  spine.forEach((z) => {
+    const live = Object.keys(g.content.scenes);
+    const names = [];
+    JSON.stringify(z).replace(/\"([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\"/g, (all, id) => {
+      if (live.indexOf(id) >= 0 && names.indexOf(id) < 0) names.push(id);
+      return all;
+    });
+    names.forEach((id) => {
+      const r = playScene(id, { pick: 'first' });
+      played.push(id);
+      if (!r.ok) broke.push(z.id + ' / ' + id + ': ' + r.error);
+      if (g.dlg.active) g.dlg.end();
+    });
+  });
+  check('every scene the road references plays in one run', broke.length === 0,
+    broke.slice(0, 4).join(' | ') || (played.length + ' scenes'));
+  check('the run reaches the city and sets its ending flag',
+    g.flags.has('enteredCity'), 'journal ' + g.state.journal.length + ' entries');
+  // The hand-over is the world's, not the load's: it happens after the last line.
+  g.world.endingShown = false;
+  g.world.load('act6.city', { silent: true, noSave: true });
+  g.world.update(1 / 30);
+  check('the run ends on the closing card', g.stack.top() === g.credits,
+    'top is ' + (g.stack.top() === g.worldScreen ? 'world' : 'other'));
+
   // -------------------------------------------------------------------------
   // Report
   // -------------------------------------------------------------------------
