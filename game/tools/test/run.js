@@ -1761,27 +1761,78 @@ async function main() {
   g.flags.reset();
   g.world.load('act4.castle', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
-  check('the castle is a hand-authored room, not generated screens',
-    !castle.screens && castle.rows && castle.rows.length === 9);
+  check('the castle is a hand-authored level, not generated screens',
+    !castle.screens && castle.rows && castle.rows.length === 12);
   check('every row of the castle is the same width',
-    castle.rows.every((r) => r.length === castle.rows[0].length),
+    castle.rows.every((r) => r.length === 64),
     castle.rows.map((r) => r.length).join(','));
+  check('the castle has an atlas of its own, not the street\'s',
+    castle.tileset === 'castle' && castle.zoom === 2);
   check('the castle puts the dreamer on the floor of his cell',
     !g.world.isSolidPx(g.world.player.x, g.world.player.y));
-  check('Giant Despair stands between them and the gate',
-    !!g.world.actors.find((a) => a.id === 'despair'));
+  check('the giant is a presence and not a figure in the room',
+    (castle.cast || []).length === 0);
   check('the iron gate is the way out, and the mountains are beyond it',
     castle.exitTo === 'act5.mountains' && !!castle.exitAt &&
-    castle.exitAt.x === 21 * g.TILE, castle.exitTo);
-  check('the gate is tried by walking up to it',
-    (castle.triggers || []).some((tr) => tr.scene === 'act4.castle.door'),
-    (castle.triggers || []).map((tr) => tr.scene).join(', '));
-  check('the gate\'s step is ground a man can stand on',
-    (castle.props || []).filter((p) => p.stand).every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)));
+    castle.exitAt.x === 62 * g.TILE, castle.exitTo);
+  check('every prop stands where a man can walk to it',
+    (castle.props || []).filter((p) => p.stand).every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)),
+    (castle.props || []).filter((p) => p.stand && g.world.isSolidPx(p.stand.x, p.stand.y))
+      .map((p) => p.id).join(' '));
+  check('every prop on the castle\'s floors names a scene that exists',
+    (castle.props || []).every((p) => !p.scene || !!g.content.get(p.scene)),
+    (castle.props || []).filter((p) => p.scene && !g.content.get(p.scene)).map((p) => p.scene).join(' '));
+  check('the castle is lit by its own two lights in the dark',
+    castle.dark > 0 && (castle.lights || []).length === 3);
+
+  // The doors are tiles, so the level can be locked. Shut, they are wall; open,
+  // they are floor; and the flags are the only thing that decides which.
+  const castleRow = (y) => g.world.map.rows[y];
+  check('the dungeon door is barred on a fresh dream',
+    castleRow(8)[15] === 'D' && castleRow(9)[15] === 'd' && castleRow(10)[15] === ';',
+    castleRow(8)[15] + castleRow(9)[15] + castleRow(10)[15]);
+  check('a barred door is wall, and he cannot walk through it',
+    g.world.isSolidPx(15 * g.TILE + 8, 9 * g.TILE + 8));
+  check('the outer door and the gate are barred too',
+    g.world.isSolidPx(30 * g.TILE + 8, 9 * g.TILE + 8) &&
+    g.world.isSolidPx(52 * g.TILE + 8, 9 * g.TILE + 8));
+  g.world.setDoor('cellOpen', true);
+  check('the key turns the bolt into an open door',
+    g.flags.has('cellOpen') && castleRow(8)[15] === 'O' && castleRow(9)[15] === 'o',
+    castleRow(8)[15] + castleRow(9)[15]);
+  check('an open door is floor, and he walks out of the cell',
+    !g.world.isSolidPx(15 * g.TILE + 8, 9 * g.TILE + 8));
+  // nav.find() answers [] both for "no road" and for "you are already there", so
+  // every one of these is read by length and never by truthiness.
+  const roadTo = (tx, ty) => g.nav.find(g.world.map.solid, g.world.map.w, g.world.map.h,
+    4, 9, tx, ty);
+  check('with the cell open the undercroft is reachable', roadTo(20, 9).length > 0);
+  check('the yard is still walled off while the outer door is shut',
+    roadTo(34, 9).length === 0);
+  g.world.setDoor('outwardOpen', true);
+  check('with the outer door open the castle-yard is reachable', roadTo(34, 9).length > 0);
+  check('the yard is not the way out while the gate is shut', roadTo(62, 9).length === 0);
+  g.world.setDoor('gateOpen', true);
+  check('the iron gate open, the highway and the way on are reachable',
+    roadTo(62, 9).length > 0);
+  check('the gate opens onto the road the castle test walks out by',
+    !g.world.isSolidPx(62 * g.TILE, 9 * g.TILE));
+
+  // A save reloaded must not remember an open castle as shut, nor the reverse.
+  g.flags.reset();
+  g.flags.set('gateOpen');
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a save taken past the gate comes back to an open gate',
+    g.world.map.rows[8][52] === 'Q' && !g.world.isSolidPx(52 * g.TILE + 8, 9 * g.TILE + 8));
+  check('a save taken past the gate has the cell still barred',
+    g.world.map.rows[8][15] === 'D');
 
   // The cell fills in order: each scene refuses until the one before it has
   // happened, so a player who wanders cannot skip the beatings.
   g.flags.reset();
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
   const rb0 = playScene('act4.castle.beating', { pick: 'first' });
   check('a man not yet in the dungeon is not beaten', rb0.ok && !g.flags.has('beaten'));
   const rEnter = playScene('act4.castle.enter', { pick: 'first' });
@@ -1812,30 +1863,66 @@ async function main() {
   check('the giant goes to his bed, and his fits with him', g.flags.has('giantAbed'));
   check('the bones are the book\'s threat of ten days',
     byText('act4.castle.bones').indexOf('within ten days, I will do you') >= 0);
-  g.world.load('act4.castle', { silent: true, noSave: true });
-  if (g.dlg.active) g.dlg.end();
-  check('with the giant in his bed the way to the gate is open',
-    !g.world.actors.find((a) => a.id === 'despair'));
 
-  const rLock = playScene('act4.castle.door', { pick: 'first' });
-  check('a man without the key cannot open the gate', rLock.ok && !g.flags.has('castleEscaped'));
+  const rLocked = playScene('act4.castle.escape', { pick: 'first' });
+  check('a man without the key cannot open even the dungeon door',
+    rLocked.ok && !g.flags.has('cellOpen') && g.world.map.rows[8][15] === 'D');
   const rp = playScene('act4.castle.prayer', { pick: 'first' });
   check('the prayer ends in the key called Promise', rp.ok && g.flags.has('hasKey'),
     rp.error || (rp.steps + ' steps'));
   check('the key is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.key'));
   check('the key is Bunyan\'s, in his own words',
     byText('act4.castle.prayer').indexOf('I have a Key in my bosom called Promise') >= 0);
-  const rEsc = playScene('act4.castle.door', { pick: 'first' });
-  check('the doors are opened and the scene completes', rEsc.ok && g.flags.has('castleEscaped'),
-    rEsc.error || (rEsc.steps + ' steps'));
-  check('the escape is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.escape'));
-  check('the iron gate is the hard one, and the creak wakes him',
-    byText('act4.castle.door').indexOf('that Lock went damnable hard') >= 0 &&
-    byText('act4.castle.door').indexOf('such a creaking, that it waked Giant Despair') >= 0);
+
+  const rEsc = playScene('act4.castle.escape', { pick: 'first' });
+  check('the first lock opens in the scene and not in the story only',
+    rEsc.ok && g.flags.has('cellOpen') && g.world.map.rows[8][15] === 'O' &&
+    !g.world.isSolidPx(15 * g.TILE + 8, 9 * g.TILE + 8), rEsc.error || (rEsc.steps + ' steps'));
+  check('the bolt gives back as he turns the key',
+    byText('act4.castle.escape').indexOf('gave back, and the door flew open with ease') >= 0);
+  const rOut = playScene('act4.castle.outward', { pick: 'first' });
+  check('the second lock opens onto the castle-yard',
+    rOut.ok && g.flags.has('outwardOpen') && g.world.map.rows[8][30] === 'O',
+    rOut.error || (rOut.steps + ' steps'));
+
+  // The third lock is not a line of text but a hand on the key: three pins, and
+  // the doubt coming back whenever the hand comes off.
+  g.flags.clear('gateOpen');
+  check('the iron gate is a lock the player has to turn', !!g.lock);
+  g.flags.clear('hasKey');
+  check('the lock refuses a man with no key in his bosom', !g.lock.start() && !g.lock.active);
+  g.flags.set('hasKey');
+  const started = g.lock.start();
+  check('with the key in his bosom the lock takes it', started && g.lock.active);
+  g.input.down = true;
+  let lockSteps = 0;
+  while (g.lock.active && lockSteps < 400) { g.lock.update(0.05); lockSteps++; }
+  g.input.down = false;
+  if (g.dlg.active) g.dlg.end();
+  check('a hand held on the key turns the gate', g.flags.has('gateOpen') &&
+    g.world.map.rows[8][52] === 'Q' &&
+    !g.world.isSolidPx(52 * g.TILE + 8, 9 * g.TILE + 8), lockSteps + ' steps');
+  check('the pins are three and they latch behind him', g.lock.pins === 3, String(g.lock.pins));
+
+  const rCreak = playScene('act4.castle.creak', { pick: 'first' });
+  check('the gate creaks and the giant\'s fits take him', rCreak.ok && g.flags.has('castleEscaped'),
+    rCreak.error || (rCreak.steps + ' steps'));
+  check('the creak is the book\'s, in the book\'s words',
+    byText('act4.castle.creak').indexOf('such a creaking, that it waked Giant Despair') >= 0);
+  check('the hard lock is named as Bunyan names it',
+    byText('act4.castle.gate').indexOf('that Lock went damnable hard') >= 0);
+
+  const rPil = playScene('act4.castle.pillar', { pick: 'first' });
+  check('the stile is passed and the pillar raised', rPil.ok && g.flags.has('pillarCut'),
+    rPil.error || (rPil.steps + ' steps'));
+  check('the pillar is cut where the player can see it',
+    g.world.map.rows[9][59] === 'i' &&
+    !g.world.isSolidPx(60 * g.TILE + 8, 9 * g.TILE + 8));
   check('the pillar is lettered with the warning for those who follow',
-    byText('act4.castle.door').indexOf('Over this stile is the way to Doubting Castle') >= 0);
+    byText('act4.castle.pillar').indexOf('Over this stile is the way to Doubting Castle') >= 0);
   check('and they sing the book\'s song over it',
-    byText('act4.castle.door').indexOf('Out of the way we went, and then we found') >= 0);
+    byText('act4.castle.pillar').indexOf('Out of the way we went, and then we found') >= 0);
+  check('the escape is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.escape'));
 
   g.flags.reset();
   g.world.load('act1.home', { silent: true, noSave: true });

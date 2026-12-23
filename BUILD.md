@@ -339,7 +339,9 @@ Slough without the struggle it exists for.
 `tools/tile-specs.py` keeps each tile as ASCII and diffs the exported
 atlas pixel by pixel — `python3 tools/tile-specs.py verify
 assets/tiles_interior.png` must print `ATLAS EXACT` — so a tile cannot drift from
-its spec.
+its spec. The castle keeps its own spec and its own verifier,
+`python3 tools/castle-specs.py verify assets/tiles_castle.png`, because ashlar,
+ironwork, bone and a cut pillar share nothing with the street's brick.
 
 ## What is playable
 
@@ -636,19 +638,31 @@ carry it, and the middle one is the whole act.
   because the giant catches them asleep and the level has to earn that.
 - **Giant Despair stands in his own gate** (48-px strip sprite, `despair`), and
   the capture (`caught`) drives them into the castle.
-- **Doubting Castle is a 26×9 dungeon at 2×**, and the cell fills in order:
-  the beating with the crab-tree cudgel, the counsel to make away with
-  themselves, the giant finding them alive, the yard of bones, the prayer at
-  midnight, and the key called Promise. Each scene refuses until the one before
-  it has happened — the guard is a flag, so a player who wanders cannot skip the
-  beatings — and the giant blocks the way to the gate until he has gone to bed
-  (`giantAbed`), which is the only reason the escape is possible at all.
-- **The escape is a door you walk through.** The iron gate is the zone's doorway:
-  the corridor's last stretch is where the gate scene plays (without the key it
-  says so and nothing happens; with the key it opens the dungeon door, the yard
-  door and the gate that goes damnable hard, and the creak wakes him where he
-  stands), and tapping the doorway afterwards walks him through it onto the
-  highway. Then the pillar at the stile, lettered with the warning, and the song.
+- **Doubting Castle is a 64×12 level in four rooms at 2×** — the cell, the
+  undercroft under the stair, the castle-yard, and the highway past the gate —
+  drawn from its own atlas (`tiles_castle.png`, 128×112, fifty tiles; see
+  `tools/castle-specs.py`) with `dark: 0.5` over it and three lights punched back
+  out: the barred slot, the lantern, and the one lit window in the keep.
+- **The four days are four things in the cell**, each gated by the one before it:
+  the slot → the beating with the crab-tree cudgel; the knife on the flags → the
+  counsel to make away with themselves; the cell door → the giant finding them
+  alive; the cell door again → the yard of bones; the tally in the plaster → the
+  prayer at midnight and the key called Promise. Nothing is on a timer, so the
+  player is never waiting; nothing can be skipped, because the guard is a flag.
+- **The escape is three locks, and the doors are tiles.** Each door is three
+  characters of a wall row, and the scene that opens it stamps the row and
+  rebuilds those cells — so a barred door is wall the pathfinder feels, not a
+  sentence. The dungeon door's bolt gives back at once; the outward door opens
+  with the key; the iron gate is `PG.lock`, a hold on the key against three pins
+  and a doubt that pushes back only as far as the last pin (`gateOpen`). The creak
+  wakes the giant, whose fits take him at the gate (`castleEscaped`), and the keep
+  window goes dark on the same flag.
+- **The giant is a presence, not a figure.** An actor cannot be removed mid-zone
+  and he must be abed for the escape and crippled at the gate, so he is the lit
+  window, the cudgel leaning in the undercroft, and the voice in the text.
+- **The stile and the pillar.** Past the gate the highway runs out of the zone;
+  the pillar at the stile is cut and lettered on the way past (`pillarCut`), with
+  the warning for those who follow and Bunyan's song over it.
 
 
 ## Act V: the mountains, the ground, and Beulah
@@ -953,15 +967,16 @@ pilgrimsprogress/
     src/content/act6/ z1_river z2_city
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_fair.png
-                      (128×80), tiles_interior.png (128×112), sprites/*.png
+                      (128×80), tiles_interior.png (128×112), tiles_castle.png
+                      (128×112), sprites/*.png
                       (twenty-three 96x96 figure sheets, a
                       dog, a cat, a hen, a two-frame sheep, an 80x48 gig, a 16x24
                       four-frame candle, a 24x24 four-frame burden, a 96x32
                       handcart, the street's stall, hoop and bucket strips, a
                       96x48 two-frame dragon, and a 96x64 giant), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
-                      tile-specs.py, creature-specs.py, dragon-spec.py,
-                      dump-zone.js, serve.py, test/run.js
+                      tile-specs.py, castle-specs.py, creature-specs.py,
+                      dragon-spec.py, dump-zone.js, serve.py, test/run.js
 ```
 
 Save data lives in `localStorage` under `dreamers-road.save.v1`. To wipe a save,

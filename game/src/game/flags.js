@@ -26,6 +26,9 @@
     set(name) { if (name) PG.state.flags.add(name); },
     has(name) { return PG.state.flags.has(name); },
     setAll(list) { (list || []).forEach((f) => PG.state.flags.add(f)); },
+    // A door that is shut again -- the cell, every night of the four -- takes its
+    // flag with it, or a save would remember a gate that opened and closed.
+    clear(name) { if (name) PG.state.flags.delete(name); },
 
     item(name) { return PG.state.items.has(name); },
     give(name) { PG.state.items.add(name); },

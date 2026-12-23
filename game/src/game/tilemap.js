@@ -34,7 +34,10 @@
         }
       }
 
-      this.map = { w, h, grid, solid, image, legend, zone };
+      // The rows travel with the map, because a door is a tile: opening one
+      // rewrites two or three characters of a row and rebuilds those cells, and
+      // a level whose doors are only in its source text can never be unlocked.
+      this.map = { w, h, grid, solid, image, legend, zone, rows: rows.slice() };
       return this.map;
     },
 

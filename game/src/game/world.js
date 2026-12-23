@@ -532,6 +532,7 @@
         z.tileset === 'fair' ? FAIR_LEGEND : null, z.legend || {});
       const img = PG.assets.img('tiles_' + (z.tileset || 'field'));
       this.map = PG.tilemap.build({ rows, legend, zone: z }, img);
+      this.applyDoors();
 
       // Chimney smoke. A still sky over a lit terrace reads as a photograph, and
       // the puffs cost one fillRect each. They are seeded from the chimney tiles
@@ -674,9 +675,71 @@
     tileKind(tx, ty) {
       const m = this.map;
       if (!m || tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return 0;
-      const ch = m.zone.rows ? m.zone.rows[ty][tx] : null;
+      const ch = m.rows ? m.rows[ty][tx] : null;
       const def = ch ? m.legend[ch] : null;
       return def && def.kind ? def.kind : 0;
+    },
+
+    // A door in this game is three tiles in a wall, and the states are characters
+    // in a row. Opening one rewrites the row and the cells the row feeds, so the
+    // collision the pathfinder reads and the stone the player sees are the same
+    // fact. Everything else about a castle follows from that.
+    stamp(chars, x0, y0) {
+      const m = this.map;
+      if (!m || !m.rows) return false;
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const y = y0 + i;
+        if (y < 0 || y >= m.h) continue;
+        const row = m.rows[y];
+        m.rows[y] = row.slice(0, x0) + ch + row.slice(x0 + 1);
+        if (x0 < 0 || x0 >= m.w) continue;
+        const def = m.legend[ch];
+        const k = y * m.w + x0;
+        let cell = 0;
+        if (def) {
+          cell = def.t ? def.t[1] * 8 + def.t[0] + 1 : 0;
+          m.solid[k] = def.solid ? 1 : 0;
+        } else {
+          m.solid[k] = 1;
+        }
+        m.grid[k] = cell;
+      }
+      return true;
+    },
+
+    setDoor(flag, open) {
+      const z = this.zone;
+      if (!z || !z.doors) return false;
+      let door = null;
+      for (let i = 0; i < z.doors.length; i++) {
+        if (z.doors[i].flag === flag) { door = z.doors[i]; break; }
+      }
+      if (!door) return false;
+      this.stamp(open ? door.open : door.shut, door.x, door.y);
+      if (open) PG.flags.set(flag);
+      else PG.flags.delete(flag);
+      return true;
+    },
+
+    // Loading re-applies every door from the flags, so a save taken on the far
+    // side of the gate comes back to an open gate and never to a shut one, and a
+    // new dream with the flags cleared walks into a castle that is locked.
+    applyDoors() {
+      const z = this.zone;
+      if (!z || !z.doors) return;
+      z.doors.forEach((d) => {
+        this.stamp(PG.flags.has(d.flag) ? d.open : d.shut, d.x, d.y);
+      });
+    },
+
+    // A prop is only in the room while its flags say so. The cell door carries
+    // five props on one tile -- the giant's second visit, the yard, the barred
+    // door, the key, the open door -- and which one answers the tap is the day.
+    propLive(pr) {
+      if (pr.if && !pr.if.every((f) => PG.flags.has(f))) return false;
+      if (pr.not && pr.not.some((f) => PG.flags.has(f))) return false;
+      return true;
     },
 
     update(dt) {
@@ -758,6 +821,12 @@
       // them have the middle of the frame until one gives way.
       if (PG.battle && PG.battle.active) {
         PG.battle.update(dt);
+        return;
+      }
+      // The third lock holds the whole frame while a hand is on it: the key, the
+      // pins, and the doubt that pushes back.
+      if (PG.lock && PG.lock.active) {
+        PG.lock.update(dt);
         return;
       }
 
@@ -1223,6 +1292,7 @@
       if (PG.book && PG.book.active) return PG.book.tap(p);
       if (PG.sacks && PG.sacks.active) return PG.sacks.tap(p);
       if (PG.battle && PG.battle.active) return PG.battle.tap(p);
+      if (PG.lock && PG.lock.active) return PG.lock.tap(p);
       if (this.talking || this.fadeDir) return false;
       const w = PG.camera.toWorld(p);
       this.exitWalking = false;
@@ -1240,6 +1310,7 @@
       });
       if (!best) {
         this.props.forEach((pr) => {
+          if (!this.propLive(pr)) return;
           const d = Math.hypot(pr.x + 8 - w.x, pr.y + 8 - w.y);
           if (d < 20 && d < bestD) { bestD = d; best = pr; }
         });
@@ -1337,6 +1408,27 @@
 
       this.drawBubble(ctx);
 
+      // A stone room at night is not a lit room tinted blue: the dark comes down
+      // over everything, and the two lights in the castle are punched back out of
+      // it. The cell has one bar of sky in it, the undercroft a lantern, and the
+      // keep one window with the giant awake behind it.
+      if (this.zone.dark) {
+        ctx.fillStyle = 'rgba(7,8,13,' + this.zone.dark + ')';
+        ctx.fillRect(0, 0, PG.W, PG.H);
+        if (ctx.createRadialGradient) {
+          (this.zone.lights || []).forEach((li) => {
+            const sp = cam.toScreen(li.x, li.y);
+            const r = li.r * (cam.zoom || 1) * 0.5;
+            const g = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, r);
+            g.addColorStop(0, 'rgba(' + li.c + ',' + li.a + ')');
+            g.addColorStop(0.55, 'rgba(' + li.c + ',' + (li.a * 0.42).toFixed(3) + ')');
+            g.addColorStop(1, 'rgba(' + li.c + ',0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(sp.x - r, sp.y - r, r * 2, r * 2);
+          });
+        }
+      }
+
       // interaction glint
       const z = cam.zoom || 1;
       this.actors.forEach((a) => {
@@ -1350,7 +1442,11 @@
       // A door that opens is marked like a person who has something to say: the
       // same small gold glint, over the lintel rather than over the head.
       this.props.forEach((pr) => {
-        if (!pr.enter) return;
+        // Anything in the room that answers to a tap gets the glint, not only a
+        // door: in the castle the slot and the tally are pieces of wall and floor,
+        // and without the mark a player would never know they were worth a tap.
+        if (!this.propLive(pr)) return;
+        if (!(pr.enter || pr.use || pr.look || pr.answer)) return;
         const t = (PG.loop.time * 2) % 1;
         const sp = cam.toScreen(pr.x + 8, pr.y - 18 - Math.round(t * 2));
         ctx.fillStyle = 'rgba(240,207,106,' + (0.45 + 0.35 * Math.sin(PG.loop.time * 4)) + ')';
@@ -1361,6 +1457,7 @@
       if (PG.book && PG.book.active) PG.book.draw(ctx);
       if (PG.sacks && PG.sacks.active) PG.sacks.draw(ctx);
       if (PG.battle && PG.battle.active) PG.battle.draw(ctx);
+      if (PG.lock && PG.lock.active) PG.lock.draw(ctx);
 
       // The valley's weather, laid over the road and the man on it. The whisper
       // is not a jump scare: it fades in on its own clock, low and in his own

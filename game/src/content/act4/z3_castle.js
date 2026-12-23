@@ -1,14 +1,17 @@
 (function (PG) {
   'use strict';
 
+  const T = PG.TILE;
+
   PG.content.entry('a4.key',
     'I have a Key in my bosom called Promise, that will, I am persuaded, open any Lock in Doubting Castle.', [2010, 500], 4);
   PG.content.entry('a4.escape',
     'Then they went on, and came to the King\'s High-way again, and so were safe, because they were out of his jurisdiction.', [2040, 470], 4);
 
-  // The cell. Wednesday morning to Saturday night in the dark, and the giant comes
-  // down every day with either a stick or a counsel, and both are meant to finish
-  // them.
+  // The castle is a place with a cell, an undercroft, a yard and a stile, and the
+  // four days are four returns to the cell. Wednesday: the beating. Thursday: the
+  // knife. Friday: the second visit. Saturday: the bones in the yard, and at
+  // midnight the key that was in his bosom all along. Then three doors.
   PG.content.scene('act4.castle.enter', {
     mode: 'inline',
     entry: 'start',
@@ -18,11 +21,23 @@
         { if: { flag: 'dungeoned', then: 'again' } },
         { text: 'The door of the dungeon shut, and the bolt went home, and there was no light left in the world but what came under it.', who: 'narrator' },
         { text: 'Here, then, they lay from Wednesday morning till Saturday night, without one bit of bread, or drop of drink, or light, or any to ask how they did; they were, therefore, here in evil case, and were far from friends and acquaintance. Now in this place Christian had double sorrow, because it was through his unadvised counsel that they were brought into this distress.', who: 'narrator' },
+        { text: 'The cell is a stone box with a straw pallet in one corner, a pot in another, and a slot high in the wall with the grey of the sky on its sill. There is a door on the east side, and it is barred on the outside. Look about you: the giant comes down in his own time.', who: 'narrator' },
         { set: 'dungeoned' },
         { end: true }
       ],
       again: [
-        { text: 'The dungeon is a stone box with a straw pallet in one corner and the slot of the door letting in a bar of grey.', who: 'narrator' },
+        { text: 'The cell: the pallet, the pot, the tally scratched in the plaster, and the slot with its one bar of grey.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.slot', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'A slot high in the wall, barred, with the grey of the sky lying on its sill. It is the only clock the cell keeps, and it has counted four days over.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -49,7 +64,7 @@
         { end: true }
       ],
       wait: [
-        { text: 'The dungeon is empty. The giant is somewhere above, and his stick with him.', who: 'narrator' },
+        { text: 'The giant has not come down yet. He will, when his wife has finished with him.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -112,7 +127,6 @@
     beats: {
       start: [
         { if: { flag: 'secondVisit', then: 'after' } },
-        { if: { not: 'counselHeard', then: 'wait' } },
         { text: 'Well, towards evening, the Giant goes down into the dungeon again, to see if his prisoners had taken his counsel; but when he came there he found them alive; and truly, alive was all; for now, what for want of bread and water, and by reason of the wounds they received when he beat them, they could do little but breathe.', who: 'narrator' },
         { text: 'But, I say, he found them alive; at which he fell into a grievous rage, and told them that, seeing they had disobeyed his counsel, it should be worse with them than if they had never been born.', who: 'narrator' },
         { text: 'At this they trembled greatly, and I think that Christian fell into a swoon; but, coming a little to himself again, they renewed their discourse about the Giant\'s counsel; and whether yet they had best to take it or no.', who: 'narrator' },
@@ -125,24 +139,20 @@
       after: [
         { text: 'The slot of the door is grey with daylight. Hopeful is counting the days on the wall with his thumbnail.', who: 'narrator' },
         { end: true }
-      ],
-      wait: [
-        { text: 'The giant has not come down yet.', who: 'narrator' },
-        { end: true }
       ]
     }
   });
 
-  // The castle-yard: the bones and skulls of the pilgrims who came before. He beats
-  // them all the way back to the cell, and at night he goes to bed sure they have
-  // picklocks about them.
+  // The castle-yard: the bones and skulls of the pilgrims who came before. He
+  // takes them out and beats them all the way back, and at night he goes to bed
+  // sure they have picklocks about them. The door is barred behind them.
   PG.content.scene('act4.castle.bones', {
     mode: 'inline',
     entry: 'start',
+    onEnter: [{ music: 'burden' }],
     beats: {
       start: [
         { if: { flag: 'sawBones', then: 'after' } },
-        { if: { not: 'secondVisit', then: 'wait' } },
         { text: 'Now, night being come again, and the Giant and his wife being in bed, she asked him concerning the prisoners, and if they had taken his counsel. To which he replied, They are sturdy rogues, they choose rather to bear all hardship, than to make away themselves.', who: 'narrator' },
         { text: 'Then said she, Take them into the castle-yard to-morrow, and show them the bones and skulls of those that thou hast already despatched, and make them believe, ere a week comes to an end, thou also wilt tear them in pieces, as thou hast done their fellows before them.', who: 'narrator' },
         { text: 'So when the morning was come, the Giant goes to them again, and takes them into the castle-yard, and shows them, as his wife had bidden him.', who: 'narrator' },
@@ -155,20 +165,18 @@
         { end: true }
       ],
       after: [
-        { text: 'The yard is littered with them: skulls in the grass, and the long bones stacked where they fell. The giant is in the house with his wife, and the gate is at the end of the yard.', who: 'narrator' },
-        { end: true }
-      ],
-      wait: [
-        { text: 'The yard gate is shut and the giant is standing in it.', who: 'narrator' },
+        { text: 'The bolt is home again. The yard, and what is stacked in it, is on the other side of the door now.', who: 'narrator' },
         { end: true }
       ]
     }
   });
 
-  // Saturday, about midnight: the key in his bosom.
+  // Saturday, about midnight: the key in his bosom. It was never lost and never
+  // found; it is remembered, which is what the four days were for.
   PG.content.scene('act4.castle.prayer', {
     mode: 'inline',
     entry: 'start',
+    onEnter: [{ music: 'burden' }],
     beats: {
       start: [
         { if: { flag: 'hasKey', then: 'after' } },
@@ -192,9 +200,8 @@
     }
   });
 
-  // Out of the dungeon, across the yard, through the iron gate; the creak wakes the
-  // giant, and his fits take him where he stands. Then the pillar at the stile.
-  PG.content.scene('act4.castle.door', {
+  // The first lock: the dungeon door. Its bolt gives back as he turns the key.
+  PG.content.scene('act4.castle.escape', {
     mode: 'inline',
     entry: 'start',
     onEnter: [{ music: 'gate' }],
@@ -203,25 +210,131 @@
         { if: { flag: 'castleEscaped', then: 'after' } },
         { if: { not: 'hasKey', then: 'locked' } },
         { text: 'Then Christian pulled it out of his bosom, and began to try at the Dungeon door, whose bolt (as he turned the Key) gave back, and the door flew open with ease, and Christian and Hopeful both came out.', who: 'narrator' },
-        { text: 'Then he went to the outward door that leads into the Castle-yard, and with his Key opened that door also. After he went to the iron Gate, for that must be opened too, but that Lock went damnable hard, yet the Key did open it.', who: 'narrator' },
-        { text: 'Then they thrust open the Gate to make their escape with speed; but that Gate as it opened made such a creaking, that it waked Giant Despair, who hastily rising to pursue his Prisoners, felt his limbs to fail, for his Fits took him again, so that he could by no means go after them.', who: 'narrator' },
-        { goto: 'out' }
-      ],
-      out: [
-        { text: 'Then they went on, and came to the King\'s High-way again, and so were safe, because they were out of his jurisdiction.', who: 'narrator' },
-        { text: 'Now, when they were over the stile, they began to contrive with themselves what they should do at that stile to prevent those that should come after from falling into the hands of Giant Despair.', who: 'narrator' },
-        { text: 'So they consented to erect there a pillar, and to engrave upon the side thereof this sentence--"Over this stile is the way to Doubting Castle, which is kept by Giant Despair, who despiseth the King of the Celestial Country, and seeks to destroy his holy pilgrims." Many, therefore, that followed after read what was written, and escaped the danger.', who: 'narrator' },
-        { text: 'This done, they sang as follows:--\n\nOut of the way we went, and then we found\nWhat \'twas to tread upon forbidden ground;\nAnd let them that come after have a care,\nLest heedlessness makes them, as we, to fare.\nLest they for trespassing his prisoners are,\nWhose castle\'s Doubting, and whose name\'s Despair.', who: 'narrator', stage: true },
-        { set: 'castleEscaped' },
-        { journal: 'a4.escape' },
+        { call: function () { PG.world.setDoor('cellOpen', true); } },
+        { text: 'The undercroft is cold and high, with a stair going up into the dark and a lantern on its hook. At the far end is the outward door that leads into the Castle-yard.', who: 'narrator' },
         { end: true }
       ],
       after: [
-        { text: 'The iron gate stands open on the yard, and the pillar is cut and lettered at the stile on the highway.', who: 'narrator' },
+        { text: 'The dungeon door stands open on the undercroft, and the stair goes up into the dark.', who: 'narrator' },
         { end: true }
       ],
       locked: [
         { text: 'The lock is iron and the key is still in his bosom, and he has not thought to look for it.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The second lock: the outward door into the yard.
+  PG.content.scene('act4.castle.outward', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { not: 'hasKey', then: 'locked' } },
+        { if: { flag: 'outwardOpen', then: 'after' } },
+        { text: 'Then he went to the outward door that leads into the Castle-yard, and with his Key opened that door also.', who: 'narrator' },
+        { call: function () { PG.world.setDoor('outwardOpen', true); } },
+        { text: 'The yard is open to the night: flagstones, weeds in the joints, and the bones of the pilgrims who came before, stacked along the wall where the giant left them. Above, in the keep, one window is lit.', who: 'narrator' },
+        { end: true }
+      ],
+      after: [
+        { text: 'The outward door stands open on the yard.', who: 'narrator' },
+        { end: true }
+      ],
+      locked: [
+        { text: 'Bolted on the yard side. The key is still in his bosom.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The third lock: the iron gate, which goes damnable hard. It is not a scene but
+  // a lock: the hold is `PG.lock`, and this beat starts it.
+  PG.content.scene('act4.castle.gate', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { not: 'hasKey', then: 'locked' } },
+        { if: { flag: 'gateOpen', then: 'after' } },
+        { text: 'After he went to the iron Gate, for that must be opened too, but that Lock went damnable hard, yet the Key did open it.', who: 'narrator' },
+        { call: function () { PG.lock.start(); } },
+        { end: true }
+      ],
+      after: [
+        { text: 'The iron gate stands open on the King\'s highway.', who: 'narrator' },
+        { end: true }
+      ],
+      locked: [
+        { text: 'An iron gate, barred and riveted, with a lock that goes damnable hard. The key is still in his bosom.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The creak. The gate wakes the giant, and his fits take him where he stands.
+  PG.content.scene('act4.castle.creak', {
+    mode: 'inline',
+    entry: 'start',
+    onEnter: [{ music: 'gate' }],
+    beats: {
+      start: [
+        { if: { flag: 'castleEscaped', then: 'after' } },
+        { text: 'Then they thrust open the Gate to make their escape with speed; but that Gate as it opened made such a creaking, that it waked Giant Despair, who hastily rising to pursue his Prisoners, felt his limbs to fail, for his Fits took him again, so that he could by no means go after them.', who: 'narrator' },
+        { call: function () {
+          PG.world.setDoor('gateOpen', true);
+          PG.world.setDoor('cellOpen', true);
+          PG.world.setDoor('castleEscaped', true);
+        } },
+        { text: 'The lit window in the keep went dark, and there was no sound out of the castle but the gate\'s hinge running down.', who: 'narrator' },
+        { set: 'castleEscaped' },
+        { end: true }
+      ],
+      after: [
+        { text: 'The gate stands open, and the yard behind it is empty.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The stile: the pillar, and the sentence cut on it, and the song.
+  PG.content.scene('act4.castle.pillar', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'pillarCut', then: 'after' } },
+        { if: { not: 'castleEscaped', then: 'wait' } },
+        { text: 'Now, when they were over the stile, they began to contrive with themselves what they should do at that stile to prevent those that should come after from falling into the hands of Giant Despair.', who: 'narrator' },
+        { text: 'So they consented to erect there a pillar, and to engrave upon the side thereof this sentence--"Over this stile is the way to Doubting Castle, which is kept by Giant Despair, who despiseth the King of the Celestial Country, and seeks to destroy his holy pilgrims." Many, therefore, that followed after read what was written, and escaped the danger.', who: 'narrator' },
+        { call: function () { PG.world.setDoor('pillarCut', true); } },
+        { text: 'This done, they sang as follows:--\n\nOut of the way we went, and then we found\nWhat \'twas to tread upon forbidden ground;\nAnd let them that come after have a care,\nLest heedlessness makes them, as we, to fare.\nLest they for trespassing his prisoners are,\nWhose castle\'s Doubting, and whose name\'s Despair.', who: 'narrator', stage: true },
+        { journal: 'a4.escape' },
+        { end: true }
+      ],
+      after: [
+        { text: 'The pillar stands cut and lettered at the stile, and the highway runs on east.', who: 'narrator' },
+        { end: true }
+      ],
+      wait: [
+        { text: 'A block of the castle\'s own stone, waiting to be raised and cut. Not until they are over the stile.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.knife', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'counselHeard', then: 'after' } },
+        { text: 'The knife the giant left, lying on the flags where the light from the slot falls. Neither of them has touched it.', who: 'narrator' },
+        { end: true }
+      ],
+      after: [
+        { text: 'The knife is still on the floor. It has been looked at, and looked past, and left there.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -249,66 +362,197 @@
     }
   });
 
-  const DUNGEON = [
-    'WWWWWWWWWWWWWWWWWWWWWWWWWW',
-    'ffRfffffNffffffffffffNffff',
-    '++++++++n++++++++++++n++++',
-    '>>>>>>>>>>>>>>>>>>>>>>>>>>',
-    '>>rr>>>>>>>>>>>>>>>>>>>>>>',
-    '>u>>>>>>>>>>>>>>>>>>>>>>>>',
-    '>>>>>>>>>>>>>>>>>>>>>>>>>>',
-    '>>>>>>>>>>>>>>>>>>>>>>>>>>',
-    '>>>>>>>>>>>>>>>>>>>>>>>>>>'
+  PG.content.scene('look.door', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'Oak, two inches thick, and barred on the outside. The bolt is on the far side of it, and the giant has the key.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.cudgel', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'The crab-tree cudgel, leaning in the corner where he left it. It is as thick as a man\'s wrist and knotted the length of it.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.castlepillar', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'pillarCut', then: 'cut' } },
+        { text: 'A block of the castle\'s own stone, raised at the stile, still blank.', who: 'narrator' },
+        { end: true }
+      ],
+      cut: [
+        { text: 'Over this stile is the way to Doubting Castle, which is kept by Giant Despair, who despiseth the King of the Celestial Country, and seeks to destroy his holy pilgrims.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The castle, 64 x 12: cell, undercroft, yard, highway. Walls are coursed
+  // ashlar and the floor five rows deep, so a room is a room and not a corridor.
+  // The three doors are ordinary tiles that the escape replaces with open ones
+  // (see `doors` below), which is what makes the barring real.
+  const CASTLE = [
+    '^^^^^^^^^^^^^^^##^^^^^^^^^^^^^## *      *      * *     *     ** ',
+    '^^^^^^^^^^^^^^^##^^^^^^^^^^^^^##  * *       *      *     * *    ',
+    '^^^^^^^^^^^^^^^##^^^^^^^^^^^^^##BBBBBBBBBBBBBBBBBBBBBB          ',
+    '############w###########l#######kkkkkkkkkkkkkkkkkkkkKK          ',
+    '###R####t##########c#####&######kkkkkkkkkkNkkkkknkkkKK          ',
+    '####################&###########kkkkkkkkkkkkkkkkkkkkKKHHHHHHHHHH',
+    '_______________##__________uv_##kkkkkkkkkkkkkkkkkkkkKKHHHSHHHHHH',
+    '...s.p.........##....b........##\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'KC,,,,,P,,,,',
+    '...........,...D..............D\'\'\'"\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'G======I=,==',
+    '.......!.......d..,......~....d\'\'\'\'xx\'\'\'\'"\'\'\'\'\'x\'\'\'\'g==="==I====',
+    '......,......~.;......,.......;\'\'\'\'\'\'X\'\'\'\'\'\'xx\'\'\'\'"\'9======_====',
+    '.........~.....##.............##\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'C,,,,,,,,,,,'
   ];
 
   PG.content.zone('act4.castle', {
     name: 'Doubting Castle',
     act: 4,
     kind: 'interior',
-    tileset: 'interior',
+    tileset: 'castle',
     zoom: 2,
     legend: {
-      'W': { t: [3, 0], solid: true },
-      'f': { v: [[0, 0], [1, 0]], kind: 0, solid: true },
-      'R': { t: [2, 0], solid: true },
-      '+': { t: [0, 2], solid: true },
-      '>': { t: [2, 2], kind: 0 },
-      'r': { t: [3, 2], kind: 0 },
-      'N': { t: [0, 3], solid: true },
-      'n': { t: [1, 3], solid: true },
-      'u': { t: [7, 4], solid: true }
+      '.': { t: [0, 0] },
+      ',': { t: [1, 0] },
+      '~': { t: [2, 0] },
+      '#': { t: [3, 0], solid: true },
+      '%': { t: [4, 0], solid: true },
+      '&': { t: [5, 0], solid: true },
+      '^': { t: [6, 0], solid: true },
+      '_': { t: [7, 0], solid: true },
+      's': { t: [0, 1], solid: true },
+      'R': { t: [1, 1], solid: true },
+      'w': { t: [2, 1], solid: true },
+      't': { t: [3, 1], solid: true },
+      'p': { t: [4, 1], solid: true },
+      'c': { t: [5, 1], solid: true },
+      'b': { t: [6, 1], solid: true },
+      'l': { t: [7, 1], solid: true },
+      'D': { t: [0, 2], solid: true },
+      'd': { t: [1, 2], solid: true },
+      ';': { t: [2, 2], solid: true },
+      'O': { t: [3, 2] },
+      'o': { t: [4, 2] },
+      ':': { t: [5, 2] },
+      'G': { t: [6, 2], solid: true },
+      'g': { t: [7, 2], solid: true },
+      '9': { t: [0, 3], solid: true },
+      'Q': { t: [1, 3] },
+      'q': { t: [2, 3] },
+      '8': { t: [3, 3] },
+      'u': { t: [4, 3], solid: true },
+      'v': { t: [5, 3], solid: true },
+      'k': { t: [6, 3], solid: true },
+      'B': { t: [7, 3], solid: true },
+      'n': { t: [0, 4], solid: true },
+      'N': { t: [1, 4], solid: true },
+      'K': { t: [2, 4], solid: true },
+      'C': { t: [3, 4], solid: true },
+      ' ': { t: [4, 4], solid: true },
+      '*': { t: [5, 4], solid: true },
+      '\'': { t: [6, 4] },
+      '"': { t: [7, 4] },
+      ',': { t: [0, 5] },
+      '=': { t: [1, 5] },
+      'H': { t: [2, 5], solid: true },
+      'S': { t: [3, 5], solid: true },
+      'x': { t: [4, 5] },
+      'X': { t: [5, 5] },
+      'P': { t: [6, 5], solid: true },
+      'I': { t: [7, 5], solid: true },
+      'i': { t: [0, 6], solid: true },
+      '!': { t: [1, 6] }
     },
-    rows: DUNGEON,
-    start: { x: 2 * PG.TILE + 8, y: 5 * PG.TILE + 14 },
+    rows: CASTLE,
+    start: { x: 4 * T + 8, y: 9 * T + 14 },
     entry: 'act4.castle.enter',
-    // The iron gate is the way out, and the highway beyond it runs on to the
-    // Delectable Mountains. He reaches it on foot: the corridor's last stretch is
-    // where the gate scene plays, and standing in the doorway afterwards walks him
-    // through it.
-    exitAt: { x: 21 * PG.TILE, y: 1 * PG.TILE },
+    // The doors are tile states, and the flags are what open them. Loading the
+    // zone re-applies the state, so a save taken on the far side of the gate
+    // comes back to an open gate and never to a shut one.
+    doors: [
+      { flag: 'cellOpen', x: 15, y: 8, shut: ['D', 'd', ';'], open: ['O', 'o', ':'] },
+      { flag: 'outwardOpen', x: 30, y: 8, shut: ['D', 'd', ';'], open: ['O', 'o', ':'] },
+      { flag: 'gateOpen', x: 52, y: 8, shut: ['G', 'g', '9'], open: ['Q', 'q', '8'] },
+      { flag: 'pillarCut', x: 59, y: 9, shut: ['I'], open: ['i'] },
+      // Not a door, but the same kind of thing: the keep window is lit while the
+      // giant is awake, and goes dark when his fits take him at the gate.
+      { flag: 'castleEscaped', x: 42, y: 4, shut: ['N'], open: ['n'] }
+    ],
+    // The cell is nearly black and the yard is only moonlight. Two lights break
+    // it: the lantern in the undercroft and the giant's window.
+    dark: 0.5,
+    lights: [
+      { x: 24 * T + 8, y: 3 * T + 8, r: 96, a: 0.22, c: '240,207,106' },
+      { x: 12 * T + 8, y: 3 * T + 8, r: 54, a: 0.12, c: '150,180,210' },
+      { x: 42 * T + 8, y: 4 * T + 8, r: 78, a: 0.16, c: '240,207,106' }
+    ],
+    exitAt: { x: 62 * T, y: 8 * T },
     exitTo: 'act5.mountains',
-    triggers: [
-      { x: 1 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.beating', once: 'beaten' },
-      { x: 4 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.counsel', once: 'counselHeard' },
-      { x: 7 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.second', once: 'secondVisit' },
-      { x: 10 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.bones', once: 'sawBones' },
-      { x: 14 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.castle.prayer', once: 'hasKey' },
-      { x: 18 * PG.TILE, w: 6 * PG.TILE, scene: 'act4.castle.door', once: 'castleEscaped' }
-    ],
     props: [
-      { id: 'bones', x: 12 * PG.TILE, y: 6 * PG.TILE, look: true,
-        scene: 'look.bones', stand: { x: 12 * PG.TILE + 8, y: 7 * PG.TILE + 12 } }
+      // The four days, in the order the book gives them. Each is a thing in the
+      // room, and each is gated by the one before it.
+      { id: 'slot', x: 12 * T, y: 3 * T, use: true, scene: 'act4.castle.beating',
+        if: ['dungeoned'], not: ['beaten'],
+        stand: { x: 12 * T + 8, y: 7 * T + 12 } },
+      { id: 'slot', x: 12 * T, y: 3 * T, look: true, scene: 'look.slot',
+        if: ['beaten'],
+        stand: { x: 12 * T + 8, y: 7 * T + 12 } },
+      { id: 'knife', x: 7 * T, y: 9 * T, use: true, scene: 'act4.castle.counsel',
+        if: ['beaten'], not: ['counselHeard'],
+        stand: { x: 7 * T + 8, y: 9 * T + 8 } },
+      { id: 'knife', x: 7 * T, y: 9 * T, look: true, scene: 'look.knife',
+        if: ['counselHeard'],
+        stand: { x: 7 * T + 8, y: 9 * T + 8 } },
+      { id: 'tally', x: 8 * T, y: 4 * T, use: true, scene: 'act4.castle.prayer',
+        if: ['sawBones'], not: ['hasKey'],
+        stand: { x: 8 * T + 8, y: 7 * T + 12 } },
+      { id: 'cudgel', x: 21 * T, y: 7 * T, look: true, scene: 'look.cudgel',
+        stand: { x: 21 * T + 8, y: 9 * T + 12 } },
+
+      // The cell door: the giant comes for them on Friday, again on Saturday,
+      // and the key opens it at the last.
+      { id: 'door', x: 15 * T, y: 8 * T, use: true, scene: 'look.door',
+        not: ['counselHeard'],
+        stand: { x: 14 * T + 8, y: 9 * T + 12 } },
+      { id: 'door', x: 15 * T, y: 8 * T, use: true, scene: 'act4.castle.second',
+        if: ['counselHeard'], not: ['secondVisit'],
+        stand: { x: 14 * T + 8, y: 9 * T + 12 } },
+      { id: 'door', x: 15 * T, y: 8 * T, use: true, scene: 'act4.castle.bones',
+        if: ['secondVisit'], not: ['sawBones'],
+        stand: { x: 14 * T + 8, y: 9 * T + 12 } },
+      { id: 'door', x: 15 * T, y: 8 * T, use: true, scene: 'look.door',
+        if: ['sawBones'], not: ['hasKey'],
+        stand: { x: 14 * T + 8, y: 9 * T + 12 } },
+      { id: 'door', x: 15 * T, y: 8 * T, use: true, scene: 'act4.castle.escape',
+        if: ['hasKey'], not: ['castleEscaped'],
+        stand: { x: 14 * T + 8, y: 9 * T + 12 } },
+      { id: 'door', x: 15 * T, y: 8 * T, look: true, scene: 'look.door',
+        if: ['castleEscaped'],
+        stand: { x: 14 * T + 8, y: 9 * T + 12 } },
+
+      { id: 'outward', x: 30 * T, y: 8 * T, use: true, scene: 'act4.castle.outward',
+        stand: { x: 29 * T + 8, y: 9 * T + 12 } },
+      { id: 'gate', x: 52 * T, y: 8 * T, use: true, scene: 'act4.castle.gate',
+        stand: { x: 51 * T + 8, y: 9 * T + 12 } },
+      { id: 'bones', x: 35 * T, y: 9 * T, look: true, scene: 'look.bones',
+        stand: { x: 35 * T + 8, y: 10 * T + 12 } },
+      { id: 'pillar', x: 59 * T, y: 8 * T, use: true, scene: 'act4.castle.pillar',
+        stand: { x: 58 * T + 8, y: 10 * T + 12 } }
     ],
-    cast: [
-      { id: 'despair', sprite: 'despair', cellW: 48, x: 19 * PG.TILE + 8, y: 5 * PG.TILE + 16,
-        not: ['giantAbed'],
-        block: true,
-        scene: 'act4.castle.second',
-        bark: [
-          { say: 'Lie still and die, and be done with it.', if: ['counselHeard'] },
-          { say: 'These were pilgrims as you are, once.', if: ['sawBones'] },
-          { say: 'You trespass in my grounds and sleep in them.' }
-        ] }
-    ]
+    cast: []
   });
 })(window.PG);

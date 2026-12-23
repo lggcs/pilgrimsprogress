@@ -296,6 +296,54 @@ open five-row square.
 
 ---
 
+## D17 — Doubting Castle is a place with three locks and four days
+
+**Decision.** The castle is one hand-authored 64×12 map in four rooms — the cell,
+the undercroft under the stair, the castle-yard, and the highway past the gate —
+drawn from its own atlas (`tiles_castle.png`, 50 tiles) at 2× with the dark laid
+over it and three lights punched back out: the barred slot, the undercroft
+lantern, and the one lit window in the keep. The four days are not a timer and not
+a cutscene: each day is a thing in the room that can only be used once the day
+before it has happened (the slot → the beating; the knife → the counsel; the cell
+door → the second visit; the cell door again → the yard of bones), and the tally
+scratched in the plaster → the prayer that finds the key.
+
+The escape is three doors, in Bunyan's order and with Bunyan's words. Each door is
+three tiles in a wall, and the scene that opens it stamps the row and rebuilds
+those cells, so the stone the player sees and the collision the pathfinder reads
+are one fact, and the gate is genuinely barred rather than narrated as barred.
+The iron gate is not a scene but a lock: `PG.lock` holds the frame while the
+player holds the key, three pins latch behind them, and doubt pushes back only as
+far as the last pin. Nothing can be lost, so there is no fail state — D5 holds.
+The gate's creak wakes the giant, whose fits take him where he stands; the window
+goes dark on the same flag that records the escape.
+
+The giant is a presence, not a figure. An actor cannot be removed mid-zone in
+this engine, and he must be abed for the escape and crippled at the gate, so he is
+the lit window, the crab-tree cudgel in the undercroft, and the voice in the text.
+
+**Why.** The first build was a nine-row corridor with one trigger and a scene that
+opened everything in a single paragraph. It read as a cutscene that happened to
+have a floor plan: the dungeon, the yard, the gate and the stile were all the same
+strip of tiles, and the keys and the locks were sentences. A prison level that
+cannot be locked is not a prison; the point of the four days is that the player
+feels each one pass, and the point of the three locks is that each one is harder
+than the last — "that Lock went damnable hard".
+
+**Rejected.** A timer that advances the days on its own (a clock, and the player
+would wait instead of looking); the giant as a patrolling actor (he would have to
+vanish mid-zone, which this engine cannot do without a sprite sheet swap the story
+does not support); a key-and-lock minigame for every door (three locks that are
+all the same lock are one lock); opening the gate in the scene text (it makes the
+barring a lie the collision never sees).
+
+**Reversal cost.** Low for the art and the lock — the atlas and `PG.lock` are
+self-contained. Medium for the day loop: the four props share one tile and are
+gated by flags, so reordering the days means re-keying the `if`/`not` pairs on the
+props and on the scenes' own guards.
+
+---
+
 ## Open questions for the next review
 
 1. Does the 3-line inline page feel too short in the mire? (Test on device.)
