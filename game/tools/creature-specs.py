@@ -11,6 +11,7 @@ image, so a dog and a carriage are the same kind of thing to the game and only
 the numbers differ.
 """
 import json
+import math
 import os
 import sys
 
@@ -42,19 +43,18 @@ P = {
 H = 32
 
 
-def canvas(w):
-    return [['.'] * w for _ in range(H)]
+def canvas(w, h=H):
+    return [['.'] * w for _ in range(h)]
 
 
 def rect(g, x0, y0, x1, y1, ch):
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            if 0 <= y < H and 0 <= x < len(g[0]):
-                g[y][x] = ch
+    for y in range(max(0, y0), min(len(g), y1 + 1)):
+        for x in range(max(0, x0), min(len(g[0]), x1 + 1)):
+            g[y][x] = ch
 
 
 def px(g, x, y, ch):
-    if 0 <= y < H and 0 <= x < len(g[0]):
+    if 0 <= y < len(g) and 0 <= x < len(g[0]):
         g[y][x] = ch
 
 
@@ -154,63 +154,134 @@ def chicken():
 
 
 def carriage():
-    """A two-wheeled gig with a horse: 48 px wide, so the horse is a horse and not
-    a dog with a cart tied to it. Frame two steps the horse's legs and turns the
-    spokes, which is the difference between a carriage and a boulder."""
-    w = 48
-    g = canvas(w)
-    # the horse, facing right
-    rect(g, 27, 14, 40, 22, 'e')
-    rect(g, 28, 21, 39, 22, 'c')
-    rect(g, 38, 10, 42, 16, 'e')
-    rect(g, 40, 10, 44, 14, 'e')
-    rect(g, 43, 12, 45, 14, 'c')
-    px(g, 45, 13, 'k')
-    px(g, 42, 11, 'k')
-    rect(g, 41, 8, 43, 9, 'e')
-    rect(g, 37, 9, 38, 13, 'k')
-    rect(g, 25, 15, 27, 18, 'k')
-    rect(g, 26, 19, 27, 21, 'k')
-    rect(g, 26, 23, 42, 24, 's')
-    px(g, 27, 23, 's')
-    px(g, 42, 23, 's')
-    for x0 in (29, 36):
-        rect(g, x0, 23, x0 + 1, 30, 'e')
-        px(g, x0, 31, 'k')
-        px(g, x0 + 1, 31, 'k')
-    # the cab, on its two big wheels
-    rect(g, 2, 9, 22, 20, 'm')
-    rect(g, 1, 8, 23, 9, 'k')
-    rect(g, 3, 11, 8, 16, 'V')
-    px(g, 4, 12, 'U')
-    px(g, 5, 13, 'U')
-    rect(g, 11, 11, 16, 16, 'V')
-    px(g, 12, 12, 'U')
-    rect(g, 3, 20, 21, 21, 'f')
-    px(g, 18, 20, 'y')
-    rect(g, 21, 14, 24, 14, 'e')
-    px(g, 24, 15, 'e')
-    ring(g, 8, 25, 5, 'J')
-    ring(g, 8, 25, 3, 'J')
-    px(g, 8, 25, 'y')
-    ring(g, 19, 26, 4, 'J')
-    ring(g, 19, 26, 2, 'J')
-    px(g, 19, 26, 'y')
+    """A horse-drawn gig, 80 px long and 48 tall: the horse's ears stand level
+    with the cab's roof and half again the height of the dreamer, because a horse
+    and cart are bigger than a person, and the old 48-px gig read as a dog with a
+    box tied to it. Frame two walks the legs and turns the spokes."""
+    w, h = 80, 48
+    g = canvas(w, h)
+
+    # --- the cab ---
+    # A black-lacquered gig: a hooded roof, a window in the side, a panelled
+    # skirt, and the driver up on the box with the reins in his hand.
+    rect(g, 1, 11, 23, 11, 'k')
+    rect(g, 2, 12, 22, 14, 'J')
+    rect(g, 1, 15, 23, 15, 'k')
+    rect(g, 2, 16, 23, 31, 'm')
+    rect(g, 4, 18, 19, 27, 'J')
+    rect(g, 5, 19, 18, 26, 'V')
+    px(g, 7, 20, 'U')
+    px(g, 8, 21, 'U')
+    px(g, 9, 22, 'U')
+    px(g, 6, 25, 'U')
+    px(g, 17, 20, 'U')
+    rect(g, 2, 28, 23, 28, 'J')
+    rect(g, 2, 32, 23, 33, 'b')
+    # the lamp on the front pillar, and the step behind for the footman
+    rect(g, 20, 17, 22, 21, 'f')
+    rect(g, 21, 18, 21, 20, 'y')
+    rect(g, 0, 33, 2, 34, 'J')
+    px(g, 0, 35, 'k')
+    # the driver: hat, face, coat, and the hand that holds the reins
+    rect(g, 24, 27, 32, 28, 'J')
+    rect(g, 25, 12, 30, 14, 'k')
+    rect(g, 26, 15, 30, 18, 'n')
+    px(g, 30, 16, 'k')
+    px(g, 26, 15, 'k')
+    rect(g, 25, 19, 31, 26, 'k')
+    rect(g, 26, 19, 30, 20, 'm')
+    rect(g, 31, 21, 33, 22, 'k')
+    px(g, 34, 23, 'n')
+    rect(g, 32, 27, 35, 28, 'J')
+    # the wheels: a tall rear one and a small front one
+    wheels(g, 12, 39, 8, 0)
+    wheels(g, 34, 41, 6, 0)
+
+    # --- the horse, facing right ---
+    # Barrel, rump, chest: a working cob, deep in the chest and short in the back.
+    rect(g, 41, 18, 62, 29, 'e')
+    rect(g, 42, 30, 61, 30, 'c')
+    rect(g, 38, 16, 46, 27, 'e')
+    rect(g, 38, 26, 45, 29, 'c')
+    rect(g, 60, 17, 66, 31, 'e')
+    rect(g, 61, 29, 66, 31, 'c')
+    # neck rising from the chest, then the head held forward: poll, face, jaw,
+    # and the muzzle reaching a hand's width past the front of the box
+    rect(g, 63, 13, 70, 18, 'e')
+    rect(g, 65, 9, 70, 14, 'e')
+    rect(g, 67, 6, 72, 10, 'e')
+    rect(g, 69, 4, 73, 7, 'e')
+    rect(g, 71, 7, 76, 11, 'e')
+    rect(g, 74, 10, 78, 13, 'e')
+    rect(g, 74, 10, 78, 10, 'c')
+    rect(g, 70, 11, 74, 14, 'e')
+    rect(g, 69, 14, 72, 15, 'c')
+    px(g, 72, 8, 'k')
+    px(g, 77, 12, 'k')
+    px(g, 76, 13, 'k')
+    rect(g, 69, 2, 70, 4, 'e')
+    rect(g, 72, 2, 73, 4, 'e')
+    px(g, 69, 1, 'k')
+    px(g, 72, 1, 'k')
+    # the mane down the crest of the neck, and the tail off the rump
+    for y in range(6, 19):
+        px(g, round(67 - (y - 6) * 0.57), y, 'k')
+        if y < 10:
+            px(g, round(68 - (y - 6) * 0.57), y, 'k')
+    rect(g, 36, 15, 39, 25, 'k')
+    rect(g, 38, 16, 39, 23, 'e')
+    # harness: collar, pad, and the traces running back to the shafts
+    rect(g, 59, 18, 61, 30, 's')
+    px(g, 58, 29, 's')
+    px(g, 57, 30, 's')
+    rect(g, 43, 30, 58, 31, 's')
+    rect(g, 45, 17, 56, 18, 's')
+    # the shafts out to the box
+    rect(g, 33, 30, 44, 31, 'e')
+    px(g, 44, 32, 'e')
+    # legs, drawn by the pose so the second frame can walk them
+    legs(g, 0, 0)
     stand = rows_of(g)
+
     turned = [list(r) for r in g]
-    for x0 in (29, 36):
-        rect(turned, x0, 23, x0 + 1, 30, 'e')
-        px(turned, x0, 31, 'k')
-    for x0 in (27, 34):
-        rect(turned, x0 + 1, 25, x0 + 2, 30, 'e')
-        px(turned, x0 + 1, 31, 'k')
-    for cx, cy, r in ((8, 25, 3), (19, 26, 2)):
-        for ang in (0, 1, 2, 3):
-            dx = [r, 0, -r, 0][ang]
-            dy = [0, r, 0, -r][ang]
-            px(turned, cx + dx, cy + dy, 'J')
+    rect(turned, 35, 31, 70, 47, '.')
+    legs(turned, 2, -2)
+    # the traces and the shafts cross the leg band, so they go back on after it
+    rect(turned, 43, 30, 58, 31, 's')
+    rect(turned, 33, 30, 44, 31, 'e')
+    px(turned, 44, 32, 'e')
+    wheels(turned, 12, 39, 8, 1)
+    wheels(turned, 34, 41, 6, 1)
     step = rows_of(turned)
-    return {'cellw': w, 'frames': [stand, step]}
+    return {'cellw': w, 'h': h, 'frames': [stand, step]}
+
+
+def legs(g, back, fore):
+    """The four legs and the hooves on the bottom row. `back` and `fore` are how
+    far the near pair is stepping; the walk alternates them."""
+    for x0 in (42, 46):
+        rect(g, x0 + back, 31, x0 + 1 + back, 45, 'e')
+        px(g, x0 + back, 46, 'k')
+        px(g, x0 + 1 + back, 46, 'k')
+        px(g, x0 + back, 47, 'k')
+        px(g, x0 + 1 + back, 47, 'k')
+    for x0 in (60, 64):
+        rect(g, x0 + fore, 32, x0 + 1 + fore, 45, 'e')
+        px(g, x0 + fore, 46, 'k')
+        px(g, x0 + 1 + fore, 46, 'k')
+        px(g, x0 + fore, 47, 'k')
+        px(g, x0 + 1 + fore, 47, 'k')
+
+
+def wheels(g, cx, cy, r, turn):
+    """A spoked wheel, its tyre on the ground and its spokes turned half a step
+    in the second frame, so a moving gig is not a boulder on castors."""
+    ring(g, cx, cy, r, 'J')
+    for a in range(0, 360, 45):
+        rad = math.radians(a + turn * 22.5)
+        for d in range(1, r):
+            px(g, cx + int(round(math.cos(rad) * d)), cy + int(round(math.sin(rad) * d)), 'J')
+    px(g, cx, cy, 'f')
 
 
 CREATURES = {
@@ -225,8 +296,9 @@ def check():
     bad = 0
     for name, spec in CREATURES.items():
         cw = spec['cellw']
+        ch = spec.get('h', H)
         for i, rows in enumerate(spec['frames']):
-            if len(rows) != H:
+            if len(rows) != ch:
                 print('  %s frame %d has %d rows' % (name, i, len(rows)))
                 bad += 1
             for y, row in enumerate(rows):
@@ -260,16 +332,17 @@ def frame(name, n):
 def rows(name):
     """The whole strip: every frame side by side, which is what the PNG holds."""
     spec = CREATURES[name]
-    out = [''.join(f[y] for f in spec['frames']) for y in range(H)]
+    out = [''.join(f[y] for f in spec['frames']) for y in range(spec.get('h', H))]
     print('LEGEND ' + json.dumps(legend(), sort_keys=True))
     print('ROWS ' + json.dumps(out))
 
 
 def verify(png, name):
     spec = CREATURES[name]
+    want_h = spec.get('h', H)
     w, h, img = check_art.read_png(png)
     want_w = spec['cellw'] * len(spec['frames'])
-    assert (w, h) == (want_w, H), 'expected %dx%d, got %dx%d' % (want_w, H, w, h)
+    assert (w, h) == (want_w, want_h), 'expected %dx%d, got %dx%d' % (want_w, want_h, w, h)
     bad = 0
     for i, rows_ in enumerate(spec['frames']):
         for y, row in enumerate(rows_):

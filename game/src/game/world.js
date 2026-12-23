@@ -75,8 +75,6 @@
     // The town kit, ids 76-86: brick, sash, slate roof, chimney, lamp, railings,
     // trough, shopfront and the painted plinth a terrace stands on.
     '6': { t: [3, 9], solid: true },
-    '7': { t: [4, 9], solid: true },
-    '8': { t: [5, 9], solid: true },
     '(': { t: [6, 9], solid: true },
     ')': { t: [7, 9], solid: true },
     '/': { t: [0, 10], solid: true },
@@ -86,20 +84,25 @@
     '%': { t: [4, 10], solid: true },
     '9': { t: [5, 10], solid: true },
 
-    // The village kit, ids 89-98: a slate roof in field and eave, a pantile roof
-    // in field and eave, red brick and render and painted boards, a cottage
-    // casement, and a sash and a door that carry their own stone surround so they
-    // sit in any wall.
-    ']': { t: [0, 11], solid: true },
-    '{': { t: [1, 11], solid: true },
-    '}': { t: [2, 11], solid: true },
-    '@': { t: [3, 11], solid: true },
-    'x': { t: [4, 11], solid: true },
-    'z': { t: [5, 11], solid: true },
-    '[': { t: [6, 11], solid: true },
-    '$': { t: [7, 11], solid: true },
-    '_': { t: [0, 12], solid: true },
-    '`': { t: [1, 12], solid: true },
+    // The village kit, ids 89-105: a wall in stock brick and one in render, a sash
+    // and a doorway dressed in stone so one of each fits any wall, and slate in
+    // three weatherings -- the cool blue-grey the kit is drawn in, a sun-bleached
+    // pale and a soot-dark -- each as a field, an eave, and the stack that rises
+    // through it. Roofs came from different quarries and aged at different rates,
+    // so the tones are what tells one house's roof from the next while every roof
+    // stays slate.
+    ']': { t: [0, 11], solid: true },  // 89  roof, cool field
+    '{': { t: [1, 11], solid: true },  // 90  roof, cool eave
+    '}': { t: [2, 12], solid: true },  // 99  roof, pale field
+    '@': { t: [3, 12], solid: true },  // 100 roof, pale eave
+    'x': { t: [6, 12], solid: true },  // 103 stack, pale
+    '[': { t: [4, 12], solid: true },  // 101 roof, dark field
+    '8': { t: [5, 12], solid: true },  // 102 roof, dark eave
+    '$': { t: [7, 12], solid: true },  // 104 stack, dark
+    'z': { t: [5, 11], solid: true },  // 94  render
+    '_': { t: [0, 12], solid: true },  // 97  sash, stone dressed
+    '`': { t: [1, 12], solid: true },  // 98  door
+    '7': { t: [0, 13], solid: true },  // 105 door, upper
 
     'F': { t: [0, 0], kind: 0, interior: true },
     'f': { v: [[0, 0], [1, 0]], kind: 0, interior: true },
@@ -157,22 +160,30 @@
     { wall: '6', sash: '_', door: '`', plinth: '9' },
     { wall: 'z', sash: '_', door: '`', plinth: 'z' }
   ];
-  const SLATE_ROOF = { field: ']', eave: '{' };
+  // Three weatherings of one slate. Each house takes one by its index, so a
+  // neighbour never wears the same roof and the row reads as several roofs under
+  // one material -- which is how a street of re-roofed houses actually looks.
+  const ROOFS = [
+    { field: ']', eave: '{', stack: '/' },  // cool: the blue-grey the kit is drawn in
+    { field: '}', eave: '@', stack: 'x' },  // pale: sun-bleached
+    { field: '[', eave: '8', stack: '$' }   // dark: soot and Welsh slate
+  ];
+  const DOOR_HEAD = '7';
 
-  // What one house decides for itself: how many storeys, which wall, which bays
-  // carry windows and where the front door stands. The wall alternates with the
-  // house, so two neighbours never wear the same one, and the eave steps with the
-  // storeys, so a terrace of one roof still reads as several buildings.
+  // What one house decides for itself: how many storeys, which wall, which roof,
+  // which bays carry windows and where the front door stands. The wall alternates
+  // with the house and the roof tone cycles through three, so two neighbours never
+  // match on either, and the eave steps with the storeys.
   function townStyle(seed, i, w) {
     const three = edge(seed, i, 0, 5) < 0.55;
-    const eave = three ? (edge(seed, i, 1, 9) < 0.22 ? 2 : 3) : 4;
+    const eave = three ? 2 : 3;
     const bays = w >= 6 ? [2, w - 2] : [2];
     return {
       three,
       eave,
       bays,
       wall: TOWN_WALLS[i % TOWN_WALLS.length],
-      roof: SLATE_ROOF,
+      roof: ROOFS[i % ROOFS.length],
       door: bays[edge(seed, i, 2, 6) < 0.5 ? 0 : bays.length - 1],
       shop: w >= 6 && edge(seed, i, 3, 7) < 0.34
     };
@@ -229,23 +240,25 @@
       const party = house.lx === 0 || house.lx === house.w - 1;
       const bay = s.bays.indexOf(house.lx) >= 0;
 
-      if (y < s.eave) return s.roof.field;
-      if (y === s.eave) {
-        // The stack stands on the party wall a house ends with; the other party
+      if (y < s.eave) {
+        // A stack stands on the party wall a house ends with; the other party
         // column is the seam between two screens, where a stack would have no
-        // wall behind it on the next one.
-        if (party && s.three && house.lx === house.w - 1) return '/';
-        return s.roof.eave;
+        // wall behind it on the next one. It sits one course up from the eave so
+        // it breaks through the roof proper rather than the gutter.
+        if (party && house.lx === house.w - 1 && y === s.eave - 1) return s.roof.stack;
+        return s.roof.field;
       }
+      if (y === s.eave) return s.roof.eave;
       if (y <= 6) {
-        if (party) return y === 6 ? s.wall.plinth : s.wall.wall;
-        if (!bay) return y === 6 ? s.wall.plinth : s.wall.wall;
-        // The bay carries one sash per storey, the same sash all the way up; the
-        // ground floor of the bay is the door, the shop, or that sash.
+        if (party || !bay) return y === 6 ? s.wall.plinth : s.wall.wall;
+        // A doorway is two tiles tall -- the head over the door, then the door --
+        // because a door in one 16-px tile came up to the dreamer's waist. The rest
+        // of the bay is the same sash on every floor.
         if (y === 6) {
           if (house.lx === s.door) return s.wall.door;
           if (s.shop) return '%';
         }
+        if (y === 5 && house.lx === s.door) return DOOR_HEAD;
         return s.wall.sash;
       }
       if (y === 7) {
@@ -259,8 +272,9 @@
       if (y === 11) return party ? '<' : (h < 0.85 ? '-' : ':');
       // The near side of the street: the backs of the houses behind you, so the
       // frame ends on slate and a course of brick rather than on a field of
-      // asphalt.
-      if (y === 14) return party && s.three ? '/' : s.roof.field;
+      // asphalt. The backs wear the same weathering as the front, so the street
+      // never reads as two colours of roof.
+      if (y === 14) return party ? s.roof.stack : s.roof.field;
       if (y === 15) return s.roof.eave;
       if (y === 16) return s.wall.wall;
       return h < 0.9 ? '-' : ':';
@@ -366,13 +380,20 @@
       this.smoke = [];
       this.smokeT = 0.2;
       const m = this.map;
+      // Smoke rises from a stack, and a stack wears the house's weathering, so
+      // three tiles count, not one.
+      const stacks = {};
+      ROOFS.forEach((r) => {
+        const t = LEGEND[r.stack].t;
+        stacks[t[1] * 8 + t[0] + 1] = true;
+      });
       for (let ty = 0; ty < m.h; ty++) {
         // Only the far terrace smokes: the near side's stacks are on rows 14-16,
         // behind the player, so a puff from one would climb out of the frame with
         // no chimney in sight to explain it.
         if (ty > 8) break;
         for (let tx = 0; tx < m.w; tx++) {
-          if (m.grid[ty * m.w + tx] === 81) this.chimneys.push({ x: tx * T + 8, y: ty * T + 3 });
+          if (stacks[m.grid[ty * m.w + tx]]) this.chimneys.push({ x: tx * T + 8, y: ty * T + 3 });
         }
       }
 

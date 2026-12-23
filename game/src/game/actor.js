@@ -33,8 +33,10 @@
         look: def.look || null,
         // A creature or a vehicle is a strip: frames laid side by side, feet on
         // the cell's bottom row. `cellW` is what tells the blitter which of the
-        // three kinds of image it has been handed.
+        // three kinds of image it has been handed; `cellH` is only needed by the
+        // things taller than a person, which is the gig.
         cellW: def.cellW || 0,
+        cellH: def.cellH || 0,
         wander: def.wander || null,
         patrol: def.patrol || null,
         wait: 0,
@@ -124,9 +126,10 @@
       // The cell width comes from the cast entry, because a carriage and a
       // chicken are the same kind of image and only the numbers differ.
       const cw = a.cellW || 0;
-      const strip = !sheet && cw > 0 && img.height === SPR_H && img.width % cw === 0;
+      const chh = a.cellH || SPR_H;
+      const strip = !sheet && cw > 0 && img.height === chh && img.width % cw === 0;
       const w = strip ? cw : (sheet ? SPR_W : 16);
-      const h = strip ? SPR_H : (sheet ? SPR_H : 24);
+      const h = strip ? chh : (sheet ? SPR_H : 24);
       let sx = 0;
       let sy = 0;
       if (strip) {

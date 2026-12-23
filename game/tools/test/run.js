@@ -599,31 +599,43 @@ async function main() {
   section('the street is inhabited');
   g.world.load('act1.street', { silent: true, noSave: true });
   const streetRows = g.world.map.zone.rows;
-  const doors = (streetRows.join('').match(/[8`]/g) || []).length;
+  const doors = (streetRows.join('').match(/`/g) || []).length;
   const lamps = (streetRows.join('').match(/\?/g) || []).length;
   check('the terrace has doors in it', doors >= 8, doors + ' doors');
   check('the street is lit', lamps >= 4, lamps + ' lamps');
   // Composition, not just population. A village street is more than one building:
-  // windows stand in bays and stack, more than one wall and one roof run along it,
-  // every door has a window over it, and each roof ends in a single eave rather
-  // than growing a gutter every sixteen pixels. These are what the per-row
-  // generator got wrong -- a pane wherever the hash fell, one brick wall for the
-  // whole street, and a drip edge on every course.
-  const WINDOW = '7_$';
+  // windows stand in bays and stack, more than one wall and more than one roof
+  // weathering run along it, every door is a full-height opening with a window
+  // over it, and each roof ends in a single eave rather than growing a gutter
+  // every sixteen pixels. These are what the per-row generator got wrong -- a
+  // pane wherever the hash fell, one brick wall for the whole street, and a drip
+  // edge on every course.
+  const WINDOW = '_';
+  const DOOR_HEAD = '7';
   const doorCols = [];
   for (let x = 0; x < streetRows[6].length; x++) {
-    if (streetRows[6][x] === '8' || streetRows[6][x] === '`') doorCols.push(x);
+    if (streetRows[6][x] === '`') doorCols.push(x);
   }
-  const overDoor = doorCols.filter((x) => WINDOW.indexOf(streetRows[5][x]) >= 0).length;
+  // A door in one 16-px tile came up to the dreamer's waist, so the doorway is two
+  // tiles: the head with its lintel and fanlight over the panelled door.
+  const headed = doorCols.filter((x) => streetRows[5][x] === DOOR_HEAD).length;
+  check('every front door is a full-height opening, head over door',
+    headed === doorCols.length, headed + ' of ' + doorCols.length);
+  const overDoor = doorCols.filter((x) => streetRows[4][x] === WINDOW).length;
   check('every front door has a window over it', overDoor === doorCols.length,
     overDoor + ' of ' + doorCols.length);
   let unstacked = 0;
-  for (let x = 0; x < streetRows[5].length; x++) {
-    const up = WINDOW.indexOf(streetRows[5][x]) >= 0;
-    const top = WINDOW.indexOf(streetRows[4][x]) >= 0;
-    // A window on the upper floor with wall under it is a pane that fell where
-    // the hash put it. A cottage's top window is under its eave, which is fine.
-    if (top && !up) unstacked++;
+  for (let x = 0; x < streetRows[0].length; x++) {
+    const panes = [];
+    for (let y = 0; y <= 6; y++) if (streetRows[y][x] === WINDOW) panes.push(y);
+    if (!panes.length) continue;
+    // A bay is a run of panes from the ground floor up, whichever storey count
+    // the house took; a pane above wall, or a column that stops short of the
+    // pavement, fell where the hash put it.
+    const low = panes[panes.length - 1];
+    const stacked = panes.every((y, i) => i === 0 || y === panes[i - 1] + 1);
+    const grounded = low >= 5 || streetRows[low + 1][x] === DOOR_HEAD;
+    if (!stacked || !grounded) unstacked++;
   }
   check('windows stack in bays, they do not scatter', unstacked === 0,
     unstacked + ' windows with no window under them');
@@ -647,17 +659,27 @@ async function main() {
   check('the wall changes house by house, not in one slab',
     flips >= 3 && Math.max(...runs) <= 8,
     flips + ' changes, longest run ' + Math.max(...runs));
-  const roofs = new Set();
+  // One slate, weathered three ways: the cool blue-grey the kit was drawn in, a
+  // sun-bleached pale and a soot-dark, each with its own eave and stack. Three
+  // tones against two walls, and three and two are coprime, so a house never
+  // repeats the pair next door.
+  const TONES = [[']', '{'], ['}', '@'], ['[', '8']];
+  const roofChars = new Set();
   for (let y = 0; y <= 4; y++) {
-    for (const ch of streetRows[y]) if ('{}@]'.indexOf(ch) >= 0) roofs.add(ch);
+    for (const ch of streetRows[y]) if (']}[{@8/$x'.indexOf(ch) >= 0) roofChars.add(ch);
   }
-  check('the street is roofed in one slate, not two colours of tile',
-    roofs.has(']') && roofs.has('{') && !roofs.has('}') && !roofs.has('@'),
-    Array.from(roofs).sort().join(' '));
+  const unroofed = TONES.filter((p) => !roofChars.has(p[0]) || !roofChars.has(p[1]));
+  check('the street is roofed in one slate, weathered three ways',
+    unroofed.length === 0, Array.from(roofChars).sort().join(' '));
+  const fields = streetRows[0].split('').filter((ch) => ']}[ '.indexOf(ch) >= 0 && ch !== ' ');
+  let toneFlips = 0;
+  for (let i = 1; i < fields.length; i++) if (fields[i] !== fields[i - 1]) toneFlips++;
+  check('neighbouring houses wear different weatherings',
+    toneFlips >= 3, toneFlips + ' roof colour changes');
   let drip = 0;
   for (let x = 0; x < streetRows[0].length; x++) {
     for (let y = 1; y <= 6; y++) {
-      if ('{@'.indexOf(streetRows[y][x]) >= 0 && '{@'.indexOf(streetRows[y - 1][x]) >= 0) drip++;
+      if ('{@8'.indexOf(streetRows[y][x]) >= 0 && '{@8'.indexOf(streetRows[y - 1][x]) >= 0) drip++;
     }
   }
   check('each roof ends in one eave, not a stack of drip edges', drip === 0,
@@ -1034,10 +1056,12 @@ async function main() {
   g.dlg.end();
 
   // A strip is one row of equal cells: the dog, the hens, the gig. The blitter
-  // has to take the whole 48-px cab-and-horse out of a 96-px image and step to
+  // has to take the whole 80-px horse-and-cab out of a 160-px image and step to
   // the second frame as it goes, or the gig slides down the street on one leg.
-  g.assets.images.carriage = { width: 96, height: 32 };
-  const gigProbe = g.actor.make({ id: 'gig', sprite: 'carriage', x: 200, y: 200, cellW: 48 });
+  // The gig is the one strip that is taller than the 32-px cell, so it carries
+  // its own cell height.
+  g.assets.images.carriage = { width: 160, height: 48 };
+  const gigProbe = g.actor.make({ id: 'gig', sprite: 'carriage', x: 200, y: 200, cellW: 80, cellH: 48 });
   gigProbe.path = [{ x: 300, y: 200 }];
   const stripFrames = new Set();
   for (let i = 0; i < 8; i++) {
@@ -1047,7 +1071,7 @@ async function main() {
     stripFrames.add(calls[0][0]);
   }
   check('a strip sprite blits one cell of its own width at 2x',
-    calls[0][2] === 48 && calls[0][3] === 32 && calls[0][4] === 96 && calls[0][5] === 64,
+    calls[0][2] === 80 && calls[0][3] === 48 && calls[0][4] === 160 && calls[0][5] === 96,
     JSON.stringify(calls[0]));
   check('a walking strip alternates its frames', stripFrames.size === 2,
     [...stripFrames].join(','));

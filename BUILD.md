@@ -1,7 +1,7 @@
 # The Dreamer's Road — Act I build notes
 
 Status: **playable vertical slice**, 2026-12-22. Boots and plays end to end in the
-headless harness (596 checks) and has been walked on an Android phone from the
+headless harness (598 checks) and has been walked on an Android phone from the
 title screen to the Slough. The Slough's Help beat was unreachable; fixed the
 same day (see "Slough" below).
 
@@ -76,7 +76,7 @@ cellW: 24 }`. The blitter tells the three formats apart by the image itself:
 | image | meaning |
 | --- | --- |
 | 72×96 | the figure sheet (three rows of three 24×32 cells) |
-| 32 tall, width divisible by `cellW` | a strip; frame `n` is `cellW` wide |
+| `cellH` tall (32 unless the cast says otherwise), width divisible by `cellW` | a strip; frame `n` is `cellW` wide |
 | anything else | a legacy 16×24 cell, centred in the 24×32 frame |
 
 A strip with more than one frame alternates on `bobT`, the same clock the figure
@@ -164,8 +164,8 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
   legs instead of stopping at a square patch of floor. A piece must therefore
   never stand on a rug cell: its transparent parts would show boards through the
   rug instead;
-- the field tileset is 64 tiles on an 8-column, 128×208 page, ids 1–3, 9–10,
-  17–20, 25–26, 33–86 and 89–98. The loose ids are the ones painted before there
+- the field tileset is 64 tiles on an 8-column, 128×224 page, ids 1–3, 9–10,
+  17–20, 25–26, 33–86 and 89–105. The loose ids are the ones painted before there
   was a spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
   pixel-exact. It holds five kits:
   - **the street**: a two-tile thatched gable, a plaster wall with a mullioned
@@ -180,14 +180,18 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
     32 colours as everything else — brick is the tan and the red, mortar the lime,
     slate the grey-blue and its shadow — so a Victorian terrace sits on the same
     street as a thatched cottage without the palette turning into a paintbox;
-  - **the village** (ids 89–98, added when one brick terrace read as one long
-    building): a slate roof *field* and its eave tile, a pantile roof field and
-    its eave, a red brick wall, a rendered wall with scored joints, a weatherboard
-    wall, a plain casement, and a stone-dressed sash and door. Field and eave are
-    separate tiles — the earlier slate and pantile tiles had an eaves board baked
-    into every course, so three rows of roof showed three gutters. The fields are
-    four-row courses, which divides 16 exactly, so they stack vertically without a
-    seam and the eave tile is laid once, at the bottom row;
+  - **the village** (ids 89–105, added when one brick terrace read as one long
+    building): one slate roof in three weatherings — a cool blue-grey, a
+    sun-bleached pale and a soot-dark — each with its own eave and its own chimney
+    stack, plus a pantile roof field and its eave, a red brick wall, a rendered
+    wall with scored joints, a weatherboard wall, a plain casement, and a
+    stone-dressed sash, door and door head. Field and eave are separate tiles —
+    the earlier slate and pantile tiles had an eaves board baked into every
+    course, so three rows of roof showed three gutters. The fields are four-row
+    courses, which divides 16 exactly, so they stack vertically without a seam and
+    the eave tile is laid once, at the bottom row. The three weatherings are the
+    same drawing run through a one-pass letter map, so a re-roofed street costs no
+    new colour: one material, three ages;
   - **the slough**: mire and scum, a bog pool, reeds, marsh sedge, a dead stump
     standing in the mud, a bramble, a half-sunken beam, churned boot-marked mud,
     a mud bank, and the old stone causeway;
@@ -199,10 +203,10 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
 Ground and set pieces are separate cells. Every set piece is composited over
 the exact grass, mire or road it stands on — a hedge's skirt is grass, a stump's
 roots are mud — so a piece never floats on a square patch of a different ground.
-The atlas grew to 128×160 for the field kit, 128×176 for the town and 128×208 for
+The atlas grew to 128×160 for the field kit, 128×176 for the town and 128×224 for
 the village kit; ids 33–59 were already taken by the cottage, so the bog and the
-mountain continue at 60 and the town takes 76 without moving any id. Ids 87–88 and
-99–104 stay blank so a later kit can grow in between.
+mountain continue at 60 and the town takes 76 without moving any id. Ids 87–88
+stay blank so a later kit can grow in between.
 
 Every outdoor screen is 30×17 tiles. `tileAt()` in `src/game/world.js` lays the
 bands and a light scatter; every shape with a silhouette is a `patches` entry the
@@ -235,10 +239,12 @@ stretch of blank brick, and a tree tile — composited over grass — dropped in
 paving, so green showed through the street. Houses are composed now, the zone
 patches nothing grassy, and the harness asserts what the phone said was missing:
 a sash over every door, windows stacked in bays instead of scattered, exactly two
-wall materials with the wall changing house by house, one slate over the whole
-street, and no second eave tile stacked under a roof.
+wall materials with the wall changing house by house, one slate in three
+weatherings with a neighbour never wearing the same one, and no second eave tile
+stacked under a roof.
 - **the street** — a Victorian terrace of brick and slate with sash windows,
-  panelled doors, chimney stacks, gas lamps and area railings, with the well and
+  two-tile doorways under a stone lintel and glazed fanlight, chimney stacks, gas
+  lamps and area railings, with the well and
   the signpost the neighbours gather at, a trough and shop windows. The trees and
   the signpost's grassy tiles are *not* patched in: their art is composited over
   grass, and the signpost the dreamer examines is a prop;
@@ -450,9 +456,9 @@ pilgrimsprogress/
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
     src/content/act1/ z1_home … z8_gate
     src/main.js       boot, screens, update/draw routing
-    assets/           font.png, tiles_field.png (128×208), tiles_interior.png,
+    assets/           font.png, tiles_field.png (128×224), tiles_interior.png,
                       sprites/*.png (twelve 72x96 sheets + dog, cat, chicken and
-                      carriage strips), icons/
+                      an 80x48 carriage strip), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
                       test/run.js
 ```

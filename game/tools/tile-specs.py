@@ -1307,7 +1307,7 @@ def slate_field(shift=0):
     return rows_of(g)
 
 
-def slate_eave(shift=0):
+def slate_eave(shift=0, tone='cool'):
     """The bottom of a slate roof: painted eaves board, its shadow, the gutter,
     and the shade the whole thing throws on the wall below. One row of tile, one
     gutter -- a street of houses each ends its own roof."""
@@ -1316,7 +1316,44 @@ def slate_eave(shift=0):
     box(g, 13, 13, 0, 15, 'd')
     box(g, 14, 14, 0, 15, 't')
     box(g, 15, 15, 0, 15, 'b')
-    return rows_of(g)
+    return toned(rows_of(g), tone)
+
+
+# Slate is not one colour. A street's roofs came from different quarries and
+# weathered differently, so a house re-roofed in the 1860s sits next to one still
+# wearing its 1830s slates. Three tones, all built from the same four letters, so
+# the tiles stay in the 32-colour palette: the cool blue-grey of the drawn tile,
+# a sun-bleached pale, and the near-black of soot and Welsh slate.
+SLATE_TONES = {
+    'cool': {},
+    'pale': {'d': 't', 'b': 'd', 't': 'w', 'w': 'l'},
+    'dark': {'d': 'b', 'b': 'k', 't': 'd', 'w': 't'}
+}
+
+
+def toned(rows, tone):
+    """Reletter a drawn tile. One pass, so 'd' -> 't' and 't' -> 'w' do not chain
+    and a tone cannot drift as the letters change."""
+    m = SLATE_TONES[tone]
+    if not m:
+        return rows
+    return [''.join(m.get(ch, ch) for ch in r) for r in rows]
+
+
+def slate_field(shift=0, tone='cool'):
+    g = blank('d')
+    for y in range(16):
+        c = y // 4
+        for x in range(16):
+            xs = (x + shift + (c % 2) * 3) % 6
+            h = pick(xs, y, 41 + c)
+            if y % 4 == 3:
+                g[y][x] = 'b'
+            elif xs == 5:
+                g[y][x] = 't'
+            elif h > 0.82:
+                g[y][x] = 'w'
+    return toned(rows_of(g), tone)
 
 
 def pantile_field(shift=0):
@@ -1449,31 +1486,53 @@ def dressed_sash():
 
 
 def dressed_door():
-    """A six-panel door in a painted doorcase with a lit fanlight and a stone
-    step, the whole doorway dressed in stone to the tile's edges so it, too, fits
-    any wall."""
+    """The lower half of a front door: two tiers of raised panels in a painted
+    doorcase, stone jambs to the tile's edges so it fits any wall, and the stone
+    step it opens onto. A door drawn inside one tile is half the height of the
+    person walking through it, which is why this is the bottom of a pair and
+    door_head() is the top."""
     g = blank('l')
-    box(g, 0, 0, 0, 15, 't')
-    box(g, 1, 1, 2, 13, 'l')
-    box(g, 2, 12, 1, 1, 't')
-    box(g, 2, 12, 14, 14, 't')
-    box(g, 2, 2, 3, 12, 'f')
-    box(g, 3, 3, 3, 12, 'y')
-    box(g, 4, 4, 2, 13, 'l')
-    box(g, 5, 12, 3, 12, 'm')
-    for px in (4, 9):
-        box(g, 6, 8, px, px + 2, 'e')
-        box(g, 10, 11, px, px + 2, 'e')
-    g[9][11] = 'y'
-    box(g, 13, 13, 0, 15, 'l')
-    box(g, 14, 15, 0, 15, 'd')
+    for y in range(12):
+        g[y][1] = 't'
+        g[y][14] = 't'
+        for x in range(3, 13):
+            g[y][x] = 'm'
+    for y0 in (1, 6):
+        for x0 in (4, 9):
+            box(g, y0, y0 + 2, x0, x0 + 2, 'e')
+    box(g, 12, 12, 0, 15, 'l')
+    box(g, 13, 15, 0, 15, 'd')
     return rows_of(g)
 
 
-def chimney():
+def door_head():
+    """The top of the front door: stone lintel, the glazed fanlight over the
+    transom, and the door's top rail, in the door's own stone surround, so the
+    two tiles read as one opening two tiles tall."""
+    g = blank('l')
+    box(g, 0, 0, 0, 15, 't')
+    box(g, 2, 2, 0, 15, 'd')
+    box(g, 3, 7, 3, 12, 'V')
+    for y in (3, 4, 5, 6, 7):
+        g[y][6] = 'l'
+        g[y][9] = 'l'
+    for y in (4, 5):
+        g[y][4] = 'U'
+        g[y][11] = 'U'
+    box(g, 8, 8, 3, 12, 'J')
+    box(g, 9, 15, 3, 12, 'm')
+    for y in range(3, 16):
+        g[y][1] = 't'
+        g[y][14] = 't'
+    return rows_of(g)
+
+
+def chimney(tone='cool'):
     """A stack rising through the slate, two pots on the cap and lead flashing
-    where it meets the roof."""
-    g = [list(r) for r in slate_field(0)]
+    where it meets the roof. The slate it breaks through is the roof's, so the
+    stack is drawn in the roof's tone or it would wear a cool patch on a warm
+    roof."""
+    g = [list(r) for r in slate_field(0, tone)]
     box(g, 2, 15, 4, 11, 'c')
     for y in range(2, 16):
         for x in range(4, 12):
@@ -1740,6 +1799,27 @@ FTILES[97] = dressed_sash()
 FNAMES[98] = 'town door, stone dressed'
 FTILES[98] = dressed_door()
 
+# The same roofs in the other two tones. Ids 99-104 fill the last row of the
+# page, so the street can wear a pale roof beside a cool one without either
+# having to be a different material.
+FNAMES[99] = 'slate roof, pale'
+FTILES[99] = slate_field(0, 'pale')
+FNAMES[100] = 'slate eave, pale'
+FTILES[100] = slate_eave(0, 'pale')
+FNAMES[101] = 'slate roof, dark'
+FTILES[101] = slate_field(0, 'dark')
+FNAMES[102] = 'slate eave, dark'
+FTILES[102] = slate_eave(0, 'dark')
+FNAMES[103] = 'chimney stack, pale'
+FTILES[103] = chimney('pale')
+FNAMES[104] = 'chimney stack, dark'
+FTILES[104] = chimney('dark')
+
+# A doorway is two tiles tall: the head over the door, because a door in one
+# 16-px tile is half the height of the dreamer who walks through it.
+FNAMES[105] = 'town door, upper'
+FTILES[105] = door_head()
+
 
 def shape(tiles, names, tid):
     rows = tiles[tid]
@@ -1794,7 +1874,7 @@ def verify(path, ids=None):
     return diff(path, TILES, NAMES, ids or sorted(TILES))
 
 
-FIELD_IDS = [1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87)) + list(range(89, 99))
+FIELD_IDS = [1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87)) + list(range(89, 106))
 
 
 def verify_field(path, ids=None):
