@@ -408,9 +408,9 @@
     '^^^^^^^^^^^^^^^##^^^^^^^^^^^^^## *      *      * *     *     ** ',
     '^^^^^^^^^^^^^^^##^^^^^^^^^^^^^##  * *       *      *     * *    ',
     '^^^^^^^^^^^^^^^##^^^^^^^^^^^^^##BBBBBBBBBBBBBBBBBBBBBB          ',
-    '############w###########l#######kkkkkkkkkkkkkkkkkkkkKK          ',
-    '###R####t##########c#####&######kkkkkkkkkkNkkkkknkkkKK          ',
-    '####################&###########kkkkkkkkkkkkkkkkkkkkKKHHHHHHHHHH',
+    '################################kkkkkkkkkkkkkkkkkkkkKK          ',
+    '###R###############c#####&######kkkkkkkkkkNkkkkknkkkKK          ',
+    '########t###w#######&###l#######kkkkkkkkkkkkkkkkkkkkKKHHHHHHHHHH',
     '_______________##__________uv_##kkkkkkkkkkkkkkkkkkkkKKHHHSHHHHHH',
     '...s.p.........##....b........##\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'KC,,,,,P,,,,',
     '...........,...D..............D\'\'\'"\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'\'G======I=,==',
@@ -492,12 +492,15 @@
       // giant is awake, and goes dark when his fits take him at the gate.
       { flag: 'castleEscaped', x: 42, y: 4, shut: ['N'], open: ['n'] }
     ],
-    // The cell is nearly black and the yard is only moonlight. Two lights break
-    // it: the lantern in the undercroft and the giant's window.
+    // The cell is nearly black and the yard is only moonlight. Three lights break
+    // it: the barred slot's one bar of grey, the lantern over the undercroft, and
+    // the giant's window in the keep. All three hang in the second row of wall and
+    // not the first: at 2x the 12-row map is taller than the screen, and the top
+    // of the wall is what the camera cuts, so a window in row 3 was never seen.
     dark: 0.5,
     lights: [
-      { x: 24 * T + 8, y: 3 * T + 8, r: 96, a: 0.22, c: '240,207,106' },
-      { x: 12 * T + 8, y: 3 * T + 8, r: 54, a: 0.12, c: '150,180,210' },
+      { x: 24 * T + 8, y: 5 * T + 8, r: 96, a: 0.22, c: '240,207,106' },
+      { x: 12 * T + 8, y: 5 * T + 8, r: 64, a: 0.20, c: '150,180,210' },
       { x: 42 * T + 8, y: 4 * T + 8, r: 78, a: 0.16, c: '240,207,106' }
     ],
     exitAt: { x: 62 * T, y: 8 * T },
@@ -505,10 +508,10 @@
     props: [
       // The four days, in the order the book gives them. Each is a thing in the
       // room, and each is gated by the one before it.
-      { id: 'slot', x: 12 * T, y: 3 * T, use: true, scene: 'act4.castle.beating',
+      { id: 'slot', x: 12 * T, y: 5 * T, use: true, scene: 'act4.castle.beating',
         if: ['dungeoned'], not: ['beaten'],
         stand: { x: 12 * T + 8, y: 7 * T + 12 } },
-      { id: 'slot', x: 12 * T, y: 3 * T, look: true, scene: 'look.slot',
+      { id: 'slot', x: 12 * T, y: 5 * T, look: true, scene: 'look.slot',
         if: ['beaten'],
         stand: { x: 12 * T + 8, y: 7 * T + 12 } },
       { id: 'knife', x: 7 * T, y: 9 * T, use: true, scene: 'act4.castle.counsel',
@@ -517,7 +520,7 @@
       { id: 'knife', x: 7 * T, y: 9 * T, look: true, scene: 'look.knife',
         if: ['counselHeard'],
         stand: { x: 7 * T + 8, y: 9 * T + 8 } },
-      { id: 'tally', x: 8 * T, y: 4 * T, use: true, scene: 'act4.castle.prayer',
+      { id: 'tally', x: 8 * T, y: 5 * T, use: true, scene: 'act4.castle.prayer',
         if: ['sawBones'], not: ['hasKey'],
         stand: { x: 8 * T + 8, y: 7 * T + 12 } },
       { id: 'cudgel', x: 21 * T, y: 7 * T, look: true, scene: 'look.cudgel',

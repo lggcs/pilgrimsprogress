@@ -1779,6 +1779,23 @@ async function main() {
     (castle.props || []).filter((p) => p.stand).every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)),
     (castle.props || []).filter((p) => p.stand && g.world.isSolidPx(p.stand.x, p.stand.y))
       .map((p) => p.id).join(' '));
+  // A thing the player has to tap has to be in the frame from the place he taps
+  // it. The slot was authored in the first row of the wall, and at 2x a 12-row map
+  // is taller than the screen, so the camera cropped the top of the wall: the
+  // window, its light and its glint all sat above the frame, and the first day of
+  // the dungeon was a thing nobody could see, let alone touch.
+  const offFrame = [];
+  (castle.props || []).filter((p) => p.stand).forEach((p) => {
+    g.camera.reset(p.stand.x, p.stand.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+    const tl = g.camera.toScreen(p.x, p.y);
+    const br = g.camera.toScreen(p.x + g.TILE, p.y + g.TILE);
+    if (tl.x < 0 || tl.y < 0 || br.x > g.W || br.y > g.H) {
+      offFrame.push(p.id + '@' + Math.round(tl.x) + ',' + Math.round(tl.y));
+    }
+  });
+  g.camera.reset(g.world.player.x, g.world.player.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+  check('every tap target in the castle is in the frame from its stand point',
+    offFrame.length === 0, offFrame.join(' '));
   check('every prop on the castle\'s floors names a scene that exists',
     (castle.props || []).every((p) => !p.scene || !!g.content.get(p.scene)),
     (castle.props || []).filter((p) => p.scene && !g.content.get(p.scene)).map((p) => p.scene).join(' '));

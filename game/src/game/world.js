@@ -1456,10 +1456,18 @@
         // and without the mark a player would never know they were worth a tap.
         if (!this.propLive(pr)) return;
         if (!(pr.enter || pr.use || pr.look || pr.answer)) return;
+        // The mark belongs to the thing it marks: a prop that has scrolled out of
+        // the frame does not get a rim marker, and one whose mark would land over
+        // the top edge -- a slot high in a wall taller than the screen -- keeps its
+        // glint just inside the frame instead of drawing it where nobody can see.
+        const body = cam.toScreen(pr.x + 8, pr.y + 8);
+        if (body.x < -16 || body.x > PG.W + 16 || body.y < -16 || body.y > PG.H + 16) return;
         const t = (PG.loop.time * 2) % 1;
         const sp = cam.toScreen(pr.x + 8, pr.y - 18 - Math.round(t * 2));
+        const gx = PG.util.clamp(Math.round(sp.x) - z, 2, PG.W - 2 - 3 * z);
+        const gy = PG.util.clamp(Math.round(sp.y), 2, PG.H - 2 - 3 * z);
         ctx.fillStyle = 'rgba(240,207,106,' + (0.45 + 0.35 * Math.sin(PG.loop.time * 4)) + ')';
-        ctx.fillRect(Math.round(sp.x) - z, Math.round(sp.y), 3 * z, 3 * z);
+        ctx.fillRect(gx, gy, 3 * z, 3 * z);
       });
 
       if (PG.slough.active) PG.slough.draw(ctx);
