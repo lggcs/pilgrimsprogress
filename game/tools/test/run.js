@@ -1406,9 +1406,26 @@ async function main() {
   const court = g.content.getZone('act3.court');
   check('the shadow of death lets out into the fair',
     g.content.getZone('act2.shadow').exitTo === 'act3.vanity');
-  check('the fair is a town four screens long',
-    fair.kind === 'town' && (fair.screens || []).length === 4,
-    fair.kind + ' ' + (fair.screens || []).length);
+  check('the fair is its own kind, four screens long',
+    fair.kind === 'fair' && fair.tileset === 'fair' && (fair.screens || []).length === 4 &&
+    (fair.screens || []).every((s) => s.kind === 'fair'),
+    fair.kind + ' ' + fair.tileset + ' ' + (fair.screens || []).length);
+  check('the fair lies on the fair atlas and not the city\u2019s',
+    !!g.world.map.image && /tiles_fair\.png$/.test(g.world.map.image.src || ''),
+    g.world.map.image ? g.world.map.image.src : 'no tileset');
+  check('the fair atlas is a 128x80 sheet of 16px tiles',
+    !!g.world.map.image && g.world.map.image.width === 128 && g.world.map.image.height === 80,
+    g.world.map.image ? g.world.map.image.width + 'x' + g.world.map.image.height : 'no tileset');
+  // The square is the reason the fair is not a street: five open rows between the
+  // counters and the near crates, and cloth over head height down the whole row.
+  const fairGround = [];
+  for (let x = 20; x < 40; x++) fairGround.push(!g.world.isSolidPx(x * g.TILE + 8, 9 * g.TILE + 8));
+  check('the fair square is open ground between the booths',
+    fairGround.every(Boolean), fairGround.filter((v) => !v).length + ' blocked of 20');
+  check('the booths overhead are solid cloth, counter and posts',
+    g.world.isSolidPx(20 * g.TILE + 8, 3 * g.TILE + 8) &&
+    g.world.isSolidPx(20 * g.TILE + 8, 5 * g.TILE + 8) &&
+    g.world.isSolidPx(20 * g.TILE + 8, 6 * g.TILE + 8));
   check('the dreamer comes into the fair on cobbles he can stand on',
     !g.world.isSolidPx(g.world.player.x, g.world.player.y),
     g.world.player.x + ',' + g.world.player.y);
@@ -1425,6 +1442,16 @@ async function main() {
     !!g.world.actors.find((a) => a.id === 'stocks'));
   check('the stake stands at the east end of the fair',
     !!g.world.actors.find((a) => a.id === 'stake'));
+  const sights = fair.cast.filter((c) => c.id === 'juggler' || c.id === 'fool' || c.id === 'ape');
+  check('the fair shows the juggler, the fool and the ape Bunyan names',
+    sights.length === 3 && sights.every((c) => !!g.world.actors.find((a) => a.id === c.id)),
+    sights.map((c) => c.id).join(' '));
+  check('the sights are their own sprites, not the townsfolk relabelled',
+    sights.every((c) => c.sprite === c.id),
+    sights.map((c) => c.sprite).join(' '));
+  check('the sight scenes exist',
+    sights.filter((c) => c.scene).every((c) => !!g.content.get(c.scene)),
+    sights.filter((c) => c.scene).map((c) => c.scene).join(' '));
 
   const arriveScene = g.content.get('act3.vanity.arrive');
   const arriveText = Object.keys(arriveScene.beats).reduce((s, b) =>

@@ -66,6 +66,13 @@ Each one wears exactly one expression, so he reads as a person with a
 temperament rather than as a palette swap. The blitter still recognises a 16×24
 image and centres it in the new cell, but no figure in the atlas is one anymore.
 
+The fair adds three that are not pilgrims at all, taken from Bunyan's own list of
+what is to be seen there: a **juggler** with three cloth balls in the air, a
+**fool** with a motley coat and two bells on his hood, and an **ape** in a red
+coat with a tail, built on the child's body. The balls and the tail are painted
+after the walk is derived, like a staff, because neither is a limb — the legs step
+underneath them and the trick never drops.
+
 ### The strip sprite
 
 Animals and vehicles are wider than they are tall, so `tools/creature-specs.py`
@@ -945,8 +952,9 @@ pilgrimsprogress/
     src/content/act5/ z1_mountains z2_ground z3_beulah
     src/content/act6/ z1_river z2_city
     src/main.js       boot, screens, update/draw routing
-    assets/           font.png, tiles_field.png (128×224), tiles_interior.png
-                      (128×112), sprites/*.png (twenty 96x96 figure sheets, a
+    assets/           font.png, tiles_field.png (128×224), tiles_fair.png
+                      (128×80), tiles_interior.png (128×112), sprites/*.png
+                      (twenty-three 96x96 figure sheets, a
                       dog, a cat, a hen, a two-frame sheep, an 80x48 gig, a 16x24
                       four-frame candle, a 24x24 four-frame burden, a 96x32
                       handcart, the street's stall, hoop and bucket strips, a

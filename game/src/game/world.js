@@ -129,6 +129,55 @@
     return PG.util.hash2(x, y, seed + n);
   }
 
+  // Vanity Fair is not built of the town's kit. Bunyan's fair is "kept all the
+  // year long" out of poles and cloth by men selling titles and souls, so its
+  // atlas carries canvas, bunting, boards and straw and no masonry at all -- the
+  // one stone in it is the plinth the great one's scaffold stands on. The chars
+  // live here, beside the generator that lays them, and are merged in only for a
+  // zone that declares tileset 'fair'.
+  const FAIR_LEGEND = {
+    'k': { t: [0, 4], solid: true },   // 33 sky
+    '1': { t: [1, 4], solid: true },   // 34 far tents
+    '2': { t: [2, 4], solid: true },   // 35 far tents, low
+    '3': { t: [3, 4], solid: true },   // 36 far tents, oxblood
+    'Z': { t: [4, 4], solid: true },   // 37 inside a booth
+    'z': { t: [5, 4], solid: true },   // 38 canvas, night
+
+    'A': { t: [0, 1], solid: true },   // 9  awning, oxblood
+    'B': { t: [1, 1], solid: true },   // 10 awning, ochre
+    'C': { t: [2, 1], solid: true },   // 11 awning, baize
+    'a': { t: [3, 1], solid: true },   // 12 valance, oxblood
+    'b': { t: [4, 1], solid: true },   // 13 valance, ochre
+    'c': { t: [5, 1], solid: true },   // 14 valance, baize
+    'P': { t: [6, 1], solid: true },   // 15 pole
+    'L': { t: [7, 1], solid: true },   // 16 pole and lantern
+
+    'H': { t: [0, 2], solid: true },   // 17 counter
+    'D': { t: [1, 2], solid: true },   // 18 counter, cloth
+    'S': { t: [2, 2], solid: true },   // 19 board
+    'T': { t: [3, 2], solid: true },   // 20 board, painted
+    'u': { t: [4, 2], solid: true },   // 21 bunting
+    'W': { t: [5, 2], solid: true },   // 22 wares on a rail
+    'X': { t: [6, 2], solid: true },   // 23 crate
+    'O': { t: [7, 2], solid: true },   // 24 barrel
+
+    'E': { t: [0, 3], solid: true },   // 25 scaffold beam
+    'F': { t: [1, 3], solid: true },   // 26 scaffold post
+    'K': { t: [2, 3], solid: true },   // 27 hall boards
+    'J': { t: [3, 3], solid: true },   // 28 hall, lit
+    'I': { t: [4, 3], solid: true },   // 29 hall cornice
+    'Q': { t: [5, 3], solid: true },   // 30 plinth
+    'R': { t: [6, 3], solid: true },   // 31 hurdle pen
+    'Y': { t: [7, 3], solid: true },   // 32 straw heap
+
+    '.': { t: [2, 0] },                // 3  setts
+    ',': { v: [[2, 0], [3, 0]] },      // 3/4 setts with straw
+    'm': { t: [0, 0] },                // 1  mud
+    'w': { t: [1, 0] },                // 2  mud, standing water
+    'n': { t: [4, 0] },                // 5  straw and muck
+    'v': { t: [5, 0] }                 // 6  worn verge
+  };
+
   // A terrace is a row of houses, not a row of bands. Each plan's widths share
   // their party walls, so a plan sums to 35 and the terrace is 30 columns wide;
   // the seam between two screens therefore always falls on a party wall. Each
@@ -333,6 +382,63 @@
       return h < 0.07 ? 'o' : (g < 0.06 ? 'p' : (h < 0.5 ? '.' : ','));
     }
 
+    if (kind === 'fair') {
+      // A fair is not a street. The square is open -- five walkable rows where the
+      // town gives three -- because a fair is a place people stand about in. The
+      // skyline is a ridge of far tents and smoke, then a line of bunting, then the
+      // near booths: canvas awnings on poles, a boarded row over every other
+      // booth, the counter at head height and the dark of the booth behind it.
+      const idx = Math.floor(x / 6);
+      const lx = x % 6;
+      const cloth = (idx + seed) % 3;
+
+      if (y === 0) return 'k';
+      if (y === 1) {
+        if (edge(seed, x, 1, 3) > 0.92) return '3';
+        return x % 5 < 3 ? '1' : '2';
+      }
+      if (y === 2) {
+        // The row boards hang over every other booth; the bunting runs between
+        // them, which is the one thing in the fair the city can never wear.
+        if (lx === 2 && idx % 2 === 0) return idx % 4 === 0 ? 'T' : 'S';
+        return 'u';
+      }
+      if (y === 3) {
+        if (lx === 0) return idx % 3 === 0 ? 'L' : 'P';
+        return cloth === 0 ? 'A' : (cloth === 1 ? 'B' : 'C');
+      }
+      if (y === 4) {
+        if (lx === 0) return 'P';
+        return cloth === 0 ? 'a' : (cloth === 1 ? 'b' : 'c');
+      }
+      if (y === 5) return 'Z';
+      if (y === 6) {
+        if (lx === 0 && idx % 3 === 1) return 'X';
+        return idx % 2 === 0 ? 'H' : 'D';
+      }
+      if (y <= 11) {
+        // Setts underfoot, straw trodden off the booths, and the puddles the town
+        // throws its water into.
+        const g2 = edge(seed, x, y, 4);
+        if (g2 < 0.055) return 'm';
+        if (g2 < 0.075) return 'w';
+        if (y === 7 && h < 0.34) return 'n';
+        return h < 0.45 ? '.' : ',';
+      }
+      if (y === 12) return h < 0.72 ? 'n' : (h < 0.82 ? 'm' : 'v');
+      if (y === 13) {
+        // The near side of the square: crates, barrels, a pen for the animals the
+        // fair keeps, and heaps of straw.
+        const q = edge(seed, x, 13, 6);
+        if (q < 0.28) return 'X';
+        if (q < 0.5) return 'O';
+        if (q < 0.72) return 'R';
+        return 'Y';
+      }
+      if (y === 14) return x % 4 === 0 ? 'W' : 'z';
+      return 'z';
+    }
+
     if (kind === 'interior') {
       if (y <= 2) return 'W';
       if (y === 3) return h < 0.5 ? 'F' : 'f';
@@ -422,7 +528,8 @@
       this.titleT = 2.4;
 
       const rows = z.rows || this.genRows(z);
-      const legend = Object.assign({}, LEGEND, z.legend || {});
+      const legend = Object.assign({}, LEGEND,
+        z.tileset === 'fair' ? FAIR_LEGEND : null, z.legend || {});
       const img = PG.assets.img('tiles_' + (z.tileset || 'field'));
       this.map = PG.tilemap.build({ rows, legend, zone: z }, img);
 

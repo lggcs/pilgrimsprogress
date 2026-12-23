@@ -1314,6 +1314,127 @@ figure('shepherd',
 
 
 # ---------------------------------------------------------------------------
+# The fair's own people. Bunyan gives them in one line -- "juggling cheats, games,
+# plays, fools, apes, knaves, and rogues, and that of every kind" -- and they are
+# what a town can sell that a city street cannot: a man under three balls, a fool
+# with bells on his hood, and an ape kept to be stared at.
+# ---------------------------------------------------------------------------
+
+# A ball is not a limb, so the trick is painted after the walk is derived, like a
+# staff: the arc stays up while the legs step underneath it. Oxblood at the top of
+# the throw, ochre falling on his left and baize on his right -- the three cloths
+# the rest of the fair is hung in, so the juggler belongs to the fair and not to a
+# circus.
+JUGGLE_SPANS = {
+    'front': [(0, 10, 12, 'r'), (1, 10, 12, 'r'),
+              (6, 1, 3, 'y'), (7, 1, 3, 'y'),
+              (5, 20, 22, 'g'), (6, 20, 22, 'g')],
+    'back': [(0, 10, 12, 'r'), (1, 10, 12, 'r'),
+             (6, 20, 22, 'y'), (7, 20, 22, 'y'),
+             (5, 1, 3, 'g'), (6, 1, 3, 'g')],
+    'side': [(0, 13, 15, 'r'), (1, 13, 15, 'r'),
+             (6, 2, 4, 'y'), (7, 2, 4, 'y'),
+             (4, 19, 21, 'g'), (5, 19, 21, 'g')]
+}
+
+
+def toss(name):
+    cells = FIGURES[name]['cells']
+    for view in ('back', 'side'):
+        for key in (view + '-stand', view + '-step', view + '-step2'):
+            cells[key] = stencil(cells[key], JUGGLE_SPANS[view])
+    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
+        cells[key] = stencil(cells[key], JUGGLE_SPANS['front'])
+
+
+figure('juggler',
+       skin='#7a4f2e', skin2='#b07a4f', hair='#2a1d14', hair2='#3f2c1e',
+       tunic='#b8862a', tunic2='#7d5a1c', leg='#4a3a2a', boot='#241a12',
+       faces=[FACE_EAGER],
+       extra_legend={'r': '#a3262b', 'y': '#f0cf6a', 'g': '#2f5d3a'})
+toss('juggler')
+
+# The fool's coat is cut from the fair's own two cloths, so the joke is motley out
+# of the same bolt as the awnings. The hood carries the two bells; there is no
+# bauble, because a hood with bells already says fool at this size and a fourth
+# vertical in the cell would read as the shepherd's staff.
+FOOL_CAP = {
+    'front': [(0, 5, 6, 'y'), (0, 17, 18, 'y'),
+              (1, 6, 7, 'R'), (1, 16, 17, 'R'),
+              (2, 5, 18, 'R'),
+              (3, 7, 16, 'R')],
+    'side': [(0, 2, 3, 'y'), (1, 3, 5, 'R'),
+             (2, 3, 15, 'R'), (3, 7, 16, 'R')]
+}
+
+
+def harlequin(rows):
+    grid = [list(r) for r in rows]
+    for y in range(CELL_H):
+        for x in range(CELL_W):
+            if grid[y][x] == 'T' and (x // 2) % 2:
+                grid[y][x] = 't'
+    return [''.join(r) for r in grid]
+
+
+def motley(name):
+    cells = FIGURES[name]['cells']
+    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
+        cells[key] = stencil(harlequin(cells[key]), FOOL_CAP['front'])
+    for key in ('back-stand', 'back-step', 'back-step2'):
+        cells[key] = stencil(harlequin(cells[key]), FOOL_CAP['front'])
+    for key in ('side-stand', 'side-step', 'side-step2'):
+        cells[key] = stencil(harlequin(cells[key]), FOOL_CAP['side'])
+
+
+figure('fool',
+       skin='#7a4f2e', skin2='#b07a4f', hair='#3d2c1c', hair2='#5a3f26',
+       tunic='#2f5d3a', tunic2='#b8862a', leg='#a3262b', boot='#241a12',
+       faces=[FACE_EAGER],
+       extra_legend={'R': '#a3262b', 'y': '#f0cf6a'})
+motley('fool')
+
+
+# The ape is the child's body turned animal: the skin above the muzzle becomes
+# fur, the muzzle stays pale, and it is put in one of the fair's coats because a
+# dressed ape on a chain is what a fair kept to be stared at. The silhouette is
+# untouched, so the face cell still matches the standing cell -- only the colours
+# change. The tail is painted after the walk, like a staff: it is not a limb, and
+# the steps go on underneath it.
+def ape_face():
+    rows = list(CHILD_FRONT[:14])
+    for y in range(7, 12):
+        rows[y] = ''.join('H' if c == 'S' else c for c in rows[y])
+    return rows
+
+
+APE_TAIL = {
+    'front': [(23, 19, 21, 'h'), (24, 20, 21, 'h'),
+              (25, 19, 20, 'h'), (26, 18, 19, 'h')],
+    'back': [(23, 19, 21, 'h'), (24, 20, 21, 'h'),
+             (25, 19, 20, 'h'), (26, 18, 19, 'h')],
+    'side': [(22, 3, 5, 'h'), (23, 2, 4, 'h'), (24, 1, 3, 'h'),
+             (25, 2, 4, 'h'), (26, 3, 5, 'h')]
+}
+
+
+def tailed(name):
+    cells = FIGURES[name]['cells']
+    for view in ('back', 'side'):
+        for key in (view + '-stand', view + '-step', view + '-step2'):
+            cells[key] = stencil(cells[key], APE_TAIL[view])
+    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
+        cells[key] = stencil(cells[key], APE_TAIL['front'])
+
+
+figure('ape',
+       skin='#c9b48c', skin2='#e2d3b0', hair='#6b4a2c', hair2='#8f6a42',
+       tunic='#a3262b', tunic2='#5e1418', leg='#6b4a2c', boot='#3a2620',
+       body='child', faces=[ape_face()])
+tailed('ape')
+
+
+# ---------------------------------------------------------------------------
 
 ORDER = ['front-stand', 'front-step', 'front-face', 'front-step2',
          'back-stand', 'back-step', 'back-face', 'back-step2',

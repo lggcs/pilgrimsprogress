@@ -259,6 +259,43 @@ player should imagine); no accessibility text mode at all.
 
 ---
 
+## D16 — Vanity Fair is a fairground, not a street
+
+**Decision.** The fair gets its own tile atlas (`tiles_fair.png`, 38 tiles) and
+its own generator kind, `fair`. No city tile and no city screen generator is
+reused. The town's three walkable rows become an open square of five; the kit is
+canvas, poles, boards, bunting, straw, setts and crates, with one stone — the
+plinth the great one's hall stands on. The five rows Bunyan names (Britain,
+French, Italian, Spanish, German) are marked at their heads by lantern posts with
+painted boards.
+
+**Why.** The first build of Act III reused the City of Destruction's terrace
+generator and its brick-and-slate atlas, and the level read as the same town with
+different signage. That is a content bug, not a palette bug: a fair is made of
+cloth and timber on open ground, the city of masonry on a street. Bunyan makes
+the distinction himself — the fair "is kept all the year long", its wares are
+"houses, lands, trades, places, honours, preferments, titles, countries,
+kingdoms, lusts, pleasures", and what is on show is "juggling cheats, games,
+plays, fools, apes, knaves, and rogues, and that of every kind". None of that is
+sold out of a sash window.
+
+The fair's people come from the same sentence: a juggler under three balls, a
+fool with bells on his hood, and an ape in a coat on a chain. They are their own
+sheets rather than recoloured townsfolk, because a street's crowd is what the
+town already sells and the fair's show is the thing the town cannot.
+
+**Rejected.** Re-tinting the town atlas in fair colours (the forms stay wrong —
+awnings would still be shopfronts); a second field atlas with different ground
+only (the fair would still have a roof-line); one shared generator with a flag
+per band (every later change to the city would become a fair regression).
+
+**Reversal cost.** Medium. The atlas and the `fair` branch are self-contained, so
+the art can be redrawn tile by tile; but reverting to the town kit would mean
+rewriting the zone's patches and its cast positions, which assume the fair's
+open five-row square.
+
+---
+
 ## Open questions for the next review
 
 1. Does the 3-line inline page feel too short in the mire? (Test on device.)

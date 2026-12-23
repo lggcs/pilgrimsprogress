@@ -278,33 +278,68 @@
     }
   });
 
+  // The showground. Bunyan's fair is not only counters and wares: in the same
+  // breath as the merchandise he says what is to be seen, and it is the three
+  // things a town can put on a mat and charge a penny for.
+  PG.content.scene('act3.vanity.sights', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'A mat on the cobbles, and a man under three cloth balls, thrown in a ring that never quite closes.', who: 'narrator' },
+        { text: 'And, moreover, at this fair there is at all times to be seen juggling cheats, games, plays, fools, apes, knaves, and rogues, and that of every kind.', who: 'narrator' },
+        { text: 'The fool works the crowd for him with his bells going, and the ape sits on its chain in a red coat, taking pennies out of the air and keeping them.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.ape', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'An ape in a red coat, chained to a stake, with a bowl of pennies at its feet. It has learned to take the coin and keep it.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
   PG.content.zone('act3.vanity', {
     name: 'Vanity Fair',
     act: 3,
-    kind: 'town',
-    tileset: 'field',
+    kind: 'fair',
+    tileset: 'fair',
     screens: [
-      { kind: 'town', seed: 231 },
-      { kind: 'town', seed: 232 },
-      { kind: 'town', seed: 233 },
-      { kind: 'town', seed: 234 }
+      { kind: 'fair', seed: 231 },
+      { kind: 'fair', seed: 232 },
+      { kind: 'fair', seed: 233 },
+      { kind: 'fair', seed: 234 }
     ],
     camY: -4,
     patches: [
-      // The hall of judgement at the east end of the fair: a rendered front of
-      // three tall lights and a stone-headed door, on a brick plinth, with the
-      // ward's lamps either side of it. The court sits behind that door, and the
-      // town's own terrace is left to be the rest of the fair.
-      { x: 76, y: 3, rows: ['zzzzzzz',
-                           '%z%z%z%',
-                           'zzz7zzz',
-                           '999`999'] },
-      { x: 77, y: 7, rows: ['?'] },
-      { x: 81, y: 7, rows: ['?'] },
-      // A trough at the horse market end and a signpost where the rows begin.
-      { x: 6, y: 11, rows: ['&'] },
-      { x: 9, y: 7, rows: ['<'] },
-      { x: 92, y: 12, rows: ['&'] }
+      // The great one's hall of judgement at the east end of the fair. The town
+      // can raise him no masonry; what it has is boards over a scaffold, lit
+      // windows and a cloth skirt, standing on the one stone plinth in the place.
+      // The court sits behind the door, and the fair's own booths are left to be
+      // the rest of the town.
+      { x: 76, y: 2, rows: ['IIIIIII',
+                           'FKKJKKF',
+                           'FKKJKKF',
+                           'FKKKKKF',
+                           'QQQQQQQ'] },
+      // The five rows Bunyan names -- the Britain, French, Italian, Spanish and
+      // German Rows -- and each one hangs its board from a lantern post at the
+      // head of the row.
+      { x: 4, y: 3, rows: ['L', 'T'] },
+      { x: 28, y: 3, rows: ['L', 'T'] },
+      { x: 52, y: 3, rows: ['L', 'T'] },
+      { x: 88, y: 3, rows: ['L', 'T'] },
+      { x: 112, y: 3, rows: ['L', 'T'] },
+      // Straw where the beasts are penned and a barrel stood on the verge, in
+      // place of the town's stone troughs.
+      { x: 6, y: 12, rows: ['Y'] },
+      { x: 92, y: 12, rows: ['O'] }
     ],
     start: { x: 16 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
     entry: 'act3.vanity.arrive',
@@ -381,6 +416,26 @@
           { say: 'He will find out what it costs. They all do.', if: ['fairAnswer'] },
           { say: 'Bodies and souls. Everything a man has.' }
         ] },
+
+      // The showground Bunyan lists in the same breath as the wares: a juggling
+      // cheat working under his balls, a fool in motley with his bells going, and
+      // an ape kept on a chain in a coat -- the three things the town can put on a
+      // mat. They stand out in the open of the square, between the counters and
+      // the crowd, because that is where a fair's pennies are made.
+      { id: 'juggler', sprite: 'juggler', x: 33 * PG.TILE + 8, y: 11 * PG.TILE + 12,
+        scene: 'act3.vanity.sights',
+        bark: [
+          { say: 'Three in the air and one in the hand. Watch close, friend.' },
+          { say: 'A penny to see it again. A penny is nothing in this town.' }
+        ] },
+      { id: 'fool', sprite: 'fool', x: 45 * PG.TILE + 8, y: 12 * PG.TILE + 10, speed: 66,
+        wander: { x0: 41 * PG.TILE, x1: 50 * PG.TILE, y0: 10 * PG.TILE, y1: 12 * PG.TILE + 8 },
+        bark: [
+          { say: 'Bells and motley! Bells and motley! Who will laugh first?' },
+          { say: 'I sell nothing and I am the richest man in the fair.' }
+        ] },
+      { id: 'ape', sprite: 'ape', x: 66 * PG.TILE + 8, y: 11 * PG.TILE + 12,
+        scene: 'look.ape' },
 
       { id: 'stall_1', sprite: 'stall', cellW: 48, x: 11 * PG.TILE + 24, y: 9 * PG.TILE - 4,
         radius: 40 },
