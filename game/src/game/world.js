@@ -466,13 +466,22 @@
         id: 'player',
         // Past the cross the figure is a different one: the third Shining One
         // clothes him, so a reload must not put the rags and the load back on.
-        sprite: PG.flags.has('crossed') ? 'christian_raiment' : (PG.flags.has('burdened') || !PG.flags.item('roll') ? 'christian_burden' : 'christian'),
+        // Past the armoury it is a different one again, and the steel is slower
+        // than the coat but not slow.
+        sprite: PG.flags.has('armoured') ? 'christian_armoured'
+          : (PG.flags.has('crossed') ? 'christian_raiment'
+            : (PG.flags.has('burdened') || !PG.flags.item('roll') ? 'christian_burden' : 'christian')),
         x: start.x,
         y: start.y,
-        speed: PG.flags.has('crossed') ? 72 : 56,
+        speed: PG.flags.has('armoured') ? 76 : (PG.flags.has('crossed') ? 72 : 56),
         block: true,
         radius: 16
       });
+
+      // A level may carry a health meter. It is filled where the level begins, so
+      // walking back into the gate with two pips left does not follow him home to
+      // the cottage.
+      PG.health.begin(z);
 
       (z.cast || []).forEach((c) => {
         // A cast entry can be conditional on the flags, the same way a bark line
@@ -528,6 +537,20 @@
       if (this.player) this.player.path = [];
     },
 
+    // Falling to the last pip is not the end of the dream: the level starts again
+    // from its own beginning, and everything the story has already said stays said.
+    // The entry scene is skipped, because arriving was a one-time event and a
+    // second reading of it would be the game forgetting he has been here.
+    restartZone() {
+      const z = this.zone;
+      if (!z) return false;
+      this.fade = 0;
+      this.fadeDir = 0;
+      this.exitArmed = false;
+      this.talking = false;
+      return this.load(z.id, { silent: true, player: z.start });
+    },
+
     helpArrives() {
       const z = this.zone;
       PG.slough.release();
@@ -578,6 +601,11 @@
       // Nothing walks while the screen is changing: a keystroke under the black
       // would move the dreamer through a place that is no longer on screen.
       if (this.fadeDir) return;
+
+      // The meter belongs to the room he is in. It runs before anything else so a
+      // fall can end the attempt without the road carrying on underneath it.
+      PG.health.tick(dt);
+      if (PG.health.dying > 0) return;
 
       this.titleT = Math.max(0, this.titleT - dt);
 
@@ -681,7 +709,30 @@
           a.tumble = false;
           a.hidden = true;
         }
+        // The fiends of the valley do not fight: they come at him in the dark and
+        // shove. A shove that finds the ditch is the ditch's business, so the push
+        // is applied here and the fall is caught by the zone's falls below.
+        if (a.touch && !a.hidden && PG.health.dying <= 0) {
+          a.touchT = (a.touchT || 0) - dt;
+          const d = Math.hypot(a.x - p.x, a.y - p.y);
+          if (d < (a.touch.r || 18) && a.touchT <= 0) {
+            a.touchT = 1.1;
+            PG.health.hurt(a.touch.dmg || 1);
+            const dx = (p.x - a.x) / (d || 1);
+            const dy = (p.y - a.y) / (d || 1);
+            const push = a.touch.push || 26;
+            const nx = p.x + dx * push;
+            const ny = p.y + dy * push;
+            if (!this.isSolidPx(nx, p.y)) p.x = nx;
+            if (!this.isSolidPx(p.x, ny)) p.y = ny;
+            p.path = [];
+          }
+        }
       });
+
+      // Shafts already in the air keep flying while the road is walked, and the
+      // castle keeps shooting at a man standing still long enough to be hit.
+      PG.arrows.tick(dt);
 
       // A place that speaks. Tapping a person is how the street talks; a stretch
       // of ground does it by being walked into -- the footing of the cross -- and
@@ -699,6 +750,25 @@
           if (!this.startScene(tr.scene) && tr.once) PG.state.flags.delete(tr.once);
           break;
         }
+      }
+
+      // The edge of the road. A zone may mark ground the road does not cover --
+      // the ditch on the one hand and the quag on the other -- and stepping onto it
+      // costs a pip and puts him back on the rut. The scene plays once; after that
+      // the valley simply takes its toll without a speech.
+      const falls = this.zone.falls || [];
+      for (let i = 0; i < falls.length; i++) {
+        const f = falls[i];
+        if (p.x < f.x || p.x > f.x + (f.w || T)) continue;
+        if (p.y < f.y0 || p.y > f.y1) continue;
+        const spot = { x: PG.util.clamp(p.x, f.x + 8, f.x + (f.w || T) - 8), y: 10 * T + 12 };
+        const first = !PG.flags.has('fell_' + (f.kind || 'edge'));
+        PG.health.fall(f.dmg || 1, spot);
+        if (first && f.scene && PG.health.dying <= 0) {
+          PG.flags.set('fell_' + (f.kind || 'edge'));
+          this.startScene(f.scene);
+        }
+        break;
       }
 
       if (this.pendingTalk) {
@@ -1027,6 +1097,12 @@
     walkToExit() {
       const spot = this.exitSpot();
       if (!spot) return false;
+      // A way on barred by what he is not carrying yet: the armoury door into the
+      // valley will not open on a man in a coat, and says so instead of fading.
+      if (this.zone.needFlag && !PG.flags.has(this.zone.needFlag)) {
+        if (this.zone.refuseScene) this.startScene(this.zone.refuseScene);
+        return true;
+      }
       this.haltPlayer();
       this.exitWalking = true;
       if (!PG.actor.moveTo(this.player, spot.x + spot.w / 2, spot.y + spot.h - 4, this)) {
@@ -1148,6 +1224,10 @@
         PG.actor.draw(ctx, a, cam);
       });
 
+      // Shafts in the air sit over the road and its people: the only thing in the
+      // frame that is neither standing on the ground nor part of the weather.
+      PG.arrows.draw(ctx);
+
       this.drawBubble(ctx);
 
       // interaction glint
@@ -1213,6 +1293,10 @@
         ctx.fillRect(0, 34, PG.W, 40);
         PG.text.centered(ctx, this.zone.name || '', PG.W / 2, 48, PG.render.C.parchment, 1);
       }
+
+      // The meter and the fall card sit under the scene but over the road, so a
+      // dialogue never hides how much of him is left.
+      PG.health.draw(ctx);
 
       if (this.fade > 0) {
         ctx.fillStyle = 'rgba(13,11,15,' + this.fade + ')';

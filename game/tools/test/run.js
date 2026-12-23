@@ -58,6 +58,7 @@ function makeCtx(canvas) {
     fill: noop, stroke: noop, clip: noop,
     drawImage: noop, putImageData: noop,
     getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }),
+    createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
     measureText: (s) => ({ width: String(s).length * 6 }),
     createLinearGradient: gradient,
     createRadialGradient: gradient,
@@ -509,14 +510,14 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 25 zones', zoneIds.length === 25, zoneIds.join(', '));
+  check('has 26 zones', zoneIds.length === 26, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
   check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
-  check('zone chain is home -> street -> ... -> mountains -> ground -> beulah -> river -> city',
+  check('zone chain is home -> street -> ... -> armoury -> humiliation -> city',
     chainResult.chain.map((z) => z.id).join('>') ===
-    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act2.humiliation>act2.shadow>act3.vanity>act4.road>act4.bypath>act4.castle>act5.mountains>act5.ground>act5.beulah>act6.river>act6.city',
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act1.armoury>act2.humiliation>act2.shadow>act3.vanity>act4.road>act4.bypath>act4.castle>act5.mountains>act5.ground>act5.beulah>act6.river>act6.city',
     chainResult.chain.map((z) => z.id).join(' > '));
   check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
 
@@ -583,7 +584,7 @@ async function main() {
     check('entry scene completes: ' + z.id + ' / ' + z.entry, r.ok, r.error || (r.steps + ' steps'));
     if (!r.ok) break;
   }
-  check('walked all twenty zones in order', visitedZones.length === 20, visitedZones.join(' > '));
+  check('walked all twenty-one zones in order', visitedZones.length === 21, visitedZones.join(' > '));
   check('act I sets act1.done', g.flags.has('act1.done'));
   // The crossing happens at the cross, not at the gate: the hill's own scene is
   // where the burden goes, so the honest path plays it the way a player does.
@@ -1150,8 +1151,11 @@ async function main() {
   g.world.load('act2.humiliation', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
   const valley = g.content.getZone('act2.humiliation');
-  check('the way off the hill goes down into the valley',
-    g.content.getZone('act1.hill').exitTo === 'act2.humiliation');
+  const armoury = g.content.getZone('act1.armoury');
+  check('the way off the hill goes down to the armoury, and the armoury into the valley',
+    g.content.getZone('act1.hill').exitTo === 'act1.armoury' &&
+    armoury && armoury.exitTo === 'act2.humiliation',
+    g.content.getZone('act1.hill').exitTo + ' > ' + (armoury && armoury.exitTo));
   check('the valley is a hill zone of three screens',
     valley.kind === 'hill' && (valley.screens || []).length === 3,
     valley.kind + ' ' + (valley.screens || []).length);
@@ -1250,6 +1254,131 @@ async function main() {
   check('the psalm in the dark is Bunyan\'s, with his reference',
     voiceText.indexOf('Though I walk through the valley of the shadow of death, I will fear no evil, for thou art with me.') >= 0,
     voiceText.slice(0, 50));
+  g.flags.reset();
+
+  section('the armoury');
+  g.flags.reset();
+  g.world.load('act1.armoury', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const armouryZone = g.content.getZone('act1.armoury');
+  check('the armoury is an authored interior with a door at the end of it',
+    armouryZone.kind === 'interior' && !!armouryZone.exitAt &&
+    (armouryZone.rows || []).length > 0,
+    armouryZone.kind + ' ' + (armouryZone.exitAt ? armouryZone.exitAt.x + ',' + armouryZone.exitAt.y : 'no door'));
+  check('the door out of it is barred by the armour he has not taken',
+    armouryZone.needFlag === 'armoured' && !!g.content.get(armouryZone.refuseScene),
+    armouryZone.needFlag + ' / ' + armouryZone.refuseScene);
+  const harnessStand = (armouryZone.props || []).find((pr) => pr.use === 'harness');
+  check('the harness hangs on a stand he can stand in front of',
+    !!harnessStand && !g.world.isSolidPx(harnessStand.stand.x, harnessStand.stand.y),
+    harnessStand ? harnessStand.stand.x + ',' + harnessStand.stand.y : 'no stand');
+  check('the door into the valley is the one the room is for',
+    armouryZone.exitTo === 'act2.humiliation', armouryZone.exitTo);
+  // Unarmed, the chevron does not fade: it starts the scene that says why.
+  const refused = g.world.walkToExit();
+  check('walking to the door unarmed starts the refusal instead of the fade',
+    refused && g.dlg.active && g.dlg.scene.id === 'act1.armoury.refuse' &&
+    !g.world.exitWalking && g.world.fadeDir !== 1,
+    'walk=' + refused + ' dlg=' + g.dlg.active + ' scene=' + (g.dlg.scene ? g.dlg.scene.id : 'none') +
+    ' exitWalking=' + g.world.exitWalking + ' fadeDir=' + g.world.fadeDir);
+  if (g.dlg.active) g.dlg.end();
+  const arm = playScene('act1.armoury.take', { pick: 'first' });
+  check('the arming scene plays through', arm.ok, arm.error || arm.steps + ' steps');
+  check('the armoury puts the armour on him', g.flags.has('armoured'));
+  check('and the figure he walks in changes with it',
+    g.dlg.SPEAKERS.christian.sprite === 'christian_armoured' &&
+    g.world.player.sprite === 'christian_armoured' &&
+    g.world.player.speed === 76,
+    g.world.player.sprite + ' at ' + g.world.player.speed);
+  const armText = g.content.get('act1.armoury.take');
+  const armWords = armText ? Object.keys(armText.beats).reduce((s, b) =>
+    s + armText.beats[b].map((st) => st.text || '').join(' '), '') : '';
+  check('the inventory is Bunyan\'s, down to All-prayer and the shoes',
+    armWords.indexOf('sword, shield, helmet, breastplate, All-prayer, and shoes that would not wear out') >= 0 &&
+    armWords.indexOf('Then they harnessed him from head to foot with what was of proof') >= 0);
+  // Armed, the same door opens.
+  g.world.walkToExit();
+  check('armed, the door lets him go down into the valley',
+    g.world.exitWalking && g.world.zone.exitTo === 'act2.humiliation');
+  // A reload with the flag set must not put the coat back on him.
+  g.world.load('act2.humiliation', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a save made in armour reloads in armour',
+    g.world.player.sprite === 'christian_armoured', g.world.player.sprite);
+  g.flags.reset();
+
+  section('health, arrows and the edge of the road');
+  g.world.load('act1.gate', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const gateZone = g.content.getZone('act1.gate');
+  check('the wicket gate declares five pips of health', gateZone.hp === 5 && g.health.max === 5 && g.health.hp === 5,
+    gateZone.hp + ' -> ' + g.health.max);
+  const archers = g.world.actors.filter((a) => a.shoot);
+  check('Beelzebub\'s castle is manned by bowmen', archers.length >= 2,
+    archers.map((a) => a.id).join(' '));
+  check('a hit costs a pip, and a second while he is reeling does not',
+    g.health.hurt(1) && g.health.hp === 4 && !g.health.hurt(1) && g.health.hp === 4,
+    g.health.hp + ' hp, inv ' + g.health.inv.toFixed(2));
+  // A shaft fired across the road reaches him and takes its pip; the archers
+  // standing on the wall are the same mechanism, aimed by the same code.
+  g.health.begin(gateZone);
+  const bowman = { x: g.world.player.x + 44, y: g.world.player.y - 13 };
+  g.arrows.clear();
+  g.arrows.fire(bowman, g.world.player, { speed: 220, spread: 0, life: 2, dmg: 1 });
+  let flight = 0;
+  while (g.arrows.list.length && g.health.hp === 5 && flight++ < 120) g.arrows.tick(1 / 60);
+  check('a shaft crosses the road and takes a pip when it reaches him',
+    g.health.hp === 4, g.health.hp + ' hp after ' + flight + ' ticks');
+  // The last pip is not a game over: the level starts again from its own start.
+  g.health.hp = 1;
+  g.health.inv = 0;
+  g.health.hurt(1);
+  check('the last pip casts him down', g.health.dying > 0 && g.health.hp === 0,
+    g.health.dying.toFixed(2));
+  let down = 0;
+  while (g.health.dying > 0 && down++ < 120) g.health.tick(1 / 30);
+  check('and the level begins again with a full meter and the story flags untouched',
+    g.health.hp === 5 && g.state.zone === 'act1.gate', g.health.hp + ' hp in ' + g.state.zone);
+  if (g.dlg.active) g.dlg.end();
+
+  section('the ditch and the quag');
+  g.flags.reset();
+  g.world.load('act2.shadow', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the shadow of death is the level that can put him off the road',
+    shadow.hp === 5 && (shadow.falls || []).length >= 8,
+    shadow.hp + ' hp, ' + (shadow.falls || []).length + ' falls');
+  check('the things the men coming back named are all in the valley',
+    ['hobgoblin', 'satyr', 'pitdragon'].every((id) =>
+      (shadow.cast || []).some((c) => c.id === id && !!c.touch)),
+    (shadow.cast || []).map((c) => c.id).join(' '));
+  check('the dragon of the pit is drawn from the dragon strip, not a man cell',
+    (shadow.cast || []).some((c) => c.sprite === 'dragon' && c.cellW === 48));
+  const ditch = shadow.falls.find((f) => f.kind === 'ditch');
+  g.world.player.x = ditch.x + ditch.w / 2;
+  g.world.player.y = (ditch.y0 + ditch.y1) / 2;
+  g.world.update(1 / 60);
+  check('stepping off the road into the ditch costs a pip and puts him back on it',
+    g.health.hp === 4 && Math.abs(g.world.player.y - (10 * g.TILE + 12)) <= 1,
+    g.health.hp + ' hp at y ' + Math.round(g.world.player.y));
+  check('and the first fall into it is the scene it has earned',
+    g.dlg.active && g.dlg.scene.id === ditch.scene && g.flags.has('fell_ditch'),
+    g.dlg.scene ? g.dlg.scene.id : 'no scene');
+  if (g.dlg.active) g.dlg.end();
+  const quag = shadow.falls.find((f) => f.kind === 'quag');
+  g.world.player.x = quag.x + quag.w / 2;
+  g.world.player.y = (quag.y0 + quag.y1) / 2;
+  g.world.update(1 / 60);
+  check('the quag is a different fall with its own scene', g.health.hp === 3 &&
+    g.dlg.scene && g.dlg.scene.id === quag.scene, g.dlg.scene ? g.dlg.scene.id : 'no scene');
+  if (g.dlg.active) g.dlg.end();
+  // Falling in the same ditch twice is a cost, not a speech: the scene plays once
+  // and the road takes its pip every time.
+  g.world.player.x = ditch.x + ditch.w / 2;
+  g.world.player.y = (ditch.y0 + ditch.y1) / 2;
+  g.world.update(1 / 60);
+  check('a second fall in the same place takes the pip without repeating the scene',
+    g.health.hp === 2 && !g.dlg.active, g.health.hp + ' hp');
   g.flags.reset();
 
   section('vanity fair');
@@ -2315,6 +2444,17 @@ async function main() {
     !!sheepImg && sheepImg.width === 32 && sheepImg.height === 32,
     sheepImg ? sheepImg.width + 'x' + sheepImg.height : 'no image');
 
+  // The two sprites the fixes added: the armoured figure is an ordinary sheet so
+  // the walk code drives it, and the dragon is a 48-px strip the duel draws at 2x.
+  const armourImg = g.assets.img('christian_armoured');
+  check('the armoured figure is a full figure sheet, so it walks like the rest',
+    !!armourImg && armourImg.width === g.actor.SHEET_W && armourImg.height === g.actor.SHEET_H,
+    armourImg ? armourImg.width + 'x' + armourImg.height : 'no image');
+  const dragonImg = g.assets.img('dragon');
+  check('the dragon is a two-frame strip of 48-px cells',
+    !!dragonImg && dragonImg.width === 96 && dragonImg.height === 48,
+    dragonImg ? dragonImg.width + 'x' + dragonImg.height : 'no image');
+
   const probe = g.actor.make({ id: 'probe', sprite: 'christian_burden', x: 100, y: 100 });
   check('standing facing the camera is the front row, first frame',
     probe.dir === 'down' && g.actor.cell(probe).row === 0 && g.actor.cell(probe).col === 0,
@@ -2329,15 +2469,25 @@ async function main() {
   check('walking left uses the side row', g.actor.cell(probe).row === 2, 'row ' + g.actor.cell(probe).row);
 
   // A walk that never changes frame reads as a slide, so the column has to move
-  // with him -- and the two columns have to be different pictures.
+  // with him. The stride is measured in ground covered, not in seconds: four
+  // steps, the two contacts and the standing pose between them.
   probe.dir = 'down';
   probe.path = [{ x: 200, y: 100 }];
   const cols = [];
   for (let i = 0; i < 8; i++) {
-    probe.bobT = i;
+    probe.walk = i;
     cols.push(g.actor.cell(probe).col);
   }
-  check('a walking figure alternates walk frames', new Set(cols).size === 2, cols.join(''));
+  check('a walking figure cycles contact, pass, contact, pass',
+    new Set(cols).size === 3 && cols[0] === 1 && cols[1] === 0 && cols[2] === 3,
+    cols.join(''));
+  probe.walk = 1;
+  check('the passing frame lifts the body a pixel', g.actor.cell(probe).lift === 1,
+    'lift ' + g.actor.cell(probe).lift);
+  probe.walk = 2;
+  check('a contact frame keeps both feet down', g.actor.cell(probe).lift === 0,
+    'lift ' + g.actor.cell(probe).lift);
+  probe.walk = 0;
 
   // The blitter must take one cell out of the sheet, not the whole image, and it
   // must keep its fallback for any 16x24 image that turns up in the atlas.

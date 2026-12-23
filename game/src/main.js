@@ -24,9 +24,9 @@
       PG.assets.add('font', 'assets/font.png');
       PG.assets.add('tiles_field', 'assets/tiles_field.png');
       PG.assets.add('tiles_interior', 'assets/tiles_interior.png');
-      ['christian_burden', 'christian', 'christian_raiment', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'child',
+      ['christian_burden', 'christian', 'christian_raiment', 'christian_armoured', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'child',
         'street_woman', 'street_man', 'shining', 'dog', 'cat', 'chicken', 'sheep', 'carriage', 'candle', 'burden',
-        'handcart', 'stall', 'hoop', 'bucket', 'apollyon', 'faithful', 'hopeful', 'hategood', 'shepherd',
+        'handcart', 'stall', 'hoop', 'bucket', 'apollyon', 'dragon', 'faithful', 'hopeful', 'hategood', 'shepherd',
         'cage', 'stocks', 'stake', 'despair']
         .forEach((n) => PG.assets.add(n, 'assets/sprites/' + n + '.png'));
 

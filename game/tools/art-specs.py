@@ -1038,6 +1038,42 @@ figure('christian_raiment',
        tunic='#e8e4d2', tunic2='#a3b3bf', leg='#45301d', boot='#241a12',
        sash=22, sash_color='#33597a', faces=[FACE_AFRAID])
 
+# The armour of the Palace Beautiful: helmet, breastplate, sword and shield, put on
+# him before he goes down into the valley. It is the raiment's body under steel --
+# the same height and gait -- with the crown of the head closed by an open-faced
+# helm, the shoulders broadened by pauldrons, and a red cross on the breastplate so
+# the figure is a soldier at 32 px and not a man in a grey coat.
+figure('christian_armoured',
+       skin='#5f3c22', skin2='#94643c', hair='#241a12', hair2='#3d2c1c',
+       tunic='#8d96a6', tunic2='#4d5566', leg='#3a4150', boot='#241a12',
+       sash=22, sash_color='#7a2a2a', faces=[FACE_STEADY],
+       extra_legend={'r': '#a3262b'})
+
+HELM_FRONT = [(2, 8, 15, 'T'), (3, 7, 16, 'T'), (4, 6, 17, 'T'),
+              (5, 6, 6, 't'), (5, 17, 17, 't'), (6, 6, 6, 't'), (6, 17, 17, 't')]
+HELM_SIDE = [(2, 9, 15, 'T'), (3, 8, 16, 'T'), (4, 7, 16, 'T'),
+             (5, 7, 7, 't'), (5, 16, 16, 't')]
+PAULDRON = [(15, 4, 7, 'T'), (15, 16, 19, 'T'), (16, 4, 6, 't'), (16, 18, 20, 't')]
+CROSS_FRONT = [(16, 11, 12, 'r'), (17, 11, 12, 'r'), (18, 11, 12, 'r'),
+               (19, 11, 12, 'r'), (17, 9, 14, 'r')]
+CROSS_SIDE = [(16, 11, 12, 'r'), (17, 11, 12, 'r'), (18, 11, 12, 'r'), (19, 11, 12, 'r')]
+
+
+def armour(name):
+    cells = FIGURES[name]['cells']
+    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], HELM_FRONT + PAULDRON + CROSS_FRONT)
+    for key in ('side-stand', 'side-step', 'side-face', 'side-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], HELM_SIDE + PAULDRON + CROSS_SIDE)
+    for key in ('back-stand', 'back-step', 'back-face', 'back-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], HELM_FRONT)
+
+
+armour('christian_armoured')
+
 # One of the three Shining Ones who meet him at the cross: a white robe with the
 # light about the head drawn as a gold band above the crown, hands out of the
 # sleeves, and the belt at the waist that keeps a man's robe from reading as the

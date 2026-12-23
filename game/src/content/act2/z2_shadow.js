@@ -119,6 +119,38 @@
     }
   });
 
+  // Going over the edge. The ditch and the quag are not scenery here: the road
+  // between them is a rut, and a shove or a careless step puts him down the bank.
+  // He loses a pip and comes up again on the road, because the valley is a place
+  // he has to get through and not a place he can be left in.
+  PG.content.scene('act2.shadow.ditchfall', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'His foot went over the edge in the dark, and the bank went out from under him, and he was down in the ditch with his hands full of roots.', who: 'narrator' },
+        { text: 'Deliver me out of the mire, and let me not sink.', who: 'christian', ref: 'Ps. 69:14' },
+        { text: 'He got his knee into the bank and his hand into the hedge above it, and came up over the lip of it into the road again, and stood there with his heart going.', who: 'narrator' },
+        { set: 'fellDitch' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('act2.shadow.quagfall', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'The footing had no bottom in it. He was in the quag to the waist before he knew the ground had gone, and the reeds closed over his hands.', who: 'narrator' },
+        { text: 'Into that quag King David once did fall, and had no doubt therein been smothered, had not HE that is able plucked him out.', who: 'narrator' },
+        { text: 'He was plucked out. He did not say by what, and the dark did not answer him.', who: 'narrator' },
+        { set: 'fellQuag' },
+        { end: true }
+      ]
+    }
+  });
+
   PG.content.scene('look.shadow', {
     mode: 'inline',
     entry: 'start',
@@ -136,6 +168,9 @@
     kind: 'hill',
     tileset: 'field',
     mechanic: 'shadow',
+    // The valley is the one level that can put him down for good: the ditch, the
+    // quag, and the fiends that shove him toward both.
+    hp: 5,
     screens: [
       { kind: 'hill', seed: 151 },
       { kind: 'hill', seed: 152 },
@@ -166,11 +201,57 @@
     // The morning opens on the town: the way out of the shadow of death is the
     // fair, and Act III is on the other side of it.
     exitTo: 'act3.vanity',
+    // The road is a rut with no shoulder. Step off it into the rock on the right
+    // hand or the reeds on the left, and there is no bottom: one pip and back on
+    // the road, and the first fall gets the scene it has earned.
+    falls: [
+      { x: 6 * PG.TILE, w: 13 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
+        scene: 'act2.shadow.ditchfall', kind: 'ditch' },
+      { x: 22 * PG.TILE, w: 18 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
+        scene: 'act2.shadow.ditchfall', kind: 'ditch' },
+      { x: 40 * PG.TILE, w: 8 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
+        scene: 'act2.shadow.ditchfall', kind: 'ditch' },
+      { x: 58 * PG.TILE, w: 13 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
+        scene: 'act2.shadow.ditchfall', kind: 'ditch' },
+      { x: 74 * PG.TILE, w: 9 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
+        scene: 'act2.shadow.ditchfall', kind: 'ditch' },
+      { x: 6 * PG.TILE, w: 13 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
+        scene: 'act2.shadow.quagfall', kind: 'quag' },
+      { x: 22 * PG.TILE, w: 10 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
+        scene: 'act2.shadow.quagfall', kind: 'quag' },
+      { x: 41 * PG.TILE, w: 4 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
+        scene: 'act2.shadow.quagfall', kind: 'quag' },
+      { x: 58 * PG.TILE, w: 11 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
+        scene: 'act2.shadow.quagfall', kind: 'quag' },
+      { x: 74 * PG.TILE, w: 5 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
+        scene: 'act2.shadow.quagfall', kind: 'quag' }
+    ],
     triggers: [
       { x: 14 * PG.TILE, w: 3 * PG.TILE, scene: 'act2.shadow.ditch', once: 'shadowDitch' },
       { x: 41 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.pit', once: 'shadowPit' },
       { x: 52 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.fiends', once: 'shadowFiends' },
       { x: 70 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.voice', once: 'shadowVoice' }
+    ],
+    // The three kinds of thing the men coming back out of the valley named: a
+    // hobgoblin on the bank, a satyr in the reeds, and a dragon of the pit by the
+    // mouth of it. They walk their own stretch of the dark and shove him toward
+    // whichever edge he is nearest, and a shove that finds the ditch costs a pip.
+    cast: [
+      { id: 'hobgoblin', sprite: 'hategood', x: 33 * PG.TILE, y: 11 * PG.TILE,
+        block: false, radius: 0, speed: 24,
+        wander: { x0: 26 * PG.TILE, x1: 40 * PG.TILE, y0: 9 * PG.TILE, y1: 11 * PG.TILE + 8 },
+        touch: { dmg: 1, push: 30, r: 20 },
+        bark: [{ say: 'There is a man here, alone, and the dark is ours.' }] },
+      { id: 'satyr', sprite: 'despair', x: 55 * PG.TILE, y: 9 * PG.TILE + 6,
+        block: false, radius: 0, speed: 30,
+        wander: { x0: 48 * PG.TILE, x1: 60 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE },
+        touch: { dmg: 1, push: 32, r: 20 },
+        bark: [{ say: 'Turn back. The pit is before thee and the ditch is behind.' }] },
+      { id: 'pitdragon', sprite: 'dragon', cellW: 48, cellH: 48, dir: 'right',
+        x: 44 * PG.TILE, y: 8 * PG.TILE + 8,
+        block: false, radius: 0, speed: 22,
+        wander: { x0: 40 * PG.TILE, x1: 48 * PG.TILE, y0: 7 * PG.TILE, y1: 9 * PG.TILE + 4 },
+        touch: { dmg: 1, push: 26, r: 22 } }
     ],
     props: [
       { id: 'shadow', x: 44 * PG.TILE, y: 9 * PG.TILE, look: true,

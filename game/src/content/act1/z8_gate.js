@@ -125,11 +125,26 @@
     }
   });
 
+  PG.content.scene('look.castle', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'A little distance from this gate there is erected a strong castle, of which Beelzebub is the captain. The wall of it is loopholed, and the loopholes are dark.', who: 'narrator' },
+        { text: 'From thence both he and them that are with him shoot arrows at those that come up to this gate, if haply they may die before they can enter in.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
   PG.content.zone('act1.gate', {
     name: 'The Wicket Gate',
     act: 1,
     kind: 'gate',
     tileset: 'field',
+    // The gate is under fire. Five pips, and a volley that catches him standing
+    // still costs one of them; three falls and the approach begins again.
+    hp: 5,
     screens: [
       { kind: 'gate', seed: 81 },
       { kind: 'gate', seed: 82 },
@@ -142,6 +157,15 @@
       { x: 55, y: 4, rows: ['JK'] },
       { x: 55, y: 5, rows: ['JK'] },
       { x: 55, y: 6, rows: ['LL'] },
+      // Beelzebub's castle, a little distance past the gate on the high bank: a
+      // stone tower with merlons on it and two bowmen behind them. It is built on
+      // the bank, not in the road, so the way through is narrow and watched.
+      { x: 61, y: 4, rows: ['HkHkHk'] },
+      { x: 61, y: 5, rows: ['mmmmmm'] },
+      { x: 61, y: 6, rows: ['mnmmnm'] },
+      { x: 61, y: 7, rows: ['mmmmmm'] },
+      { x: 61, y: 8, rows: ['mmmmmm'] },
+      { x: 61, y: 9, rows: ['kHkHkH'] },
       { x: 26, y: 13, rows: ['cdcdcdcdcdcdcd'] },
       { x: 92, y: 5, rows: ['h'] },
       { x: 92, y: 6, rows: ['p'] }
@@ -150,7 +174,18 @@
     entry: 'act1.gate.knock',
     exitTo: 'act1.hill',
     cast: [
-      { id: 'goodwill', sprite: 'goodwill', x: 900, y: 10 * PG.TILE + 8, scene: 'act1.gate.goodwill' }
+      { id: 'goodwill', sprite: 'goodwill', x: 900, y: 10 * PG.TILE + 8, scene: 'act1.gate.goodwill' },
+      // Two of Beelzebub's men on the wall. They do not come down and they cannot
+      // be reached: the only answer to them is to keep walking.
+      { id: 'bowman1', sprite: 'hategood', x: 62 * PG.TILE + 8, y: 4 * PG.TILE,
+        block: false, radius: 0, shoot: { every: 3.1, delay: 1.2, speed: 168, spread: 9, dmg: 1, range: 300 },
+        bark: [{ say: 'Come up to the gate and die at it.' }] },
+      { id: 'bowman2', sprite: 'hategood', x: 65 * PG.TILE + 8, y: 4 * PG.TILE,
+        block: false, radius: 0, shoot: { every: 3.7, delay: 2.4, speed: 150, spread: 12, dmg: 1, range: 300 } }
+    ],
+    props: [
+      { id: 'castle', x: 61 * PG.TILE, y: 4 * PG.TILE, look: true,
+        stand: { x: 58 * PG.TILE + 8, y: 10 * PG.TILE + 14 } }
     ]
   });
 })(window.PG);

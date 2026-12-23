@@ -238,12 +238,16 @@
       if (ch) {
         ctx.drawImage(ch, 0, 0, 24, 32, 96, GROUND - 96, 72, 96);
       }
-      const ap = PG.assets.img('apollyon');
+      // Apollyon is a dragon and is drawn as one: a 48x48 cell from his own strip,
+      // two frames of wing beat, at 2x so the body is a body and not a 24x32 man
+      // stretched until the pixels are bricks.
+      const ap = PG.assets.img('dragon');
       // A hit shoves him back a step; a wound shoves Christian.
       const push = this.phase === 'struck' && this.good ? 10 : 0;
       const ashift = this.phase === 'struck' && !this.good ? 8 : 0;
       if (ap) {
-        ctx.drawImage(ap, 0, 0, 24, 32, 300 + push, GROUND - 128, 96, 128);
+        const f = Math.floor((PG.loop.time || 0) * 3.2) % 2;
+        ctx.drawImage(ap, f * 48, 0, 48, 48, 292 + push, GROUND - 104, 96, 96);
       }
       if (this.flash > 0) {
         ctx.fillStyle = this.good

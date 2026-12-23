@@ -427,6 +427,20 @@ The hill no longer ends at the cross. Its far rim is a road, and the road goes d
 into the Valley of Humiliation: three hill screens whose banks close as the ground
 drops, narrowing to a single rut at the place where Apollyon stands.
 
+### The armoury
+
+Bunyan does not let him into the valley in the coat he was converted in. Before
+the road drops, it goes through a room: `act1.armoury`, an authored 13×9 interior
+with three dress forms against the wall, the middle one carrying the harness. The
+room is not optional — the door at the end of it declares `needFlag: 'armoured'`,
+and the chevron starts a refusal scene instead of a fade until the harness has
+been taken. Tapping the middle stand (`act1.armoury.take`) plays the inventory
+whole — "sword, shield, helmet, breastplate, All-prayer, and shoes that would not
+wear out", the furniture of their Lord, and then "they harnessed him from head to
+foot with what was of proof" — sets `armoured`, and swaps the player's sprite to
+`christian_armoured`, 76 px/s against the coat's 72. `world.load()` prefers the
+same figure from the flag, so a save made in armour reloads in armour.
+
 - Apollyon is in the road, not in a menu. Walking up the valley fires the meeting
   once; tapping him afterwards starts it again, and after the duel is won he is
   gone from the cast, because a cast entry may now be conditioned on the flags
@@ -456,7 +470,45 @@ drops, narrowing to a single rut at the place where Apollyon stands.
   like his own voice, the psalm heard ahead of him, and the morning. Act II ends on
   the morning.
 
-## Act III: the fair and the fire
+## Health, arrows, and the edge of the road
+
+Two levels can take the run away from him, and both do it with the same small
+piece of plumbing: `src/game/health.js`, which is loaded after `actor.js`.
+
+- **The meter is the level's.** A zone declares `hp: 5` and gets five pips under
+  the act label; a zone that declares nothing shows nothing, so the cottage and
+  the mire are never given a bar to ignore. The meter fills where the level
+  begins, not where the journey begins: walking back into the gate with two pips
+  left does not follow him home. A hit costs a pip, and the 1.15 s afterwards is
+  invulnerable, so a volley is one wound instead of five. The last pip is not a
+  game over: a card reads THOU ART CAST DOWN and `world.restartZone()` reloads the
+  zone from its own start with `silent: true`, so the entry scene is not replayed
+  and nothing that has been said is unsaid.
+- **The arrows are ordinary actors.** The castle above the Wicket Gate is a `look`
+  prop built into the bank at column 61 and two bowmen in its cast carry
+  `shoot: { every, delay, speed, spread, dmg, range }`; `PG.arrows.tick` draws a
+  bead on the player's chest with a little spread, and the shaft takes time to
+  cross the road, sticks in a wall for 0.9 s when it misses, and is skipped while
+  the player is reading a scene. Bunyan's line — "they came out and shot at him
+  that came up to the gate, and bid him come up to the gate and die at it" — is
+  the castle's own scene, so the danger is explained before it is felt.
+- **Falling is data.** The Valley of the Shadow declares ten `falls` bands — five
+  lengths of ditch on the right hand and five of quag on the left, `y0`/`y1` in
+  pixels, a `kind`, and a scene. Stepping into one costs a pip, clamps him back
+  onto the road at `10*T+12`, and plays its scene the first time only (the flag
+  is `fell_ditch` or `fell_quag`). The hobgoblin, the satyr and the dragon of the
+  pit wander their own stretch of the dark with `touch: { dmg, push, r }`, so a
+  shove can put a careless walk into the ditch on either side.
+- **Apollyon is a dragon and is drawn as one.** `assets/sprites/dragon.png` is a
+  96×48 strip of two 48×48 cells, built by `tools/dragon-spec.py` (scales, wings,
+  a tail, a jaw that opens on the second frame) and used by the duel, by the
+  meeting in the valley, and by the dragon of the pit. The duel draws that cell at
+  2× rather than stretching a 24×32 man four times until the pixels are bricks,
+  and `christian_armoured` comes out of the same figure pipeline as every other
+  pilgrim: steel raiment, an open helm, pauldrons, and the red cross on the
+  breast, so his walk cycles are the ones the walk code already knows.
+
+
 
 The morning at the far rim of the shadow opens on a town, and the town is a
 fair. Vanity Fair is four town screens of booths, a crier working the road, a
@@ -850,12 +902,12 @@ pilgrimsprogress/
     src/boot.js       namespace, constants, crash screen
     src/core/         util layout loop input assets text render audio save stack
     src/game/         flags journal content camera tilemap nav actor dialogue
-                      minigames/slough minigames/book minigames/sacks
+                      health minigames/slough minigames/book minigames/sacks
                       minigames/battle world
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
                       credits
     src/content/act1/ z1_home … z8_gate z9_parlour z10_hill z11_stable
-                      z12_washhouse z13_kitchen
+                      z12_washhouse z13_kitchen z14_armoury
     src/content/act2/ z1_humiliation z2_shadow
     src/content/act3/ z1_vanity z2_court
     src/content/act4/ z1_road z2_bypath z3_castle
@@ -863,14 +915,14 @@ pilgrimsprogress/
     src/content/act6/ z1_river z2_city
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_interior.png
-                      (128×112), sprites/*.png (nineteen 72x96 sheets, a dog, a
-                      cat, a hen, a two-frame sheep, an 80x48 gig, a 16x24
+                      (128×112), sprites/*.png (twenty 96x96 figure sheets, a
+                      dog, a cat, a hen, a two-frame sheep, an 80x48 gig, a 16x24
                       four-frame candle, a 24x24 four-frame burden, a 96x32
-                      handcart, the street's stall, hoop and bucket strips, and
-                      a 96x64 giant), icons/
+                      handcart, the street's stall, hoop and bucket strips, a
+                      96x48 two-frame dragon, and a 96x64 giant), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
-                      tile-specs.py, creature-specs.py, dump-zone.js, serve.py,
-                      test/run.js
+                      tile-specs.py, creature-specs.py, dragon-spec.py,
+                      dump-zone.js, serve.py, test/run.js
 ```
 
 Save data lives in `localStorage` under `dreamers-road.save.v1`. To wipe a save,

@@ -218,7 +218,11 @@
       { x: 64 * PG.TILE, w: 7 * PG.TILE, scene: 'act2.humiliation.meet', once: 'metApollyon' }
     ],
     cast: [
-      { id: 'apollyon', sprite: 'apollyon', x: 72 * PG.TILE + 8, y: 10 * PG.TILE + 14,
+      // The fiend himself: a dragon with wings like a dragon's and feet like a
+      // bear's, drawn from his own 48x48 strip rather than stretched out of a
+      // man-sized cell. He faces the way Christian is coming.
+      { id: 'apollyon', sprite: 'dragon', cellW: 48, cellH: 48, dir: 'left',
+        x: 72 * PG.TILE + 8, y: 10 * PG.TILE + 14,
         scene: 'act2.humiliation.talk',
         // A won duel is won for good: the fiend does not stand in the road again
         // when the valley is walked a second time.

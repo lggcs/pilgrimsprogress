@@ -63,7 +63,11 @@
         // What this one calls out when the player comes near, first matching
         // line wins, and how long before they say another thing.
         bark: def.bark || null,
-        barkT: 0
+        barkT: 0,
+        // A man on a wall with a bow: the interval, the range and what a hit
+        // costs. The shafts themselves live in PG.arrows.
+        shoot: def.shoot || null,
+        fireT: undefined
       };
     },
 

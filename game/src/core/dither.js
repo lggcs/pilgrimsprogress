@@ -157,9 +157,13 @@
       cv.width = buf.w;
       cv.height = buf.h;
       const cx = cv.getContext('2d');
-      if (!cx || !cx.createImageData) return null;
-      const img = cx.createImageData(buf.w, buf.h);
+      if (!cx) return null;
+      // A headless canvas answers every method with a no-op, so the only proof a
+      // real backing store exists is an ImageData that comes back with pixels.
+      const img = cx.createImageData ? cx.createImageData(buf.w, buf.h) : null;
+      if (!img || !img.data || !img.data.set) return null;
       img.data.set(buf.data);
+      if (!cx.putImageData) return null;
       cx.putImageData(img, 0, 0);
       return cv;
     }

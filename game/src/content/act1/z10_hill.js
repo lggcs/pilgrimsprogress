@@ -95,14 +95,26 @@
     // stands over the road and not about the road.
     camY: -16,
     patches: [
-      // The cross stands on a grassy rise where the wall of Salvation opens for
-      // it: arms, then two courses of post, then its stone footing.
+      // Three crosses on the rise, because Golgotha had three: the two thieves
+      // either side and the middle one his. The middle cross is set a course
+      // higher than the others and stands at the opening in the wall, so the road
+      // brings him to that one and not to the pair beside it.
+      { x: 55, y: 6, rows: ['O'] },
+      { x: 55, y: 7, rows: ['P'] },
+      { x: 56, y: 8, rows: ['Q'] },
       { x: 61, y: 6, rows: ['..,....'] },
       { x: 61, y: 7, rows: ['.,...,,'] },
       { x: 61, y: 8, rows: ['..,Q..,'] },
-      { x: 64, y: 5, rows: ['O'] },
-      { x: 64, y: 6, rows: ['P'] },
-      { x: 64, y: 7, rows: ['P'] },
+      { x: 62, y: 5, rows: ['O'] },
+      { x: 62, y: 6, rows: ['P'] },
+      { x: 62, y: 7, rows: ['P'] },
+      { x: 67, y: 6, rows: ['O'] },
+      { x: 67, y: 7, rows: ['P'] },
+      { x: 68, y: 8, rows: ['Q'] },
+      { x: 54, y: 7, rows: ['.,,'] },
+      { x: 66, y: 7, rows: [',,.'] },
+      { x: 54, y: 8, rows: [',,...,..,'] },
+      { x: 60, y: 9, rows: ['.,.....,.'] },
       // The Sepulchre, a little below and in the bottom: rock breaking out of the
       // near bank with the tomb cut into it, its mouth open on the road.
       { x: 70, y: 12, rows: ['\\"\\'] },
@@ -121,12 +133,12 @@
     ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
     entry: 'act1.hill.climb',
-    // The way on from the cross is down into the valley. The far rim was the end
-    // of the first act; now it is a road.
-    exitTo: 'act2.humiliation',
+    // The way on from the cross is down the hill, and the hill lets him down at
+    // the armoury door: the valley is not entered in the coat he was clothed in.
+    exitTo: 'act1.armoury',
     // The place speaks: walking up to the footing of the cross is the scene.
     triggers: [
-      { x: 61 * PG.TILE, w: 5 * PG.TILE, scene: 'act1.hill.cross', once: 'crossed' }
+      { x: 62 * PG.TILE - 12, w: PG.TILE + 24, scene: 'act1.hill.cross', once: 'crossed' }
     ],
     cast: [
       { id: 'burden', sprite: 'burden', cellW: 24, cellH: 24, x: 1000, y: 140, hidden: true, block: false, radius: 0 },
