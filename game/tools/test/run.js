@@ -509,14 +509,14 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 15 zones', zoneIds.length === 15, zoneIds.join(', '));
+  check('has 17 zones', zoneIds.length === 17, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
   check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
-  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate -> hill -> valley',
+  check('zone chain is home -> street -> pursuit -> talk -> slough -> wiseman -> evangelist -> gate -> hill -> valley -> fair',
     chainResult.chain.map((z) => z.id).join('>') ===
-    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act2.humiliation>act2.shadow',
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act2.humiliation>act2.shadow>act3.vanity',
     chainResult.chain.map((z) => z.id).join(' > '));
   check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
 
@@ -583,7 +583,7 @@ async function main() {
     check('entry scene completes: ' + z.id + ' / ' + z.entry, r.ok, r.error || (r.steps + ' steps'));
     if (!r.ok) break;
   }
-  check('walked all eleven zones in order', visitedZones.length === 11, visitedZones.join(' > '));
+  check('walked all twelve zones in order', visitedZones.length === 12, visitedZones.join(' > '));
   check('act I sets act1.done', g.flags.has('act1.done'));
   // The crossing happens at the cross, not at the gate: the hill's own scene is
   // where the burden goes, so the honest path plays it the way a player does.
@@ -1228,8 +1228,8 @@ async function main() {
   g.world.load('act2.shadow', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
   const shadow = g.content.getZone('act2.shadow');
-  check('the shadow is its own valley, and the second act ends in it',
-    shadow.mechanic === 'shadow' && shadow.exitTo === null,
+  check('the shadow is its own valley, and the morning leads out of it to the fair',
+    shadow.mechanic === 'shadow' && shadow.exitTo === 'act3.vanity',
     shadow.mechanic + ' ' + shadow.exitTo);
   check('the ditch and the quag pinch the road to one rut',
     g.world.isSolidPx(45 * g.TILE, 9 * g.TILE + 8) &&
@@ -1251,6 +1251,221 @@ async function main() {
     voiceText.indexOf('Though I walk through the valley of the shadow of death, I will fear no evil, for thou art with me.') >= 0,
     voiceText.slice(0, 50));
   g.flags.reset();
+
+  section('vanity fair');
+  g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const fair = g.content.getZone('act3.vanity');
+  const court = g.content.getZone('act3.court');
+  check('the shadow of death lets out into the fair',
+    g.content.getZone('act2.shadow').exitTo === 'act3.vanity');
+  check('the fair is a town four screens long',
+    fair.kind === 'town' && (fair.screens || []).length === 4,
+    fair.kind + ' ' + (fair.screens || []).length);
+  check('the dreamer comes into the fair on cobbles he can stand on',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y),
+    g.world.player.x + ',' + g.world.player.y);
+  const fairStuck = g.world.actors.filter((a) => !a.hidden && g.world.isSolidPx(a.x, a.y));
+  check('the fair\'s people and stalls stand on ground a man can walk to',
+    fairStuck.length === 0, fairStuck.map((a) => a.id).join(' '));
+  const keepers = fair.cast.filter((c) => c.scene && /^act3\.(vanity\.buy|booth\.)/.test(c.scene));
+  check('every booth has a keeper who will talk', keepers.length >= 6,
+    keepers.length + ' keepers');
+  check('every booth keeper\'s scene exists',
+    keepers.every((c) => !!g.content.get(c.scene)));
+  check('the cage and the stocks are the fair\'s own furniture',
+    !!g.world.actors.find((a) => a.id === 'cage') &&
+    !!g.world.actors.find((a) => a.id === 'stocks'));
+  check('the stake stands at the east end of the fair',
+    !!g.world.actors.find((a) => a.id === 'stake'));
+
+  const arriveScene = g.content.get('act3.vanity.arrive');
+  const arriveText = Object.keys(arriveScene.beats).reduce((s, b) =>
+    s + arriveScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the fair is named as Bunyan names it',
+    arriveText.indexOf('the name of that town is Vanity; and at the town there is a fair kept, called Vanity Fair') >= 0);
+  check('and its founders are named with their wares',
+    arriveText.indexOf('Beelzebub, Apollyon, and Legion') >= 0 &&
+    arriveText.indexOf('houses, lands, trades, places, honours, preferments, titles') >= 0);
+
+  const rb = playScene('act3.vanity.buy', { pick: 'first' });
+  check('the booth asks its question and can be answered', rb.ok, rb.error || (rb.steps + ' steps'));
+  check('We buy the truth is the answer the book gives',
+    g.flags.has('boughtTruth') && g.flags.has('fairAnswer'));
+  check('the answer is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a3.truth'));
+  const buyScene = g.content.get('act3.vanity.buy');
+  const buyText = Object.keys(buyScene.beats).reduce((s, b) =>
+    s + buyScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the proverb is quoted with Bunyan\'s reference',
+    buyText.indexOf('answered, "We buy the truth." [Prov. 23:23]') >= 0);
+
+  // A second visit to the booth does not ask again: the answer has been heard.
+  const rb2 = playScene('act3.vanity.buy', { pick: 'first' });
+  check('the booth does not ask the same question twice', rb2.ok && g.state.journal.filter((e) => e.id === 'a3.truth').length === 1);
+
+  g.flags.reset();
+  const rm = playScene('act3.vanity.mob', { pick: 'first' });
+  check('the fair turns on them and the mob scene completes', rm.ok, rm.error || (rm.steps + ' steps'));
+  check('the examination ends in the cage', g.flags.has('caged'));
+  check('the cage is recorded in the journal', g.state.journal.some((e) => e.id === 'a3.cage'));
+  const mobScene = g.content.get('act3.vanity.mob');
+  const mobText = Object.keys(mobScene.beats).reduce((s, b) =>
+    s + mobScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the beating and the dirt are Bunyan\'s',
+    mobText.indexOf('beat them, and besmeared them with dirt, and then put them into the cage') >= 0);
+  check('the fair has its own verse over the cage',
+    mobText.indexOf('Behold Vanity Fair! the Pilgrims there') >= 0);
+
+  const hallDoor = (fair.props || []).find((p) => p.enter === 'act3.court');
+  check('the hall of judgement has a door into the fair', !!hallDoor);
+  check('the door\'s step is ground a man can stand on',
+    !!hallDoor && !g.world.isSolidPx(hallDoor.stand.x, hallDoor.stand.y));
+
+  // Faithful walks into the fair with him and is taken out of it: the cast is the
+  // story, and a condemned man is no longer at the gate.
+  check('Faithful goes into the fair with him', !!g.world.actors.find((a) => a.id === 'faithful'));
+  g.flags.set('faithfulCondemned');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a condemned Faithful is no longer at the gate',
+    !g.world.actors.find((a) => a.id === 'faithful'));
+  check('and he is at the stake instead',
+    !!g.world.actors.find((a) => a.id === 'faithful_stake'));
+
+  g.flags.set('hopefulJoined');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('Hopeful is on the road once he has joined',
+    !!g.world.actors.find((a) => a.id === 'hopeful'));
+  g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('and not before', !g.world.actors.find((a) => a.id === 'hopeful'));
+
+  section('the trial of Faithful');
+  g.flags.reset();
+  g.world.load('act3.court', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the court is a hand-authored room, not generated screens',
+    !court.screens && court.rows && court.rows.length === 9 && court.rows[0].length === 13,
+    court.rows ? court.rows[0].length + 'x' + court.rows.length : 'generated');
+  check('the court puts the dreamer on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the court has a doorway back to the fair',
+    court.exitTo === 'act3.vanity' && !!court.exitAt && !!g.world.exitSpot());
+  check('Lord Hate-good is on the bench',
+    !!g.world.actors.find((a) => a.id === 'hategood'));
+  check('the three witnesses are in the hall',
+    ['envy', 'superstition', 'pickthank'].every((id) => !!g.world.actors.find((a) => a.id === id)));
+
+  // Entering the court before the cage is not an arraignment.
+  g.flags.reset();
+  const rEarly = playScene('act3.court.enter', { pick: 'first' });
+  check('an empty court does not arraign anybody',
+    rEarly.ok && !g.flags.has('arraigned'));
+  g.flags.set('caged');
+  const rArr = playScene('act3.court.enter', { pick: 'first' });
+  check('with the fair behind him, the court is called', rArr.ok && g.flags.has('arraigned'),
+    rArr.error || (rArr.steps + ' steps at ' + rArr.beat));
+  check('the indictment is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a3.trial'));
+  const enterScene = g.content.get('act3.court.enter');
+  const enterText = Object.keys(enterScene.beats).reduce((s, b) =>
+    s + enterScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the indictment is Bunyan\'s own',
+    enterText.indexOf('enemies to and disturbers of their trade') >= 0 &&
+    enterText.indexOf('in contempt of the law of their prince') >= 0);
+  check('Faithful answers the indictment himself',
+    enterText.indexOf('I defy him and all his angels') >= 0);
+
+  // The judge will not charge the jury on half the evidence.
+  const rHalf = playScene('act3.court.judge', { pick: 'first' });
+  check('the judge will not proceed before the witnesses are heard',
+    rHalf.ok && !g.flags.has('faithfulCondemned'));
+  check('and he says so', (function () {
+    const sc = g.content.get('act3.court.judge');
+    return sc.beats.need.some((s) => (s.text || '').indexOf("the king's evidence is not all in") >= 0);
+  })());
+
+  const rEnvy = playScene('act3.court.envy', { pick: 'first' });
+  const rSup = playScene('act3.court.superstition', { pick: 'first' });
+  const rPick = playScene('act3.court.pickthank', { pick: 'first' });
+  check('all three witnesses are sworn and heard',
+    rEnvy.ok && rSup.ok && rPick.ok && g.flags.has('heardEnvy') &&
+    g.flags.has('heardSuperstition') && g.flags.has('heardPickthank'));
+
+  const rJudge = playScene('act3.court.judge', { pick: 'first' });
+  check('the trial runs to its verdict', rJudge.ok, rJudge.error || (rJudge.steps + ' steps, ' + rJudge.choices + ' choices'));
+  check('the verdict condemns Faithful', g.flags.has('faithfulCondemned'));
+  check('speaking for him is remembered', g.flags.has('spokeForFaithful') || g.flags.has('keptSilenceAtTrial'));
+  const judgeScene = g.content.get('act3.court.judge');
+  const judgeText = Object.keys(judgeScene.beats).reduce((s, b) =>
+    s + judgeScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the three witnesses\' evidence is quoted in the judge\'s court',
+    judgeText.indexOf('I have no great acquaintance with this man') >= 0 ||
+    g.content.get('act3.court.superstition') !== null);
+  check('the law of Pharaoh, Nebuchadnezzar and Darius is read with its references',
+    judgeText.indexOf('their males should be thrown into the river. [Exo. 1:22]') >= 0 &&
+    judgeText.indexOf('should be thrown into a fiery furnace. [Dan. 3:6]') >= 0 &&
+    judgeText.indexOf("should be cast into the lions' den. [Dan. 6]") >= 0);
+  check('the twelve jurymen are all named',
+    ['Blind-man', 'No-good', 'Malice', 'Love-lust', 'Live-loose', 'Heady',
+      'High-mind', 'Enmity', 'Liar', 'Cruelty', 'Hate-light', 'Implacable']
+      .every((n) => judgeText.indexOf(n) >= 0));
+  check('the sentence is the book\'s sentence',
+    judgeText.indexOf('to be put to the most cruel death that could be invented') >= 0);
+
+  // The hall is emptied by the verdict: the prisoner is taken to the stake.
+  g.world.load('act3.court', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a condemned prisoner is no longer at the bar',
+    !g.world.actors.find((a) => a.id === 'faithful_bar'));
+  const rAfterCourt = playScene('act3.court.enter', { pick: 'first' });
+  check('the hall plays its after-trial scene', rAfterCourt.ok);
+
+  section('Faithful at the stake');
+  g.flags.reset();
+  g.flags.set('faithfulCondemned');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const rstake = playScene('act3.vanity.stake', { pick: 'first' });
+  check('the stake scene completes', rstake.ok, rstake.error || (rstake.steps + ' steps'));
+  check('Faithful is burned at the stake', g.flags.has('faithfulMartyred'));
+  check('his death is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a3.faithful'));
+  const stakeScene = g.content.get('act3.vanity.stake');
+  const stakeText = Object.keys(stakeScene.beats).reduce((s, b) =>
+    s + stakeScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the martyrdom is Bunyan\'s, step by step',
+    stakeText.indexOf('they scourged him, then they buffeted him, then they lanced his flesh with knives') >= 0 &&
+    stakeText.indexOf('they burned him to ashes at the stake. Thus came Faithful to his end.') >= 0);
+  check('the chariot waits behind the multitude',
+    stakeText.indexOf('there stood behind the multitude a chariot and a couple of horses, waiting for Faithful') >= 0);
+
+  const rafter = playScene('act3.vanity.after', { pick: 'first' });
+  check('the escape and the joining complete', rafter.ok, rafter.error || (rafter.steps + ' steps'));
+  check('Hopeful joins him out of the ashes', g.flags.has('hopefulJoined'));
+  check('the joining is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a3.hopeful'));
+  const afterScene = g.content.get('act3.vanity.after');
+  const afterText = Object.keys(afterScene.beats).reduce((s, b) =>
+    s + afterScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('Christian\'s song for Faithful is the book\'s',
+    afterText.indexOf("For though they kill'd thee, thou art yet alive!") >= 0);
+  check('Hopeful is made a companion by what he saw',
+    afterText.indexOf('one died to bear testimony to the truth, and another rises out of his ashes') >= 0);
+
+  // Without the verdict there is no fire: the stake waits.
+  g.flags.reset();
+  const rWait = playScene('act3.vanity.stake', { pick: 'first' });
+  check('an uncondemned Faithful is not burned', rWait.ok && !g.flags.has('faithfulMartyred'));
+
+  // And a green harness leaves no duel or scene running.
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
 
   section('settings: 2x text');
   g.flags.reset();

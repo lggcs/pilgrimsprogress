@@ -546,6 +546,38 @@ def stencil(rows, spans):
     return [''.join(r) for r in grid]
 
 
+# My Lord Hategood sits in judgement at Vanity Fair, so he wears the gown of a man
+# of the bench -- no crown and no sword. The robe is the standing man's, a long one
+# to the ankle, in a dark rich plum; the fur is one cream over a shadow, worn as a
+# collar across the shoulders and cuffs where the sleeves close. His hands stay in
+# the gown, so there are no hands at the sleeve ends.
+#
+# The coif is painted here, not in `figure`, because a face patch only re-covers
+# rows 0..13: the cap is stencilled on the body so the back and the walk frames
+# wear it too, and drawn into FACE_SOUR at the very same spans so the expression
+# cell keeps the standing cell's silhouette.
+JUDGE_CAP_SPANS = [(1, 8, 15, 'C'), (2, 7, 16, 'C'), (3, 6, 17, 'C')]
+JUDGE_COLLAR = {
+    'front': [(15, 7, 16, 'F'), (16, 6, 8, 'F'), (16, 15, 17, 'F')],
+    'side': [(15, 8, 15, 'F'), (16, 6, 7, 'F')],
+}
+JUDGE_CUFFS = {
+    'front': [(19, 5, 6, 'F'), (19, 17, 18, 'F'),
+              (20, 5, 6, 'f'), (20, 17, 18, 'f')],
+    'side': [(19, 14, 15, 'F'), (20, 14, 15, 'f')],
+}
+# The heavy cheeks: one shadowed column down each side of the lower face. It sags
+# the jowl on the plain standing face as well as under the scowl of the expression.
+JUDGE_JOWLS = [(y, x, x, 's') for y in (8, 9, 10, 11) for x in (7, 16)]
+
+JUDGE_FRONT = stencil(
+    stencil(ROBED_FRONT, JUDGE_CAP_SPANS),
+    JUDGE_COLLAR['front'] + JUDGE_CUFFS['front'] + JUDGE_JOWLS)
+JUDGE_SIDE = stencil(
+    stencil(ROBED_SIDE, JUDGE_CAP_SPANS),
+    JUDGE_COLLAR['side'] + JUDGE_CUFFS['side'])
+
+
 # ---------------------------------------------------------------------------
 # Figures. `faces` are extra front-stand heads, drawn from row 0 of the cell.
 # ---------------------------------------------------------------------------
@@ -786,6 +818,28 @@ FACE_SPEAK = [
     '........kkkkkkkk........',
 ]
 
+# Hategood: the brow drawn as one heavy furrowed band, a shadowed column down each
+# cheek for the sagging jowl, and a mouth whose ends drop a row below its middle --
+# a sour, closed face, not an open shout. The coif rows are the same spans the body
+# carries, so the expression cell is the standing cell with nothing but the face
+# redrawn between the same outline.
+FACE_SOUR = [
+    '........................',
+    '........CCCCCCCC........',
+    '.......CCCCCCCCCC.......',
+    '......CCCCCCCCCCCC......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhhhhhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......ksSSSssSSSsk......',
+    '......ksSSSSSSSSsk......',
+    '......ksSSmmmmSSsk......',
+    '......ksSSmSSmSSsk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
 FIGURES = {}
 
 
@@ -802,6 +856,9 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         head_rows = (3, 12)
     elif body == 'robed':
         front, side = ROBED_FRONT, ROBED_SIDE
+        head_rows = (3, 12)
+    elif body == 'judge':
+        front, side = JUDGE_FRONT, JUDGE_SIDE
         head_rows = (3, 12)
     elif body == 'child':
         front, side = CHILD_FRONT, CHILD_SIDE
@@ -1004,6 +1061,18 @@ figure('apollyon',
        tunic='#171a26', tunic2='#101c2e', leg='#171a26', boot='#c4b9a3',
        body='monster', expression=ROAR_SPANS,
        extra_legend={'v': '#24405f', 'r': '#101c2e', 'x': '#f0cf6a'})
+
+# My Lord Hategood, the judge of Vanity Fair: the one man in the book who sits in
+# judgement and condemns. He is authority, not a king or a soldier -- no crown, no
+# sword -- so the read is all in the gown: deep plum under a fur collar and cuffs,
+# a flat coif over grey hair, and a sour, heavy-jowled face. The fur, the coif and
+# the shadowed cheeks are three symbols the human bodies have no use for, so they
+# come in whole in `extra_legend`.
+figure('hategood',
+       skin='#7a4a2a', skin2='#b07a4f', hair='#8e8b86', hair2='#6f6b66',
+       tunic='#3f2547', tunic2='#251430', leg='#251430', boot='#1a1420',
+       body='judge', faces=[FACE_SOUR],
+       extra_legend={'C': '#1e1a26', 'F': '#e8e2cf', 'f': '#b3a98f'})
 
 
 # ---------------------------------------------------------------------------

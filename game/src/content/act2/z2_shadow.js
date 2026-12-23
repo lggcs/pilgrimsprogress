@@ -163,9 +163,9 @@
     ],
     start: { x: 5 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
     entry: 'act2.shadow.arrive',
-    // Act II ends here for now; the way out is the morning, and Act III will put
-    // a road on it.
-    exitTo: null,
+    // The morning opens on the town: the way out of the shadow of death is the
+    // fair, and Act III is on the other side of it.
+    exitTo: 'act3.vanity',
     triggers: [
       { x: 14 * PG.TILE, w: 3 * PG.TILE, scene: 'act2.shadow.ditch', once: 'shadowDitch' },
       { x: 41 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.pit', once: 'shadowPit' },

@@ -36,6 +36,15 @@
     // The fiend who holds the valley road. He has no name but his own, and he
     // speaks in the book's capitals.
     apollyon: { name: 'Apollyon', sprite: 'apollyon' },
+    // The fair: the men and women behind the booths, the two who go through it
+    // together, and the bench that tries them.
+    fairman: { name: 'A Man of the Fair', sprite: 'street_man' },
+    faithful: { name: 'Faithful', sprite: 'faithful' },
+    hopeful: { name: 'Hopeful', sprite: 'hopeful' },
+    hategood: { name: 'Lord Hate-good', sprite: 'hategood' },
+    envy: { name: 'Envy', sprite: 'street_man' },
+    superstition: { name: 'Superstition', sprite: 'street_man' },
+    pickthank: { name: 'Pickthank', sprite: 'street_man' },
     narrator: { name: '', sprite: null }
   };
 

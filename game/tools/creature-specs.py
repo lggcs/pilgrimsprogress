@@ -642,6 +642,245 @@ def bucket():
     return {'cellw': 16, 'h': 16, 'frames': [build(True), build(False)]}
 
 
+def cage():
+    """An iron cage on a low timber sled, 48x48: the pen a fair puts a prisoner in
+    and charges a penny to look at. The face is barred -- two pixels of pewter with
+    three of dark between -- and three rails cross the bars, so the eye reads a box
+    built to hold somebody and not a row of palings. Two bays of the face are the
+    door, hinged on the left and hasped on the right under a brass padlock. It
+    rides on a plank sled, because a cage has to be dragged to the next fair."""
+    g = canvas(48, 48)
+
+    # the inside of the box: night dark, so the bars stand against something and
+    # the cage reads as a box with depth in it and not as a flat pattern
+    rect(g, 6, 2, 42, 38, 'b')
+    rect(g, 6, 3, 42, 3, 'k')
+    rect(g, 6, 37, 42, 38, 'k')
+
+    # the verticals: eight bars, two pixels wide with three of dark between, the
+    # two outer ones the corner posts of the frame
+    for x in (6, 11, 16, 21, 26, 31, 36, 41):
+        rect(g, x, 2, x, 38, 'w')
+        rect(g, x + 1, 2, x + 1, 38, 't')
+
+    # and the rails across them, three to the face: without these the bars are a
+    # fence, and a fence is a thing you can walk round
+    for y in (12, 21, 30):
+        rect(g, 6, y, 42, y, 'w')
+        rect(g, 6, y + 1, 42, y + 1, 't')
+
+    # the four corner gussets, over the bars: every rail is braced down into its
+    # post, and the gusset is the one thing in the cage that is not a bar
+    for i in range(5):
+        rect(g, 8, 3 + i, 8 + i, 3 + i, 'd')
+        rect(g, 40 - i, 3 + i, 40, 3 + i, 'd')
+        rect(g, 8, 37 - i, 8 + i, 37 - i, 'd')
+        rect(g, 40 - i, 37 - i, 40, 37 - i, 'd')
+
+    # the top and bottom rails, standing proud of the posts
+    rect(g, 4, 0, 43, 0, 'w')
+    rect(g, 4, 1, 43, 2, 't')
+    rect(g, 4, 39, 43, 39, 'w')
+    rect(g, 4, 40, 43, 40, 't')
+    rect(g, 4, 41, 43, 41, 's')
+
+    # the door: two bays of the face given a frame of its own, bright on the top
+    # and the left, dark on the bottom and the right, so it reads as a panel hung
+    # in the face and not as more cage
+    rect(g, 21, 8, 37, 8, 'w')
+    rect(g, 21, 9, 37, 9, 't')
+    rect(g, 21, 32, 37, 32, 't')
+    rect(g, 21, 33, 37, 33, 'd')
+    rect(g, 21, 10, 21, 31, 'w')
+    rect(g, 22, 10, 22, 31, 't')
+
+    # the bars and rails of the door itself, a shade darker than the face: the
+    # door hangs inside the frame, half a step further off from the light
+    for x in (26, 31, 36):
+        rect(g, x, 10, x, 31, 't')
+        rect(g, x + 1, 10, x + 1, 31, 'd')
+    for y in (12, 21, 30):
+        rect(g, 23, y, 35, y, 't')
+        rect(g, 23, y + 1, 35, y + 1, 'd')
+
+    # the hinge: two iron plates bolted to the door's left stile, the pin through
+    # their knuckles standing proud of the frame
+    for y in (14, 27):
+        rect(g, 21, y, 27, y, 'w')
+        rect(g, 21, y + 1, 27, y + 1, 't')
+        px(g, 20, y, 'w')
+        px(g, 20, y + 1, 't')
+        px(g, 27, y, 'd')
+        px(g, 27, y + 1, 'd')
+
+    # the hasp: a brass strap off the door's free edge, thrown over the staple on
+    # the frame, with the padlock hanging under it -- brass, so the eye picks the
+    # lock out of the iron at once
+    rect(g, 34, 23, 42, 23, 'f')
+    rect(g, 34, 24, 42, 24, 'g')
+    px(g, 40, 25, 't')
+    rect(g, 38, 26, 41, 30, 'f')
+    rect(g, 41, 26, 41, 30, 'g')
+    rect(g, 38, 30, 41, 30, 'g')
+    px(g, 39, 26, 'y')
+    px(g, 40, 27, 'g')
+    px(g, 39, 28, 'k')
+    px(g, 39, 29, 'k')
+
+    # the sled: a deck of planks, two shoes under it, and the runners on the
+    # ground with the front of each turned up so the whole thing can be dragged
+    rect(g, 5, 42, 43, 42, 'c')
+    rect(g, 5, 43, 43, 43, 'e')
+    px(g, 4, 43, 'e')
+    rect(g, 9, 44, 12, 44, 'J')
+    rect(g, 35, 44, 38, 44, 'J')
+    rect(g, 3, 45, 44, 45, 'e')
+    rect(g, 3, 46, 44, 46, 'J')
+    rect(g, 3, 47, 44, 47, 's')
+    px(g, 2, 45, 'e')
+    px(g, 2, 46, 'J')
+    px(g, 2, 47, 's')
+    px(g, 1, 45, 'J')
+
+    return {'cellw': 48, 'h': 48, 'frames': [rows_of(g)]}
+
+
+def stocks():
+    """A pair of timber stocks, 32x16: two planks shutting on a pair of legs, the
+    two holes cut between them, an iron hinge at one end and a hasp with a brass
+    padlock at the other. Knee high and standing on the ground, because the man in
+    them is sitting on the ground."""
+    g = canvas(32, 16)
+
+    # the two boards, shut on one another with one dark joint between them: the
+    # light along the top edge, the shade along the underside, and no bright line
+    # in the middle, because when they are shut there is no top edge to see
+    rect(g, 2, 3, 29, 6, 'e')
+    rect(g, 2, 3, 29, 3, 'c')
+    rect(g, 2, 6, 29, 6, 's')
+    rect(g, 2, 8, 29, 11, 'e')
+    rect(g, 2, 11, 29, 11, 's')
+    rect(g, 2, 7, 29, 7, 'k')
+
+    # the leg holes: four pixels wide and five deep, cut through both boards and
+    # rounded at the top and the bottom of the notch, which is what makes it a hole
+    # and not a saw cut
+    for x0 in (9, 20):
+        rect(g, x0, 6, x0 + 3, 8, 'k')
+        rect(g, x0 + 1, 5, x0 + 2, 5, 'k')
+        rect(g, x0 + 1, 9, x0 + 2, 9, 'k')
+
+    # the posts under the ends, standing on the ground
+    rect(g, 3, 12, 5, 15, 'J')
+    rect(g, 3, 12, 3, 15, 'e')
+    rect(g, 24, 12, 26, 15, 'J')
+    rect(g, 24, 12, 24, 15, 'e')
+
+    # the hinge at the left end: a strap across the joint, its knuckle out past the
+    # end of the boards
+    rect(g, 0, 5, 4, 5, 'w')
+    rect(g, 0, 6, 4, 7, 't')
+    rect(g, 0, 8, 4, 8, 'd')
+    px(g, 1, 6, 'w')
+    px(g, 1, 7, 'w')
+
+    # the hasp at the right: a staple over the seam, and the brass padlock hanging
+    # from its eye, because a pair of stocks with no lock is a pair of stocks a man
+    # walks out of
+    rect(g, 28, 4, 29, 8, 't')
+    rect(g, 28, 4, 28, 8, 'w')
+    px(g, 29, 8, 'k')
+    rect(g, 28, 9, 29, 9, 't')
+    rect(g, 27, 10, 30, 13, 'f')
+    rect(g, 30, 10, 30, 13, 'g')
+    rect(g, 27, 13, 30, 13, 'g')
+    px(g, 28, 10, 'y')
+    px(g, 29, 12, 'k')
+
+    return {'cellw': 32, 'h': 16, 'frames': [rows_of(g)]}
+
+
+def stake():
+    """A martyr's stake, 48x56: a charred post standing out of a heap of faggots
+    bound with withies, with the fire low at the foot of it. There is no body in it
+    and there is not meant to be -- the fire is the object -- so the post is drawn
+    clean from the top down, above the smoke, and the flame only licks the base and
+    climbs the near side of the heap. The bundles are stacked wide and low, so at
+    2x the heap reads as brushwood and not as a rock with a stick in it."""
+    def faggot(g, x0, y0, x1, y1):
+        """One bundle of brushwood: the sticks lying the length of it, a lit top
+        edge and a shaded underside, bound round with two withies."""
+        rect(g, x0, y0, x1, y1, 'e')
+        rect(g, x0, y0, x1, y0, 'c')
+        rect(g, x0, y1, x1, y1, 's')
+        for y in range(y0 + 2, y1, 2):
+            rect(g, x0 + 1, y, x1 - 1, y, 's')
+        for x in (x0 + 3, x1 - 4):
+            rect(g, x, y0, x, y1, 'n')
+            px(g, x + 1, y1, 'c')
+        # the cut ends of two sticks showing at the near end
+        px(g, x0, y0 + 2, 'n')
+        px(g, x0, y0 + 4, 'n')
+
+    def tongue(g, cx, y_top, y_base, halfw, lean=0):
+        """A flame: gold at the rim, pale flame in the body, its root wandering a
+        little as it goes up so it licks at the wood instead of standing up off it."""
+        for y in range(y_top, y_base + 1):
+            t = (y - y_top) / float(max(1, y_base - y_top))
+            hw = int(round(t * halfw))
+            ox = int(round((1 - t) * lean))
+            xs = range(cx - hw + ox, cx + hw + ox + 1)
+            if hw == 0:
+                px(g, xs[0], y, 'y')
+            else:
+                for x in xs:
+                    px(g, x, y, 'f')
+                for x in xs[1:-1]:
+                    px(g, x, y, 'y')
+
+    g = canvas(48, 56)
+
+    # the post first, so the heap can be built up round its foot: charred oak,
+    # the light still on the west edge, the burn carried down the middle in two
+    # black lines of grain and the east side gone to shadow
+    rect(g, 21, 2, 26, 41, 's')
+    rect(g, 21, 2, 21, 41, 'e')
+    rect(g, 26, 2, 26, 41, 'J')
+    rect(g, 23, 3, 24, 41, 'k')
+    rect(g, 21, 1, 26, 1, 'c')
+    px(g, 22, 0, 'c')
+    px(g, 21, 19, 'g')
+    px(g, 21, 28, 'k')
+    # an iron band, so the post is something the town built and not a tree
+    rect(g, 20, 13, 27, 13, 'w')
+    rect(g, 20, 14, 27, 14, 't')
+    px(g, 22, 13, 'k')
+    px(g, 25, 13, 'k')
+
+    # the faggots: two standing at the back of the heap, one across the middle,
+    # three along the ground, each laid over the last so the heap has a front
+    faggot(g, 4, 30, 20, 41)
+    faggot(g, 27, 29, 44, 40)
+    faggot(g, 12, 38, 34, 48)
+    faggot(g, 1, 44, 19, 55)
+    faggot(g, 14, 45, 34, 55)
+    faggot(g, 29, 45, 46, 55)
+
+    # the fire: two tongues at the foot of the heap and a pair of smaller ones
+    # either side of them, each one separate, so the flame has prongs and a shape
+    # instead of being a yellow wedge -- the post stands well above it, and the
+    # fire is the thing
+    tongue(g, 20, 41, 55, 3)
+    tongue(g, 26, 45, 55, 2, -1)
+    tongue(g, 9, 46, 55, 2)
+    tongue(g, 13, 49, 55, 1)
+    tongue(g, 36, 47, 55, 2)
+    tongue(g, 4, 51, 55, 1)
+    tongue(g, 44, 49, 55, 1)
+
+    return {'cellw': 48, 'h': 56, 'frames': [rows_of(g)]}
+
+
 CREATURES = {
     'dog': dog(),
     'cat': cat(),
@@ -653,6 +892,9 @@ CREATURES = {
     'stall': stall(),
     'hoop': hoop(),
     'bucket': bucket(),
+    'cage': cage(),
+    'stocks': stocks(),
+    'stake': stake(),
 }
 
 

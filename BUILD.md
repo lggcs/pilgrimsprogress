@@ -456,6 +456,54 @@ drops, narrowing to a single rut at the place where Apollyon stands.
   like his own voice, the psalm heard ahead of him, and the morning. Act II ends on
   the morning.
 
+## Act III: the fair and the fire
+
+The morning at the far rim of the shadow opens on a town, and the town is a
+fair. Vanity Fair is four town screens of booths, a crier working the road, a
+boy with a hoop, a dog, two buyers with purses, and the hall of judgement at the
+east end. The arrival scene takes its time over the town before either pilgrim
+speaks in it — Bunyan gives a chapter to what the fair is, when it was founded,
+who founded it and what is sold there, and the level does the same, from `{215}`
+to `{222}`.
+
+- **The booths answer, they do not monologue.** Six keepers stand on the
+  pavement, each with a stall behind them: titles, lands, pleasures, gold, and
+  souls. Keeper one asks "What will ye buy?" and the player answers — "We buy
+  the truth." [Prov. 23:23], the psalm about turning the eyes from vanity, or
+  silence. The answer sticks (`fairAnswer`), is journalled once, colours every
+  later bark in the row, and is never asked a second time.
+- **The fair turns.** Crossing the middle of the town fires the examination:
+  whence, whither, what do you do here in such a garb, and then the beating, the
+  dirt and the cage (`caged`), with Bunyan's own verse over it.
+- **The cage and the stocks stand there afterwards**, empty, and the stocks'
+  scene is the second beating and the chains and the remanding to the cage.
+- **The hall of judgement is a room, not a cutscene.** A door in the fair's east
+  front opens into a 13×9 court at 2× with a bench, a bar, a jury box and a door
+  back to the street. The judge will not charge the jury until all three
+  witnesses — Envy, Superstition and Pickthank — have been sworn and heard, so
+  the player walks the hall and taps them, in Bunyan's order. Each keeps his own
+  speech from `{224}` to `{233}`.
+- **The trial is the book's.** The indictment, Faithful's answer ("I defy him
+  and all his angels"), the three witnesses, the judge's rebuke, the defence,
+  the charge with the law of Pharaoh [Exo. 1:22], Nebuchadnezzar [Dan. 3:6] and
+  Darius [Dan. 6], the twelve jurymen named one by one, and the sentence "to be
+  put to the most cruel death that could be invented." The verdict is not the
+  player's to change; the only choice is whether to speak for him or keep
+  silence, and both are remembered (`spokeForFaithful` / `keptSilenceAtTrial`).
+- **The stake is at the east end of the fair.** With the verdict given, the
+  burning plays in full — scourged, buffeted, lanced, stoned, pricked, burned to
+  ashes — and the chariot behind the multitude takes him up with sound of
+  trumpet. Without the verdict the stake only waits.
+- **Hopeful rises out of the ashes.** Christian's song for Faithful, the escape
+  from the fair, and the man who was made a believer by watching the two of them
+  suffer: "one died to bear testimony to the truth, and another rises out of his
+  ashes." He joins the cast (`hopefulJoined`) and walks the rest of the road.
+- **Story lives in the cast.** Faithful is in the fair from the start because
+  two pilgrims came out of the wilderness; a condemned Faithful is gone from the
+  gate and stands at the stake instead; Hopeful does not exist until he joins.
+  No code turns the story over — the cast entries are conditioned on the same
+  flags the scenes set.
+
 ## What is stubbed or deferred
 
 - **Character art** — all twelve figures are on 24×32 sheets, but no one has
@@ -466,9 +514,9 @@ drops, narrowing to a single rut at the place where Apollyon stands.
 - **Slough feel** — the mechanic now engages, but no human has judged its
   difficulty or touch feel yet; the numbers are still provisional.
 - **Read-aloud** — a `readAloud` setting exists in state; no voice is shipped.
-- **Act III onward** — Vanity Fair, Doubting Castle, the Delectable Mountains,
-  Beulah and the river are not built. Act II ends on the morning, and the shadow
-  valley's far rim is where the next act attaches.
+- **Act IV onward** — Doubting Castle, the Delectable Mountains, the Enchanted
+  Ground, Beulah and the river are not built. Act III ends at the east rim of the
+  fair, with Hopeful on the road and Faithful in the chariot.
 - **Single-file build** (`tools/pack.js`) and a content linter
   (`tools/lint-content.js`) — neither is written yet.
 - **Audio** is oscillator cues only; there is no music file and no ambience bed.
@@ -529,6 +577,30 @@ then drives the real game loop. It checks:
   is not in the cast when the valley is loaded again;
 - the shadow: the ditch row is rock and the road row under it is walkable, the
   valley starts dark, and each of the four places lightens it;
+- the fair: the shadow leads out into it, it is a town four screens long, the
+  dreamer lands on cobbles he can stand on, every keeper, stall, boy, hoop, dog
+  and buyer stands on ground a man can walk to, the six booth keepers each open a
+  scene that exists, and the cage, stocks and stake are in the cast;
+- the booth question: "What will ye buy?" has three answers and all three set
+  `fairAnswer`; the true answer also sets `boughtTruth`, journals `a3.truth` once,
+  and quotes Proverbs 23:23 with Bunyan's reference; a second visit does not ask
+  again;
+- the mob: crossing the fair sets `caged`, journals `a3.cage`, and the scene
+  carries the beating, the dirt, the cage and Bunyan's verse over it;
+- the trial: the court is a hand-authored 13×9 room, not generated screens, with a
+  door back to the fair; entering it before the cage arraigns nobody, with `caged`
+  it sets `arraigned` and journals `a3.trial`; the judge refuses to charge the jury
+  until Envy, Superstition and Pickthank have each been sworn and heard, then the
+  full trial sets `faithfulCondemned` and remembers whether the player spoke for
+  him or kept silence, quoting Exodus 1:22, Daniel 3:6 and Daniel 6 and naming all
+  twelve jurymen;
+- the stake: with the verdict the burning sets `faithfulMartyred`, journals
+  `a3.faithful`, and plays the chariot; without it the stake only waits;
+- Hopeful: after the martyrdom the escape sets `hopefulJoined`, journals
+  `a3.hopeful`, quotes Christian's song and "another rises out of his ashes", and
+  Hopeful is in the cast from then on and in none of the loads before it;
+- Faithful in the fair: present at the north gate, gone from it once condemned and
+  standing at the stake instead;
 - the coda at the cross: walking into the rise starts the scene without being
   asked, the burden leaves him (the scene sets `crossed`), he is given the roll,
   and the figure and the speaker portrait are both the raiment from then on;
@@ -648,6 +720,7 @@ pilgrimsprogress/
     src/content/act1/ z1_home … z8_gate z9_parlour z10_hill z11_stable
                       z12_washhouse z13_kitchen
     src/content/act2/ z1_humiliation z2_shadow
+    src/content/act3/ z1_vanity z2_court
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_interior.png
                       (128×112), sprites/*.png (seventeen 72x96 sheets, a dog, a
