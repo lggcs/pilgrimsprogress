@@ -654,7 +654,15 @@ carry it, and the middle one is the whole act.
   it expects to be played in, and `world.guideStep()` returns only the first entry
   whose flags hold — `world.drawGuide()` puts a gold reticle on that prop's tap
   point with a chevron over it, pinned to the frame when the prop is off screen.
-  Zones without a `guide` keep the small glint on everything tappable.
+  Zones without a `guide` mark each thing that answers to a tap, in that same
+  reticle.
+- **One mark on every level, in one costume.** The reticle is not the castle's
+  private dress: `world.draw()` draws that same `drawGuide()` — the radial halo,
+  the eight corner ticks, the bobbing chevron — on every live thing that answers
+  to a tap, and over the head of every speaker waiting to be spoken to. A scene
+  with a `guide` marks one step; a scene without one marks each of its tap
+  targets. Either way the player learns the mark once, in the Slough, and reads it
+  the same way at Beulah.
 - **The escape is three locks, and the doors are tiles.** Each door is three
   characters of a wall row, and the scene that opens it stamps the row and
   rebuilds those cells — so a barred door is wall the pathfinder feels, not a

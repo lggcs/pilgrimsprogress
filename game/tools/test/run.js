@@ -2030,7 +2030,7 @@ async function main() {
   const markPoint = firstMark
     ? g.camera.toScreen(firstMark.x + 8, firstMark.y + 8)
     : { x: 0, y: 0 };
-  if (firstMark) g.world.drawGuide(guideCtx, g.camera, firstMark);
+  if (firstMark) g.world.drawGuide(guideCtx, g.camera, firstMark.x + 8, firstMark.y + 8);
   const onPoint = drew.filter((d) =>
     Math.abs(d.x - markPoint.x) < 20 && Math.abs(d.y - markPoint.y) < 20);
   check('the mark is drawn on the point the tap lands on',
@@ -2044,6 +2044,24 @@ async function main() {
   g.world.load('act1.home', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
   check('a room that is not a sequence marks nothing in order', g.world.guideStep() === null);
+
+  // One style on every level: a scene with no order of its own still wears the
+  // castle's reticle, once over each thing a thumb can tap, so the mark never
+  // changes costume from room to room.
+  g.flags.reset();
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  g.camera.reset(g.world.player.x, g.world.player.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+  const streetDrew = [];
+  const streetCtx = makeCtx({ width: 480, height: 270 });
+  streetCtx.fillRect = function (x, y, w, h) {
+    streetDrew.push({ x: x, y: y, w: w, h: h, s: this.fillStyle });
+  };
+  g.world.draw(streetCtx);
+  check('a level with no order still marks what a thumb can tap',
+    streetDrew.length >= 8, streetDrew.length + ' marks');
+  check('and the mark there is the same gold reticle',
+    streetDrew.some((d) => /240,207,106|255,236,160/.test(String(d.s))));
 
   section('the Delectable Mountains');
   g.flags.reset();

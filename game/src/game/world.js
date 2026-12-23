@@ -804,15 +804,18 @@
       return null;
     },
 
-    // One mark, on the one thing the room wants next: a gold reticle on the point
-    // a thumb lands on, a chevron breathing over it, and a soft halo so it reads
-    // in a cell kept at half light. Off screen it is pinned to the frame, so it
-    // says which way the next step lies instead of vanishing with the prop.
-    drawGuide(ctx, cam, pr) {
+    // The one mark every level uses: a gold reticle on the point a thumb lands
+    // on, a chevron breathing over it, and a soft halo so it reads in a cell kept
+    // at half light. A zone that keeps a sequence shows the one thing the room
+    // wants next; off screen that mark is pinned to the frame, so it says which
+    // way the next step lies instead of vanishing with the prop. The argument is
+    // the tap point in map pixels, not a prop, because a speaker is marked over
+    // the head and a door over the latch.
+    drawGuide(ctx, cam, px, py) {
       const z = cam.zoom || 1;
       const t = PG.loop.time;
       const pulse = 0.55 + 0.45 * Math.sin(t * 3.4);
-      const at = cam.toScreen(pr.x + 8, pr.y + 8);
+      const at = cam.toScreen(px, py);
       const cx = Math.round(PG.util.clamp(at.x, 16, PG.W - 16));
       const cy = Math.round(PG.util.clamp(at.y, 28, PG.H - 24));
       const r = Math.max(6, Math.round(7 * z));
@@ -1539,46 +1542,33 @@
         }
       }
 
-      // interaction glint
-      const z = cam.zoom || 1;
-      this.actors.forEach((a) => {
-        if (a.path.length || !a.scene || PG.dlg.active) return;
-        const t = (PG.loop.time * 2) % 1;
-        const sp = cam.toScreen(a.x, a.y - 30 - Math.round(t * 2));
-        ctx.fillStyle = 'rgba(240,207,106,' + (0.45 + 0.35 * Math.sin(PG.loop.time * 4)) + ')';
-        ctx.fillRect(Math.round(sp.x) - z, Math.round(sp.y), 3 * z, 3 * z);
-      });
-
-      // A place that is a sequence marks its own next step: the castle says the
-      // slot, then the knife, then the door, and then which door, in the order
-      // Bunyan tells it. One mark at a time is the whole point -- a room that
-      // glints at everything teaches a player nothing about what to do next.
+      // The mark is one style on every level: the gold reticle a thumb lands on.
+      // A zone that is a sequence shows the one thing the room wants next -- the
+      // castle says the slot, then the knife, then the door, then which door, in
+      // the order Bunyan tells it -- and every other zone shows every thing that
+      // answers to a tap, because there a street or a pasture has no order and a
+      // player should be free to take it in any.
       if (this.zone && this.zone.guide) {
         if (!this.talking && !this.fadeDir) {
           const next = this.guideStep();
-          if (next) this.drawGuide(ctx, cam, next);
+          if (next) this.drawGuide(ctx, cam, next.x + 8, next.y + 8);
         }
-      } else {
-        // A door that opens is marked like a person who has something to say: the
-        // same small gold glint, over the lintel rather than over the head.
+      } else if (!this.talking && !this.fadeDir && !PG.dlg.active) {
         this.props.forEach((pr) => {
-          // Anything in the room that answers to a tap gets the glint, not only a
-          // door: in the castle the slot and the tally are pieces of wall and floor,
-          // and without the mark a player would never know they were worth a tap.
           if (!this.propLive(pr)) return;
           if (!(pr.enter || pr.use || pr.look || pr.answer)) return;
           // The mark belongs to the thing it marks: a prop that has scrolled out of
-          // the frame does not get a rim marker, and one whose mark would land over
-          // the top edge -- a slot high in a wall taller than the screen -- keeps its
-          // glint just inside the frame instead of drawing it where nobody can see.
+          // the frame carries none. Inside the frame the reticle is drawn on the
+          // prop's own centre, which drawGuide pins to the edge if it must.
           const body = cam.toScreen(pr.x + 8, pr.y + 8);
           if (body.x < -16 || body.x > PG.W + 16 || body.y < -16 || body.y > PG.H + 16) return;
-          const t = (PG.loop.time * 2) % 1;
-          const sp = cam.toScreen(pr.x + 8, pr.y - 18 - Math.round(t * 2));
-          const gx = PG.util.clamp(Math.round(sp.x) - z, 2, PG.W - 2 - 3 * z);
-          const gy = PG.util.clamp(Math.round(sp.y), 2, PG.H - 2 - 3 * z);
-          ctx.fillStyle = 'rgba(240,207,106,' + (0.45 + 0.35 * Math.sin(PG.loop.time * 4)) + ')';
-          ctx.fillRect(gx, gy, 3 * z, 3 * z);
+          this.drawGuide(ctx, cam, pr.x + 8, pr.y + 8);
+        });
+        // A person with something to say is marked over the head, as a door is
+        // marked over the latch.
+        this.actors.forEach((a) => {
+          if (a.path.length || !a.scene) return;
+          this.drawGuide(ctx, cam, a.x, a.y - 26);
         });
       }
 
