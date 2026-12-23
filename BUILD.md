@@ -94,20 +94,38 @@ pixel specs like the animals'; `verify` must print `EXACT` for each.
 
 ### The figure sheet
 
-One PNG per figure, 72×96 RGBA: three 24×32 columns by three rows.
+One PNG per figure, 96×96 RGBA: four 24×32 columns by three rows.
 
-| | col 0 | col 1 | col 2 |
-| --- | --- | --- | --- |
-| row 0 | front, standing | front, mid-stride | front, the expression |
-| row 1 | back, standing | back, mid-stride | — |
-| row 2 | side, standing | side, mid-stride | — |
+| | col 0 | col 1 | col 2 | col 3 |
+| --- | --- | --- | --- | --- |
+| row 0 | front, standing | front, first contact | front, the expression | front, second contact |
+| row 1 | back, standing | back, first contact | — | back, second contact |
+| row 2 | side, standing | side, first contact | — | side, second contact |
 
 - **24×32 is 1.5 tiles by 2.** That gives a 12×12 head — room for brows, both
   eyes, a nose shadow and a mouth. A 16×24 cell left roughly 8×8, which is why
   the old figures had no faces at all.
-- **The walk frames are derived, not drawn.** `step()` in `tools/art-specs.py`
-  shifts each drawn run below the waist by a pixel or two and leaves everything
-  above it alone. A head that bobs on every frame reads as a nod, not a step.
+- **The walk frames are derived, not drawn**, and nothing above the waist moves.
+  A head that bobs on every frame reads as a nod, not a step.
+  - *Front and back:* `step()` moves the two legs in opposite directions — the
+    swinging leg tucks a pixel toward the centre while the planted one stays —
+    and drops the bottom two rows of the boot that comes off the ground. The
+    lifted boot is what tells the two contacts apart; two contacts that splay
+    together, or lift the same foot, are the "one leg going round" the first
+    version produced.
+  - *Side:* `stride()` paints the one leg a profile can draw twice, once forward
+    and once back. The offset ramps in from the hip so the thighs meet and only
+    the feet separate, and the trailing boot is cut short where it leaves the
+    ground. The two contacts therefore occupy the same span and differ only in
+    which boot is down, which is what a real stride looks like in profile.
+  - The stand cell that sits between them is the passing pose, and the renderer
+    lifts the whole body a pixel on it (`WALK = [1, 0, 3, 0]`).
+  - `art-specs.py check` asserts the invariant for all three views: the two
+    contacts must differ, and the lowest drawn row must move from one side of
+    the figure to the other.
+- **A figure that wears a skirt has no legs to swing**, only boots below the hem,
+  so its two contacts are told apart by which boot leaves the floor; the stride
+  starts at the boot row rather than the hip.
 - **The side view is drawn facing right** and mirrored by the blitter, so left
   needs no second drawing.
 - **An expression is a head patch** composited onto the plain front cell. The
@@ -440,6 +458,19 @@ wear out", the furniture of their Lord, and then "they harnessed him from head t
 foot with what was of proof" — sets `armoured`, and swaps the player's sprite to
 `christian_armoured`, 76 px/s against the coat's 72. `world.load()` prefers the
 same figure from the flag, so a save made in armour reloads in armour.
+
+- The armoury's harness is a walking plate, and a walking plate cannot draw a
+  drawn sword or a shield held up without looking like a man carrying shopping.
+  So the duel uses a figure of its own, `christian_champion`: the same body, the
+  same stride, the same cross on the breastplate, but the visor down — a closed
+  helm with a two-pixel sight slit and a gold comb — the shield of faith on the
+  left arm with its ink rim and red cross, and the sword up in the right hand,
+  two pixels of blade, a gold guard and a wrapped grip. `champion()` applies the
+  three as span lists after the walk is derived, the way `plant_staff()` does, and
+  the back view is the same spans mirrored, so the shield stays on his left and
+  the sword in his right when he turns. `battle.js` asks for it first and falls
+  back to `christian_armoured`, then to the coat, so a run that somehow reaches
+  the valley unarmed still draws a man.
 
 - Apollyon is in the road, not in a menu. Walking up the valley fires the meeting
   once; tapping him afterwards starts it again, and after the duel is won he is

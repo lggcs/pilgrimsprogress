@@ -45,18 +45,6 @@ K = '#0d0b0f'
 EYE = '#e6dbc4'
 
 
-def shift_segments(row, moves):
-    """Return row with each drawn run moved by moves[i] pixels."""
-    out = ['.'] * len(row)
-    for i, (a, b) in enumerate(_runs(row)):
-        dx = moves[i] if i < len(moves) else 0
-        for x in range(a, b + 1):
-            nx = x + dx
-            if 0 <= nx < len(out):
-                out[nx] = row[x]
-    return ''.join(out)
-
-
 def _runs(row):
     out = []
     run = None
@@ -72,18 +60,88 @@ def _runs(row):
     return out
 
 
-def step(rows, moves, lift_rows=(), leg_start=24):
-    """Derive the walking frame: the legs swing, everything above the waist holds.
+def step(rows, moves, lift=None, leg_start=24):
+    """One contact of a stride: the two legs move in opposite directions, and the
+    leg named by `lift` comes off the ground.
 
-    The upper body is untouched on purpose -- a walk cycle that bobs the head
-    reads as a nod, and the arms here are inside the tunic silhouette anyway.
+    The old frame splayed both legs out and then drew both back in, so the pair
+    moved as one mass and every walk read as a single leg going round. A contact
+    has to show one foot planted and one lifted: the legs take separate offsets,
+    and the lifted leg's bottom two rows are dropped so the boot leaves the floor.
+    The stand cell between the two contacts is the pass, with the whole body a
+    pixel up.
     """
+    # The lowest row each leg reaches in the standing cell, so a lifted foot comes
+    # off the floor whatever height the body stands at.
+    lows = {}
+    for y in range(leg_start, len(rows)):
+        for i in range(len(_runs(rows[y]))):
+            lows[i] = y
     out = list(rows[:leg_start])
     for y in range(leg_start, len(rows)):
-        out.append(shift_segments(rows[y], moves))
-    for y in lift_rows:
-        if y < len(out):
-            out[y] = '.' * len(out[y])
+        # Each leg is painted from the span it occupies in the standing cell. Two
+        # legs that touch once they have moved must not be read back as one run,
+        # which is why this does not shift the row and then erase from the result.
+        line = ['.'] * len(rows[y])
+        for i, (a, b) in enumerate(_runs(rows[y])):
+            if lift is not None and i == lift and y >= lows.get(lift, len(rows)) - 1:
+                continue
+            dx = moves[i] if i < len(moves) else 0
+            for x in range(a, b + 1):
+                nx = x + dx
+                if 0 <= nx < len(line):
+                    line[nx] = rows[y][x]
+        out.append(''.join(line))
+    return out
+
+
+def stride(rows, split, lift='neg', leg_start=24):
+    """A profile stride: the standing leg is painted twice, once forward and once
+    back.
+
+    A profile cannot show two legs side by side, so both contacts are built from
+    the one leg a profile can draw. The offset grows from nothing at the hip, which
+    keeps the thighs together and separates only the feet, and the boot of the leg
+    named by `lift` is cut short where it leaves the ground. That lifted boot is
+    the whole difference between the two contacts -- the legs themselves occupy the
+    same span in both, as they do in a real stride seen from the side.
+    """
+    low = leg_start
+    for y in range(leg_start, len(rows)):
+        if _runs(rows[y]):
+            low = y
+    # The row where the leg stops being a leg and becomes a foot: the first one
+    # drawn wider than the one above it. A skirt has no such row, and its whole
+    # band swings.
+    first = _runs(rows[leg_start])
+    ref = first[0][1] - first[0][0] if first else 0
+    foot = leg_start
+    for y in range(leg_start, low + 1):
+        runs = _runs(rows[y])
+        if runs and runs[0][1] - runs[0][0] > ref:
+            foot = y
+            break
+    knee = max(1, foot - leg_start)
+    out = list(rows[:leg_start])
+    for y in range(leg_start, len(rows)):
+        runs = _runs(rows[y])
+        if not runs:
+            out.append(rows[y])
+            continue
+        line = ['.'] * len(rows[y])
+        # The trailing leg goes down first, so the leading leg's outline keeps the
+        # edge where the two overlap.
+        for side in ('neg', 'pos'):
+            if side == lift and y >= low - 1:
+                continue
+            d = -split if side == 'neg' else split
+            shift = d if y >= foot else int(round(d * (y - leg_start) / knee))
+            for a, b in runs:
+                for x in range(a, b + 1):
+                    nx = x + shift
+                    if 0 <= nx < len(line):
+                        line[nx] = rows[y][x]
+        out.append(''.join(line))
     return out
 
 
@@ -237,10 +295,10 @@ ROBED_SIDE = ADULT_SIDE[:24] + [
     '.....kTTTTTTTTTTk.......',
     '.....kTTTTTTTTTTk.......',
     '.....kttttttttttk.......',
-    '......kBBBBk............',
-    '......kBBBBk............',
-    '......kBBBBk............',
-    '......kkkkk.............',
+    '.......kBBk.............',
+    '.......kBBk.............',
+    '.......kBBk.............',
+    '.......kkkk.............',
 ]
 
 # A child: shorter than an adult, and the head is wider than the shoulders --
@@ -271,13 +329,13 @@ CHILD_FRONT = [
     '.......kTTTTTTTTk.......',
     '........kTTTTTTk........',
     '........kLLLLLLk........',
-    '........kLLkkLLk........',
-    '........kLLkkLLk........',
-    '........kLLkkLLk........',
-    '.......kBBBkkBBBk.......',
-    '.......kBBBkkBBBk.......',
-    '.......kBBBkkBBBk.......',
-    '.......kkkkkkkkkk.......',
+    '........kLLk.kLLk.......',
+    '........kLLk.kLLk.......',
+    '........kLLk.kLLk.......',
+    '.......kBBBk.kBBBk......',
+    '.......kBBBk.kBBBk......',
+    '.......kBBBk.kBBBk......',
+    '.......kkkkk.kkkkk......',
     '........................',
 ]
 
@@ -853,28 +911,36 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
            sack=False, body='adult', faces=(), bearded=False, staff=False,
            sash=None, sash_color=None, hands=False, halo=False,
            satchel=False, expression=None, extra_legend=None):
+    # The row where the stride starts, front view and profile. A figure that wears
+    # a skirt has no legs to swing, only boots below the hem, so its two contacts
+    # are told apart by which boot leaves the floor.
     leg_start = 24
+    side_leg_start = 24
     if body == 'adult':
         front, side = ADULT_FRONT, ADULT_SIDE
         head_rows = (3, 12)
     elif body == 'woman':
         front, side = WOMAN_FRONT, ADULT_SIDE
         head_rows = (3, 12)
+        leg_start = 28
     elif body == 'robed':
         front, side = ROBED_FRONT, ROBED_SIDE
         head_rows = (3, 12)
+        leg_start, side_leg_start = 28, 28
     elif body == 'judge':
         front, side = JUDGE_FRONT, JUDGE_SIDE
         head_rows = (3, 12)
+        leg_start, side_leg_start = 28, 28
     elif body == 'child':
         front, side = CHILD_FRONT, CHILD_SIDE
         head_rows = (6, 14)
+        leg_start, side_leg_start = 25, 23
     elif body == 'monster':
         front, side = MONSTER_FRONT, MONSTER_SIDE
         head_rows = (6, 12)
-        # The legs leave the mass at the hips, not the waist: below row 24 the
+        # The legs leave the mass at the hips, not the waist: below row 25 the
         # furnace and the scale bands are done and only the stride moves.
-        leg_start = 25
+        leg_start = side_leg_start = 25
     else:
         raise ValueError(body)
 
@@ -938,20 +1004,21 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         legend['o'] = '#dfb04a'
         legend['y'] = '#fbeaa8'
     # Two contact poses, one per stride, with the stand cell between them as the
-    # passing pose. Without the second contact the walk is one foot hopping.
+    # passing pose. Each contact puts one leg forward and lifts the other boot, so
+    # the pair alternate instead of splaying together.
     cells = {
         'front-stand': front,
-        'front-step': step(front, [-1, 1]),
+        'front-step': step(front, [0, -1], lift=1, leg_start=leg_start),
         'front-face': face_cell or blank(),
-        'front-step2': step(front, [1, -1]),
+        'front-step2': step(front, [1, 0], lift=0, leg_start=leg_start),
         'back-stand': back,
-        'back-step': step(back, [-1, 1]),
+        'back-step': step(back, [0, -1], lift=1, leg_start=leg_start),
         'back-face': blank(),
-        'back-step2': step(back, [1, -1]),
+        'back-step2': step(back, [1, 0], lift=0, leg_start=leg_start),
         'side-stand': side,
-        'side-step': step(side, [2, -2]),
+        'side-step': stride(side, 2, lift='neg', leg_start=side_leg_start),
         'side-face': blank(),
-        'side-step2': step(side, [-2, 2]),
+        'side-step2': stride(side, 2, lift='pos', leg_start=side_leg_start),
     }
     if staff:
         for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
@@ -1074,6 +1141,120 @@ def armour(name):
 
 armour('christian_armoured')
 
+
+# ---------------------------------------------------------------------------
+# The champion: what the armoury hangs on him. The sword and the shield are the
+# two pieces Bunyan names that a walking coat cannot show, so they are drawn on a
+# figure of their own -- the duel is fought by a soldier, not by a man in grey who
+# happens to own a blade.
+# ---------------------------------------------------------------------------
+
+def shield_spans(x0, y0, w, h, face, rim, cross):
+    """A heater shield: shoulders cut a pixel, straight sides, a blunt point at the
+    foot, a rim a pixel thick and the cross of faith down the face.
+
+    From the outline rather than row by row, so the cross stays on the middle when
+    the shield is resized for the profile.
+    """
+    spans = []
+    for i in range(h):
+        y = y0 + i
+        if i == 0:
+            a, b = 1, w - 1
+        elif i == h - 2:
+            a, b = 1, w - 1
+        elif i == h - 1:
+            a, b = 2, w - 2
+        else:
+            a, b = 0, w
+        for x in range(a, b + 1):
+            edge = i == 0 or x in (a, b)
+            spans.append((y, x0 + x, x0 + x, rim if edge else face))
+    mid = x0 + w // 2
+    for i in range(1, h - 2):
+        spans.append((y0 + i, mid - 1, mid, cross))
+    for x in range(x0 + 2, x0 + w - 1):
+        spans.append((y0 + 2, x, x, cross))
+        spans.append((y0 + 3, x, x, cross))
+    return spans
+
+
+def sword_spans(x, top, guard, left, right, blade='y', grip='q', gold='o'):
+    """A sword held point up: a two-pixel blade, a gold crossguard, a wrapped grip
+    and a pommel. `left` and `right` are the ends of the guard on the cell."""
+    spans = [(y, x, x + 1, blade) for y in range(top, guard)]
+    spans.append((guard, left, right, gold))
+    spans += [(y, x, x + 1, grip) for y in range(guard + 1, guard + 4)]
+    spans.append((guard + 4, x, x + 1, gold))
+    return spans
+
+
+# A closed helm over the open-faced one the road figure wears: the crown stays, the
+# face goes, and a sight slit crosses where the eyes were. A soldier in a fight has
+# his visor down.
+CHAMPION_HELM_FRONT = [
+    (0, 11, 12, 'o'), (1, 11, 12, 'o'),
+    (5, 7, 16, 'T'), (6, 7, 16, 'T'),
+    (7, 7, 16, 'k'),
+    (8, 7, 16, 'T'),
+    (9, 7, 16, 't'),
+    (10, 7, 16, 'T'),
+    (11, 7, 16, 't'),
+    (12, 8, 15, 'T'),
+]
+CHAMPION_HELM_SIDE = [
+    (0, 11, 12, 'o'), (1, 11, 12, 'o'),
+    (5, 8, 15, 'T'), (6, 8, 15, 'T'),
+    (7, 8, 16, 'k'),
+    (8, 8, 16, 'T'),
+    (9, 8, 13, 't'),
+    (10, 8, 13, 'T'),
+    (11, 8, 13, 't'),
+]
+
+# The shield of faith on the left arm: in front the hand on our right, the heater
+# covering the breastplate's far side and standing off the body into the empty
+# columns of the cell. In profile it is the thing between him and the fiend.
+SHIELD_FRONT = shield_spans(15, 14, 7, 10, 'T', 'k', 'r')
+SHIELD_SIDE = shield_spans(15, 15, 7, 9, 'T', 'k', 'r')
+
+# The sword in the right hand: raised beside the head in front, held out ahead in
+# profile where the shield covers the grip.
+SWORD_FRONT = sword_spans(1, 4, 17, 0, 3)
+SWORD_SIDE = sword_spans(20, 3, 14, 18, 23)
+
+
+def mirror(spans):
+    """The same spans seen from behind: the cell's columns are reversed."""
+    return [(y, CELL_W - 1 - x1, CELL_W - 1 - x0, ch) for y, x0, x1, ch in spans]
+
+
+def champion(name):
+    cells = FIGURES[name]['cells']
+    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], CHAMPION_HELM_FRONT + SWORD_FRONT + SHIELD_FRONT)
+    for key in ('side-stand', 'side-step', 'side-face', 'side-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], CHAMPION_HELM_SIDE + SWORD_SIDE + SHIELD_SIDE)
+    for key in ('back-stand', 'back-step', 'back-face', 'back-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], CHAMPION_HELM_FRONT +
+                                 mirror(SWORD_FRONT) + mirror(SHIELD_FRONT))
+
+
+# The armour of God in full: the armoury's plate, a closed helm, the sword drawn
+# and the shield up. Same height, same gait, same cross on the breastplate as the
+# figure on the road, so the duel reads as the same man in a fight.
+figure('christian_champion',
+       skin='#5f3c22', skin2='#94643c', hair='#241a12', hair2='#3d2c1c',
+       tunic='#8d96a6', tunic2='#4d5566', leg='#3a4150', boot='#241a12',
+       sash=22, sash_color='#7a2a2a', faces=[FACE_STEADY],
+       extra_legend={'r': '#a3262b', 'o': '#c9a227', 'y': '#f2ecd2'})
+
+armour('christian_champion')
+champion('christian_champion')
+
 # One of the three Shining Ones who meet him at the cross: a white robe with the
 # light about the head drawn as a gold band above the crown, hands out of the
 # sleeves, and the belt at the waist that keeps a man's robe from reading as the
@@ -1166,11 +1347,29 @@ def check():
             bad += 1
         # The second contact exists so the two legs can lead in turn. If it came
         # out the same as the first, the walk is still one foot hopping.
-        for view in ('front', 'side'):
+        for view in ('front', 'back', 'side'):
             a = fig['cells'][view + '-step']
             b = fig['cells'][view + '-step2']
             if a == b:
                 print('  %s %s-step2 is identical to %s-step' % (name, view, view))
+                bad += 1
+                continue
+            # And the difference has to be the right one: the boot on the floor
+            # moves from one side of the figure to the other. Two contacts that
+            # lift the same boot are a body bobbing on one leg.
+            def lowest(cell):
+                for row in reversed(cell):
+                    if row.count('.') != CELL_W:
+                        return row
+                return ''
+            on_a = [x for x, c in enumerate(lowest(a)) if c != '.']
+            on_b = [x for x, c in enumerate(lowest(b)) if c != '.']
+            if not on_a or not on_b:
+                print('  %s %s has a contact with no foot on the floor' % (name, view))
+                bad += 1
+                continue
+            if abs(sum(on_a) / len(on_a) - sum(on_b) / len(on_b)) < 2:
+                print('  %s %s contacts keep the same foot down' % (name, view))
                 bad += 1
         # An expression swaps only the head, so the face cell must keep the
         # standing silhouette exactly. A patch cut for another body leaves the

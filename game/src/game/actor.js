@@ -164,7 +164,10 @@
       // The cell width comes from the cast entry, because a carriage and a
       // chicken are the same kind of image and only the numbers differ.
       const cw = a.cellW || 0;
-      const chh = a.cellH || SPR_H;
+      // A strip is one row of cells, so its cell is as tall as the image unless
+      // the cast says otherwise. Reading 32 here chopped the 48-px cage, the
+      // 56-px stake, the 64-px giant and the 16-px hoop into a legacy 16x24 cell.
+      const chh = a.cellH || (cw > 0 ? img.height : SPR_H);
       const strip = !sheet && cw > 0 && img.height === chh && img.width % cw === 0;
       const w = strip ? cw : (sheet ? SPR_W : 16);
       const h = strip ? chh : (sheet ? SPR_H : 24);

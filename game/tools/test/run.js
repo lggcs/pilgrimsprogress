@@ -1181,6 +1181,23 @@ async function main() {
   // The duel, played the way the book plays it: shield against the dart, sword
   // against the rush, three times.
   check('the duel starts in the valley', g.battle.start());
+
+  // Bunyan arms him before he comes down into the valley, so the duel must ask for
+  // the champion sheet -- the man with the sword drawn and the shield up -- and not
+  // the coat he walked out of the House Beautiful in.
+  const duelSprites = [];
+  const realImg = g.assets.img;
+  g.assets.img = function (n) { duelSprites.push(n); return realImg.call(g.assets, n); };
+  const duelCtx = makeCtx(new StubCanvas(480, 270));
+  try {
+    g.battle.draw(duelCtx);
+  } finally {
+    g.assets.img = realImg;
+  }
+  check('the duel draws Christian in the whole armour of God',
+    duelSprites.indexOf('christian_champion') === 0,
+    duelSprites.join(' ') || 'nothing drawn');
+
   let duelGuard = 0;
   while (g.battle.active && duelGuard++ < 300) {
     g.battle.update(1 / 30);
@@ -2432,7 +2449,7 @@ async function main() {
     'shepherd'];
   figures.forEach((n) => {
     const img = g.assets.img(n);
-    check('sheet ' + n + ' is a 72x96 nine-cell sheet',
+    check('sheet ' + n + ' is a 96x96 twelve-cell sheet',
       !!img && img.width === g.actor.SHEET_W && img.height === g.actor.SHEET_H,
       img ? img.width + 'x' + img.height : 'no image');
   });
@@ -2511,6 +2528,20 @@ async function main() {
   check('a 16x24 image still blits its whole cell, centred in the 24x32 frame',
     calls.length === 1 && calls[0].join(',') === '0,0,16,24,32,48', JSON.stringify(calls));
   delete g.assets.images.legacy_probe;
+
+  // The fair's furniture is a strip with a declared width and no declared height,
+  // so the cell has to be the image's own height. Reading the 32-px figure cell
+  // there cut the 48-px cage and the 56-px stake down to a 16x24 box and squashed
+  // them flat on the level.
+  [['cage', 48], ['stake', 48], ['stocks', 32], ['hoop', 16]].forEach(([n, w]) => {
+    const img = g.assets.img(n);
+    const furniture = g.actor.make({ id: n, sprite: n, x: 100, y: 100, cellW: w, block: false, radius: 0 });
+    calls.length = 0;
+    g.actor.draw(probeCtx, furniture, { x: 0, y: 0, zoom: 2 });
+    check('the ' + n + ' blits its own cell, not a 16x24 box',
+      !!img && calls.length === 1 && calls[0][2] === w && calls[0][3] === img.height,
+      (img ? img.width + 'x' + img.height : 'no image') + ' -> ' + JSON.stringify(calls[0] || null));
+  });
 
   // The room has to wear the scene: the expression is only worth drawing if the
   // figure the conversation is about actually shows it, and only that figure.

@@ -234,17 +234,22 @@
     },
 
     _figures(ctx) {
-      const ch = PG.assets.img('christian_raiment');
+      // The duel is fought in the whole armour of God, so it draws the champion: the
+      // same man as the soldier on the road, but with the shield of faith up and the
+      // sword drawn. The buttons ask him to catch a dart and to meet a rush, and a
+      // walker in a grey coat can do neither.
+      const ch = PG.assets.img('christian_champion') || PG.assets.img('christian_armoured') ||
+        PG.assets.img('christian_raiment');
+      // A hit shoves Apollyon back a step; a missed answer shoves Christian.
+      const push = this.phase === 'struck' && this.good ? 10 : 0;
+      const ashift = this.phase === 'struck' && !this.good ? 8 : 0;
       if (ch) {
-        ctx.drawImage(ch, 0, 0, 24, 32, 96, GROUND - 96, 72, 96);
+        ctx.drawImage(ch, 0, 0, 24, 32, 96 + ashift, GROUND - 96, 72, 96);
       }
       // Apollyon is a dragon and is drawn as one: a 48x48 cell from his own strip,
       // two frames of wing beat, at 2x so the body is a body and not a 24x32 man
       // stretched until the pixels are bricks.
       const ap = PG.assets.img('dragon');
-      // A hit shoves him back a step; a wound shoves Christian.
-      const push = this.phase === 'struck' && this.good ? 10 : 0;
-      const ashift = this.phase === 'struck' && !this.good ? 8 : 0;
       if (ap) {
         const f = Math.floor((PG.loop.time || 0) * 3.2) % 2;
         ctx.drawImage(ap, f * 48, 0, 48, 48, 292 + push, GROUND - 104, 96, 96);
@@ -259,10 +264,9 @@
         // Christian's three wounds sit on him as marks, not as a health bar.
         for (let i = 0; i < this.wounds; i++) {
           ctx.fillStyle = C.bloodLit;
-          ctx.fillRect(120 - i * 4, GROUND - 70 + i * 16, 3, 3);
+          ctx.fillRect(120 - i * 4 + ashift, GROUND - 70 + i * 16, 3, 3);
         }
       }
-      void ashift;
     },
 
     _tellBar(ctx) {
