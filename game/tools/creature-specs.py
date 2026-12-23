@@ -532,6 +532,116 @@ def candle():
             'frames': [rows_of(lit), rows_of(half), rows_of(guttering), rows_of(out)]}
 
 
+def stall():
+    """A market stall, 48x32: a trestle counter under a striped awning, the
+    morning's goods out on it and a crate of apples at its foot. One frame -- a
+    stall does not walk -- drawn in side view so it stands along the pavement the
+    way the cart does, and low enough that the crowd behind it is still a crowd."""
+    g = canvas(48, 32)
+
+    # the poles, and the canvas they hold over the goods
+    rect(g, 4, 9, 5, 31, 'e')
+    rect(g, 42, 9, 43, 31, 'e')
+    px(g, 4, 9, 'c')
+    px(g, 42, 9, 'c')
+
+    # wool red and linen, a pale ridge along the top, a scalloped hem: a plain bar
+    # over a counter is a shop sign, not a market
+    rect(g, 3, 3, 44, 8, 'm')
+    for x0 in (9, 21, 33):
+        rect(g, x0, 3, x0 + 7, 8, 'l')
+    rect(g, 3, 3, 44, 3, 'c')
+    for x in range(4, 44, 4):
+        px(g, x, 9, 'm')
+        px(g, x + 1, 9, 'l')
+        px(g, x + 2, 9, 'm')
+        px(g, x, 10, 'l')
+        px(g, x + 2, 10, 'l')
+
+    # the counter: a plank with the light along its top edge, on two legs and a
+    # brace, standing on the pavement
+    rect(g, 7, 19, 41, 21, 'e')
+    rect(g, 7, 19, 41, 19, 'c')
+    rect(g, 8, 22, 10, 31, 's')
+    rect(g, 38, 22, 40, 31, 's')
+    rect(g, 11, 26, 37, 26, 's')
+
+    # the goods: a basket of apples, a cheese with a wedge out of it, a heap of
+    # onions and a loaf, because a stall with one thing on it is a shop window
+    rect(g, 12, 15, 20, 18, 'c')
+    rect(g, 13, 14, 19, 14, 's')
+    px(g, 13, 12, 'r'); px(g, 15, 12, 'r'); px(g, 17, 12, 'r'); px(g, 19, 13, 'r')
+    px(g, 14, 11, 'r'); px(g, 16, 11, 'r'); px(g, 18, 12, 'r')
+    px(g, 12, 16, 'l')
+    px(g, 20, 17, 's')
+
+    rect(g, 24, 15, 30, 18, 'l')
+    rect(g, 24, 18, 30, 18, 'n')
+    rect(g, 24, 15, 24, 18, 'n')
+    px(g, 27, 15, 'k')
+    px(g, 28, 15, 'k')
+
+    rect(g, 32, 16, 37, 18, 'n')
+    px(g, 33, 15, 'n'); px(g, 35, 15, 'n'); px(g, 36, 14, 'c')
+    px(g, 32, 17, 'c'); px(g, 37, 17, 'c')
+
+    px(g, 21, 17, 'n')
+    px(g, 22, 17, 'n')
+    px(g, 21, 18, 'c')
+
+    # the crate at the foot of the counter, apples showing between the slats
+    rect(g, 14, 23, 22, 30, 'e')
+    rect(g, 14, 23, 22, 23, 'c')
+    px(g, 16, 24, 'r'); px(g, 18, 24, 'r'); px(g, 20, 24, 'r')
+    rect(g, 14, 26, 22, 26, 's')
+    rect(g, 14, 29, 22, 29, 's')
+
+    return {'cellw': 48, 'h': 32, 'frames': [rows_of(g)]}
+
+
+def hoop():
+    """A boy's iron hoop, 16x16: a thin ring with one bright knot of iron so the
+    eye can see which way it is going. Frame two has carried the knot a quarter of
+    the way round, and that is the whole of the animation -- the wheel is round."""
+    def build(kx, ky):
+        g = canvas(16, 16)
+        ring(g, 8, 8, 7, 'e')
+        for y in range(16):
+            for x in range(16):
+                d = ((x - 8) ** 2 + (y - 8) ** 2) ** 0.5
+                if 5.8 < d <= 7 and (x - 8) + (y - 8) > 3:
+                    px(g, x, y, 's')     # the far side of the ring, in shade
+        px(g, kx, ky, 'l')
+        px(g, kx, ky + 1, 'l')
+        return rows_of(g)
+    return {'cellw': 16, 'h': 16,
+            'frames': [build(8, 1), build(14, 8)]}
+
+
+def bucket():
+    """A well pail, 16x16: staved oak with two iron hoops and the rope going up out
+    of the frame. Frame one comes up brimming, frame two hangs empty -- which is
+    how a well reads as being worked rather than as a circle of stones."""
+    def build(full):
+        g = canvas(16, 16)
+        px(g, 8, 0, 'l'); px(g, 8, 1, 'l'); px(g, 8, 2, 'l'); px(g, 8, 3, 'l')
+        px(g, 8, 4, 'n')
+        rect(g, 4, 6, 11, 13, 'e')
+        rect(g, 4, 6, 11, 6, 'c')
+        rect(g, 4, 8, 11, 8, 't')
+        rect(g, 4, 11, 11, 11, 't')
+        rect(g, 4, 13, 11, 13, 's')
+        px(g, 3, 7, 'c'); px(g, 12, 7, 'c')
+        px(g, 3, 12, 'c'); px(g, 12, 12, 'c')
+        if full:
+            rect(g, 5, 7, 10, 7, 'U')
+            px(g, 6, 8, 'V'); px(g, 9, 8, 'V')
+        else:
+            rect(g, 5, 7, 10, 7, 'k')
+        return rows_of(g)
+    return {'cellw': 16, 'h': 16, 'frames': [build(True), build(False)]}
+
+
 CREATURES = {
     'dog': dog(),
     'cat': cat(),
@@ -540,6 +650,9 @@ CREATURES = {
     'burden': burden(),
     'handcart': handcart(),
     'candle': candle(),
+    'stall': stall(),
+    'hoop': hoop(),
+    'bucket': bucket(),
 }
 
 

@@ -588,6 +588,12 @@
         PG.book.update(dt);
         return;
       }
+      // The loading takes the yard the same way: the carter waits, the lantern
+      // burns, and the dreamer does not walk out from under the sacks.
+      if (PG.sacks && PG.sacks.active) {
+        PG.sacks.update(dt);
+        return;
+      }
 
       const p = this.player;
 
@@ -625,7 +631,7 @@
         // A street with nobody moving in it is a backdrop. The cast may ask to
         // drift inside a box (a queue outside a shop, a hen in a yard) or to walk
         // a line and turn round (a carriage down the middle of the road).
-        if (!this.talking) this.roam(a, dt);
+        if (!this.talking) this.roam(a, dt, p);
         PG.actor.update(a, dt, this);
         // A thing thrown ends when it arrives: the burden has no home to walk
         // back to, and an actor left standing at the tomb mouth would be a sack
@@ -672,6 +678,16 @@
         if (Math.hypot(at.x - p.x, at.y - p.y) < 16) {
           this.pendingUse = null;
           this.useProp(pr);
+        }
+      }
+
+      if (this.pendingAnswer) {
+        const pr = this.pendingAnswer;
+        const at = pr.stand || { x: pr.x + 8, y: pr.y + 26 };
+        if (Math.hypot(at.x - p.x, at.y - p.y) < 14) {
+          this.pendingAnswer = null;
+          this.haltPlayer();
+          this.startScene(pr.answer);
         }
       }
 
@@ -828,6 +844,10 @@
         if (!PG.book.start()) this.startScene('look.parlour.book');
         return true;
       }
+      if (pr.use === 'sacks') {
+        if (!PG.sacks.start()) this.startScene('look.stable.cart');
+        return true;
+      }
       if (pr.scene) return this.startScene(pr.scene);
       if (pr.look) return this.startScene('look.' + pr.id);
       return false;
@@ -866,14 +886,41 @@
 
     // Idle life. A wanderer picks a fresh spot inside its box whenever it has
     // arrived and has stood a moment; a patroller walks a line, turns, and comes
-    // back. Both go through the same pathfinder the player uses, so a villager
-    // never walks through a wall or off the kerb.
-    roam(a, dt) {
+    // back; a route is a short list of places it has business at, each with the
+    // time it stands there before going on -- which is how a street of errands
+    // reads as work and not as drift. All three go through the same pathfinder
+    // the player uses, so a villager never walks through a wall or off the kerb.
+    roam(a, dt, p) {
+      // Hens, and anything else with no errand: it does not go anywhere in
+      // particular until something comes at it, and then it goes quickly.
+      if (a.flee && p) {
+        const d = Math.hypot(a.x - p.x, a.y - p.y);
+        if (d < a.flee.r && !a.path.length) {
+          const ang = Math.atan2(a.y - p.y, a.x - p.x) + (Math.random() - 0.5) * 0.7;
+          const w = a.wander || { x0: a.x - 72, x1: a.x + 72, y0: a.y - 40, y1: a.y + 40 };
+          a.speedMul = a.flee.speed || 2.4;
+          PG.actor.moveTo(a,
+            PG.util.clamp(a.x + Math.cos(ang) * 68, w.x0, w.x1),
+            PG.util.clamp(a.y + Math.sin(ang) * 44, w.y0, w.y1), this);
+          return;
+        }
+        if (d > a.flee.r * 2) a.speedMul = 1;
+      }
+      if (a.route && a.route.length) {
+        if (a.path.length) return;
+        a.wait = (a.wait || 0) - dt;
+        if (a.wait > 0) return;
+        const r = a.route;
+        const pt = r[(a.routeI || 0) % r.length];
+        a.routeI = ((a.routeI || 0) + 1) % r.length;
+        a.wait = PG.actor.moveTo(a, pt.x, pt.y, this) ? (pt.wait || 0) : 0.5;
+        return;
+      }
       if (a.patrol) {
         if (a.path.length) return;
-        const p = a.patrol;
-        const toward = p.dir >= 0 ? p.x1 : p.x0;
-        if (PG.actor.moveTo(a, toward, p.y, this)) p.dir = -p.dir;
+        const p2 = a.patrol;
+        const toward = p2.dir >= 0 ? p2.x1 : p2.x0;
+        if (PG.actor.moveTo(a, toward, p2.y, this)) p2.dir = -p2.dir;
         return;
       }
       if (!a.wander) return;
@@ -926,6 +973,7 @@
 
     tap(p) {
       if (PG.book && PG.book.active) return PG.book.tap(p);
+      if (PG.sacks && PG.sacks.active) return PG.sacks.tap(p);
       if (this.talking || this.fadeDir) return false;
       const w = PG.camera.toWorld(p);
       this.exitWalking = false;
@@ -971,6 +1019,22 @@
           } else {
             PG.actor.moveTo(this.player, at ? at.x : best.x, at ? at.y : best.y + 24, this);
             this.pendingUse = best;
+          }
+          return true;
+        }
+        // A door in a terrace is answered from inside, not opened: the street has
+        // thirteen of them and only one leads anywhere, so the rest say a line
+        // through the wood and stay shut.
+        if (best.answer) {
+          const near = at
+            ? Math.hypot(at.x - this.player.x, at.y - this.player.y) < 30
+            : Math.hypot(best.x + 8 - this.player.x, best.y + 26 - this.player.y) < 30;
+          if (near) {
+            this.haltPlayer();
+            this.startScene(best.answer);
+          } else {
+            PG.actor.moveTo(this.player, at ? at.x : best.x + 8, at ? at.y : best.y + 26, this);
+            this.pendingAnswer = best;
           }
           return true;
         }
@@ -1042,6 +1106,7 @@
 
       if (PG.slough.active) PG.slough.draw(ctx);
       if (PG.book && PG.book.active) PG.book.draw(ctx);
+      if (PG.sacks && PG.sacks.active) PG.sacks.draw(ctx);
 
       // A phone has no arrow keys and its screen edge belongs to the browser, so
       // the way on gets a button: tap it and the dreamer walks out.

@@ -509,7 +509,7 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 10 zones', zoneIds.length === 10, zoneIds.join(', '));
+  check('has 11 zones', zoneIds.length === 11, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
@@ -696,7 +696,7 @@ async function main() {
   const stranded = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
   check('every villager, animal and carriage stands on open ground',
     stranded.length === 0, stranded.map((a) => a.id + '@' + a.x + ',' + a.y).join(' '));
-  const roamers = g.world.actors.filter((a) => a.wander || a.patrol);
+  const roamers = g.world.actors.filter((a) => a.wander || a.patrol || a.route);
   check('most of the street is doing something', roamers.length >= 8,
     roamers.length + ' of ' + g.world.actors.length);
   const roadRow = Math.floor(g.world.player.y / g.TILE);
@@ -990,6 +990,99 @@ async function main() {
     wrapped === 0, wrapped + ' of ' + quoted + ' too long');
   book.stop();
   g.dlg.end();
+
+  section("the carter's yard");
+  g.flags.reset();
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const gate = g.world.props.find((pr) => pr.enter === 'act1.stable');
+  check('a second door in the row opens into the carter\'s yard', !!gate,
+    g.world.props.filter((pr) => pr.enter).map((pr) => pr.enter).join(' '));
+  check('the yard gate stands on ground a man can reach',
+    !!gate && !g.world.isSolidPx(gate.stand.x, gate.stand.y));
+  const stable = g.content.getZone('act1.stable');
+  check('the yard is an interior at 2x', stable.kind === 'interior' && stable.zoom === 2,
+    stable.kind + ' ' + stable.zoom);
+  check('the yard lets him back out to the street', stable.exitTo === 'act1.street');
+  check('coming out of the yard puts him under the gate',
+    Math.abs(stable.exitSpawn.y - gate.stand.y) < 2 &&
+    Math.abs(stable.exitSpawn.x - gate.stand.x) < 2,
+    stable.exitSpawn.x + ',' + stable.exitSpawn.y);
+  // The barrow is not a decoration: it stands at the draper's door long enough to
+  // be loaded, which is the street's one long stop.
+  const barrow = g.world.actors.find((a) => a.id === 'cart');
+  check('the barrow stands at the draper\'s door to be loaded',
+    !!barrow && !!(barrow.route || []).find((pt) => pt.wait >= 6),
+    barrow && barrow.route ? barrow.route.map((pt) => pt.wait).join(' ') : 'no route');
+
+  g.world.load('act1.stable', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the yard is its two authored rooms, not a generated screen',
+    g.world.map.w === 26 && g.world.map.h === 9,
+    g.world.map.w + 'x' + g.world.map.h);
+  check('the dreamer starts the yard on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y),
+    g.world.player.x + ',' + g.world.player.y);
+  const yardStuck = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
+  check('the carter, the lad and the cart stand on open boards',
+    yardStuck.length === 0, yardStuck.map((a) => a.id + '@' + a.x + ',' + a.y).join(' '));
+  const loadProp = g.world.props.find((pr) => pr.use === 'sacks');
+  check('the bed of the cart is the button, and its stand is reachable',
+    !!loadProp && !g.world.isSolidPx(loadProp.stand.x, loadProp.stand.y));
+  const sacks = g.sacks;
+  check('the loading waits in the yard', sacks.start() === true && sacks.active);
+  const sackRow = sacks.layoutRow();
+  check('five sacks stand on the floor', sackRow.length === 5,
+    sackRow.length + ' sacks');
+  const sackSlots = sacks.layoutSlots();
+  check('the bed has five places, the floor of it first',
+    sackSlots.length === 5 && sackSlots[0].y > sackSlots[4].y,
+    sackSlots.map((s) => s.y).join(' '));
+  check('every sack is a fat target a thumb can find',
+    sackRow.every((r) => r.w >= 36 && r.h >= 36));
+  const byWeight = sackRow.slice().sort((a, b) => sacks.data[b.i].w - sacks.data[a.i].w);
+  const lightest = byWeight[byWeight.length - 1];
+  sacks.tap({ x: lightest.x + 4, y: lightest.y + 4 });
+  check('a light sack on the bottom of the bed costs a whole burn state',
+    sacks.verdict === -1 && sacks.state() === 2 && sacks.placed.length === 0,
+    sacks.burn + ' ' + sacks.placed.length);
+  sacks.update(2);
+  check('the sack goes back on the floor', sacks.verdict === 0 && sacks.layoutRow().length === 5);
+  // Let the lantern run out: the yard ends the chore itself rather than failing it.
+  sacks.update(25);
+  check('the lantern is the clock', sacks.verdict === 2, sacks.verdict);
+  sacks.update(2);
+  check('a dark yard leaves the cart half loaded',
+    sacks.active === false && g.flags.has('halfLoad') && !g.flags.has('loadedCart'));
+  check('the carter answers the dark with his own scene',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.stable.half',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+  check('the loading cannot be begun twice on the same cart', sacks.start() === false);
+
+  // The real run: five sacks, heaviest first, no mistake.
+  g.flags.reset();
+  sacks.stop();
+  check('the yard opens again on a fresh run', sacks.start() === true);
+  let loaded = 0;
+  for (let k = 0; k < 5; k++) {
+    const row = sacks.layoutRow();
+    let heavy = row[0];
+    row.forEach((r) => { if (sacks.data[r.i].w > sacks.data[heavy.i].w) heavy = r; });
+    sacks.tap({ x: heavy.x + 4, y: heavy.y + 4 });
+    if (sacks.verdict === 1) loaded++;
+    sacks.update(1);
+  }
+  check('five right sacks fill the bed', loaded === 5 && sacks.placed.length === 5,
+    loaded + ' of 5');
+  sacks.update(2);
+  check('a full load sets the flag the street reads',
+    sacks.active === false && g.flags.has('loadedCart') && !g.flags.has('halfLoad'));
+  check('the carter has a word for a good load',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.stable.loaded',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+  g.flags.reset();
 
   section('settings: 2x text');
   g.flags.reset();

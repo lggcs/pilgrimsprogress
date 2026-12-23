@@ -18,6 +18,12 @@
     woman: { name: 'The Woman at the Door', sprite: 'street_woman' },
     dame: { name: "The Draper's Wife", sprite: 'street_woman' },
     neighbour: { name: 'The Neighbour', sprite: 'pliable' },
+    // The terrace doors are answered from behind the wood: a miller's wife, a
+    // shoemaker with his hammer still up, a child at the letterbox, and a man at
+    // an upstairs window who has read the book and is not ready.
+    miller: { name: "The Miller's Wife", sprite: 'street_woman' },
+    shoe: { name: 'The Shoemaker', sprite: 'street_man' },
+    reader: { name: 'The Man at the Window', sprite: 'street_man' },
     // The three who come to him at the cross, and speak in the order Bunyan
     // gives them: the first forgives, the second clothes, the third marks and
     // hands him the roll.

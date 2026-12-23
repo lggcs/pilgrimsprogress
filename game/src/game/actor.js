@@ -39,6 +39,12 @@
         cellH: def.cellH || 0,
         wander: def.wander || null,
         patrol: def.patrol || null,
+        // A place it has business at, in order, each with the time it stands
+        // there; and what makes a hen a hen -- it goes where it likes until
+        // something comes at it.
+        route: def.route || null,
+        flee: def.flee || null,
+        routeI: 0,
         wait: 0,
         block: def.block !== false,
         radius: def.radius || 22,

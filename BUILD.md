@@ -85,6 +85,13 @@ holds still when it stops. That is the whole animation: two frames, no tween,
 which is what pixel art wants. `python3 tools/creature-specs.py verify
 assets/sprites/carriage.png carriage` diffs the export against the spec.
 
+The street's working props are strips too, because a 48×32 market counter or a
+barrow cannot be a cast sprite and must not cost a legend character from the tile
+atlas: `handcart.png` (96×32, two 48-wide frames), `stall.png` (48×32, awning,
+counter and goods), `hoop.png` (32×16, two frames, the knot rolling over) and
+`bucket.png` (32×16, brimming and empty). `tools/creature-specs.py` holds their
+pixel specs like the animals'; `verify` must print `EXACT` for each.
+
 ### The figure sheet
 
 One PNG per figure, 72×96 RGBA: three 24×32 columns by three rows.
@@ -312,7 +319,8 @@ its spec.
 ## What is playable
 
 Nine zones on the chain, in order, with flags and journal entries carrying
-state forward, and one house off it:
+state forward, and two places off it: the draper's house and the carter's yard,
+both entered from doors in the terrace.
 
 | Zone | What happens | The choice it asks |
 | --- | --- | --- |
@@ -354,7 +362,7 @@ of them can be answered.
   nothing. Each choice sets `mocked.<id>` (which changes that villager's barks) and
   writes a journal entry. Obstinate, on the plain, quotes the first mocker he heard
   answered back at him.
-- **The house.** The draper's shop door is the one door in the terrace that opens:
+- **The house.** The draper's shop door is the one house door in the terrace that opens:
   tapping it walks the dreamer to the step and fades into `act1.parlour`, two
   authored 13×9 rooms at the cottage's 2× — the shop he sells from and the parlour
   where the cloth is cut. Leaving by the shop door returns him to the same
@@ -371,6 +379,47 @@ of them can be answered.
 - The candle is a **strip sprite**, 16×24, four frames (lit, half burnt,
   guttering, snuffed), drawn at 2× in the niche; the three burn states are the
   clock the room can see.
+
+### The street at work
+
+A street of people drifting about reads as a screensaver. Three small, general
+additions make the row look like a morning:
+
+- **Errands, not drift.** An actor may declare a `route`: an ordered list of
+  places, each with the time it stands there before going on. The two wives walk
+  to the well or the stall, wait, and come back; the boy runs the row after a hoop
+  and turns at the lamp; the draper's barrow goes down the kerb, stands nine
+  seconds at his own door to be loaded, and goes on. A route loops, so the street
+  never empties or fills.
+- **Flight.** A hen with `flee` works its gutter until something comes within its
+  radius, then goes quickly for a few seconds with its speed multiplied — the one
+  difference between a hen and a decoy.
+- **Doors that answer.** A prop may carry `answer` instead of `enter`: tapping it
+  walks the dreamer to the step it declares, halts him, and starts the scene. The
+  terrace's five remaining doors answer through the wood — a chain, a hammer, a
+  letterbox, an upstairs window, and one that says nothing at all — so a row of
+  painted panels is not a row of doors.
+- **Goods in the road.** Two market stalls stand off the kerb, each with a keeper
+  behind the counter who works a two-tile beat and calls her prices; the stalls are
+  strip sprites, which is how a 48×32 counter gets into a street without taking a
+  legend character from the tile atlas.
+
+### The carter's yard
+
+The second door that opens is the carter's yard, at column 66: an authored two-room
+interior (the cart-house he backs the cart into, and the stall end where the
+harness hangs) at the cottage's 2×, leaving him under the same gate he came in by.
+
+- In the cart-house the bed of the cart is the button. Tapping it starts **the
+  loading**, a full-screen minigame: five sacks on the floor, each with its weight
+  chalked on the neck, and five places in the bed. Tapping a sack lifts it; the
+  heaviest remaining sack goes on the floor of the bed, the lightest on top, because
+  a load that is built the other way walks off its own tail on the first hill.
+- The lantern in the doorway is the clock, in three states of 10 s. A sack set down
+  out of order comes off again and costs a whole state; a right one costs a beat.
+  Five right sacks set `loadedCart`; a spent lantern leaves the cart half loaded and
+  sets `halfLoad`. Neither can be reached twice, and there is no game over — the
+  carter simply loads it himself by daylight.
 
 ## What is stubbed or deferred
 
@@ -468,6 +517,17 @@ then drives the real game loop. It checks:
   with the reference he printed against it: the text and the citation are both
   checked word for word against `pilgrimsprogress/pg131.txt`, and each line is
   proved to fit its ruled row at one line of text per column of the leaf;
+- the street at work: every actor with a `route` gets a target inside the open
+  street, the barrow's route holds it at the draper's door for at least six
+  seconds, a hen flees with its speed multiplied when the dreamer comes close, and
+  a terrace door answers through the tap path (walk to the step, then the scene)
+  rather than from the middle of the road;
+- the carter's yard: the second door in the terrace opens into `act1.stable`, the
+  gate's step and the yard's return spawn are the same place, the loading offers
+  five fat targets over five bed places, a sack put down out of order costs a whole
+  lantern state and goes back on the floor, a spent lantern ends the chore with
+  `halfLoad`, five right sacks set `loadedCart`, and neither ending can be reached
+  twice;
 - walking east into the Slough sinks the player and brings Help without the
   player seeking it;
 - wading into the mire slows the player, and sinking takes seconds of walking
@@ -529,14 +589,15 @@ pilgrimsprogress/
     src/boot.js       namespace, constants, crash screen
     src/core/         util layout loop input assets text render audio save stack
     src/game/         flags journal content camera tilemap nav actor dialogue
-                      minigames/slough minigames/book world
+                      minigames/slough minigames/book minigames/sacks world
     src/ui/           ui title hud dialogue-ui journal-ui map-ui settings-ui
-    src/content/act1/ z1_home … z8_gate z9_parlour z10_hill
+    src/content/act1/ z1_home … z8_gate z9_parlour z10_hill z11_stable
     src/main.js       boot, screens, update/draw routing
     assets/           font.png, tiles_field.png (128×224), tiles_interior.png
                       (128×112), sprites/*.png (thirteen 72x96 sheets, a dog, a
-                      cat, a hen, an 80x48 gig, a 16x24 four-frame candle and a
-                      24x24 four-frame burden), icons/
+                      cat, a hen, an 80x48 gig, a 16x24 four-frame candle, a
+                      24x24 four-frame burden, a 96x32 handcart and the street's
+                      stall, hoop and bucket strips), icons/
     tools/            make_font.py, make_icons.py, check_art.py, art-specs.py,
                       tile-specs.py, creature-specs.py, dump-zone.js, serve.py,
                       test/run.js

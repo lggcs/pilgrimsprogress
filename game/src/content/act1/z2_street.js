@@ -153,6 +153,40 @@
     }
   });
 
+  // Every door in the terrace answers, because a row of doors that say nothing is
+  // a row of painted panels. None of them opens: the street is not his to walk
+  // into, and it tells him so in its own voices. The answer behind each door is
+  // short, because a neighbour talking through a gap in the wood has one thing to
+  // say and then shuts it.
+  function doorScene(id, lines) {
+    PG.content.scene(id, {
+      mode: 'inline',
+      entry: 'start',
+      beats: { start: lines.concat([{ end: true }]) }
+    });
+  }
+
+  doorScene('act1.door.chain', [
+    { text: 'The door opens the width of a chain and stops against it.', who: 'narrator' },
+    { text: 'We are not dressed for company, dreamer. Nor, by the look of you, are you.', who: 'miller' }
+  ]);
+  doorScene('act1.door.shoe', [
+    { text: 'A hammer stops in the middle of a stroke. The smell of hot wax comes out through the keyhole.', who: 'narrator' },
+    { text: 'You had these boots mended here in the spring. I have kept the last, in case.', who: 'shoe' }
+  ]);
+  doorScene('act1.door.child', [
+    { text: 'The letterbox lifts, and a child looks out of it at his knees.', who: 'narrator' },
+    { text: 'Is it true you saw an angel? Did he have a sword? Did he have a sword for us?', who: 'child' }
+  ]);
+  doorScene('act1.door.reader', [
+    { text: 'An upstairs window is up. A man stands at it with a finger still in a book.', who: 'narrator' },
+    { text: 'I have read it. All of it, twice. I am not ready, and I will not be hurried by a man in the road.', who: 'reader' },
+    { set: 'doorRead' }
+  ]);
+  doorScene('act1.door.shut', [
+    { text: 'Nobody answers. Behind the glass a curtain is held open by two fingers, and then let fall.', who: 'narrator' }
+  ]);
+
   PG.content.zone('act1.street', {
     name: 'The Street',
     act: 1,
@@ -187,13 +221,39 @@
       { x: 39, y: 6, rows: ['%`%'] },
       { x: 40, y: 5, rows: ['7'] },
       { x: 40, y: 4, rows: ['_'] },
-      { x: 40, y: 7, rows: ['-'] }
+      { x: 40, y: 7, rows: ['-'] },
+      // the carter's yard: the same dressed doorway further down the row, with a
+      // step of its own. A gate wide enough to take a cart needs art the atlas has
+      // not got, and a lamp either side of a yard door is how a street says there
+      // is a working yard behind it without saying so.
+      { x: 65, y: 6, rows: ['%`%'] },
+      { x: 66, y: 5, rows: ['7'] },
+      { x: 66, y: 4, rows: ['_'] },
+      { x: 66, y: 7, rows: ['-'] }
     ],
     props: [
       { id: 'well', x: 11 * PG.TILE, y: 7 * PG.TILE, look: true },
       { id: 'signpost', x: 44 * PG.TILE, y: 7 * PG.TILE, look: true },
       { id: 'draper_door', x: 40 * PG.TILE, y: 6 * PG.TILE, enter: 'act1.parlour',
-        stand: { x: 40 * PG.TILE + 8, y: 7 * PG.TILE + 12 } }
+        stand: { x: 40 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+      // The one other door in the row that opens: the carter's yard, where the
+      // cart is loaded. A street whose only door is a shop is a street with one
+      // trade in it.
+      { id: 'stable_gate', x: 66 * PG.TILE, y: 6 * PG.TILE, enter: 'act1.stable',
+        stand: { x: 66 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+      // The rest of the row answers through the wood -- a chain, a hammer, a
+      // letterbox, an upstairs window -- and one door says nothing at all. Only
+      // the draper's door opens, which is the joke the street tells about itself.
+      { id: 'door_23', x: 23 * PG.TILE, y: 3 * PG.TILE, answer: 'act1.door.chain',
+        stand: { x: 23 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+      { id: 'door_53', x: 53 * PG.TILE, y: 3 * PG.TILE, answer: 'act1.door.shoe',
+        stand: { x: 53 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+      { id: 'door_73', x: 73 * PG.TILE, y: 3 * PG.TILE, answer: 'act1.door.child',
+        stand: { x: 73 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+      { id: 'door_93', x: 93 * PG.TILE, y: 3 * PG.TILE, answer: 'act1.door.reader',
+        stand: { x: 93 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+      { id: 'door_113', x: 113 * PG.TILE, y: 3 * PG.TILE, answer: 'act1.door.shut',
+        stand: { x: 113 * PG.TILE + 8, y: 7 * PG.TILE + 12 } }
     ],
     // The neighbours, the trades, and the animals. Every one of them moves: the
     // women drift about their doors, the carter walks his round, the boy runs the
@@ -212,13 +272,25 @@
           { say: 'Run, then. Run, and mind the step.', if: ['refusedStreet'] },
           { say: 'You will be back by supper, dreamer.' }
         ],
-        wander: { x0: 31 * PG.TILE, x1: 40 * PG.TILE, y0: 6 * PG.TILE + 10, y1: 7 * PG.TILE + 14 } },
+        // Her errand: the step, the well, the step. She stands at each of them,
+        // which is what makes a street read as a morning and not as a drift.
+        route: [
+          { x: 35 * PG.TILE + 8, y: 7 * PG.TILE + 12, wait: 3.5 },
+          { x: 13 * PG.TILE, y: 7 * PG.TILE + 12, wait: 6 },
+          { x: 35 * PG.TILE + 8, y: 7 * PG.TILE + 12, wait: 2.5 }
+        ] },
       { id: 'wife_b', sprite: 'street_woman', x: 92 * PG.TILE, y: 7 * PG.TILE + 12,
         bark: [
           { say: 'I heard he had an answer for the draper. Did you hear it?', if: ['keptSilence'] },
           { say: 'She will not say it to his face, but she will say it to me.' }
         ],
-        wander: { x0: 88 * PG.TILE, x1: 98 * PG.TILE, y0: 6 * PG.TILE + 10, y1: 7 * PG.TILE + 14 } },
+        // Her errand is the stall two doors down and the step she came out of:
+        // she stands at the stall long enough to be seen choosing.
+        route: [
+          { x: 92 * PG.TILE + 8, y: 7 * PG.TILE + 12, wait: 3 },
+          { x: 88 * PG.TILE + 12, y: 8 * PG.TILE + 6, wait: 5 },
+          { x: 92 * PG.TILE + 8, y: 7 * PG.TILE + 12, wait: 4 }
+        ] },
       { id: 'carter', sprite: 'street_man', x: 45 * PG.TILE, y: 7 * PG.TILE + 12,
         scene: 'act1.mock.carter',
         bark: [
@@ -239,12 +311,18 @@
           { say: 'Take your bread and go, then.', if: ['mocked.draper'] },
           { say: 'Who will pay for the bread, neighbour?' }
         ] },
-      { id: 'boy', sprite: 'child', x: 39 * PG.TILE, y: 9 * PG.TILE + 10, speed: 66,
+      { id: 'boy', sprite: 'child', x: 39 * PG.TILE, y: 9 * PG.TILE + 10, speed: 78,
         bark: [
           { say: 'Run, run! The sky is falling!' },
           { say: 'Mad as a March hare! Mad as a March hare!' }
         ],
-        wander: { x0: 34 * PG.TILE, x1: 47 * PG.TILE, y0: 8 * PG.TILE + 6, y1: 10 * PG.TILE + 12 } },
+        // He is not drifting: he is running the length of the row after a hoop,
+        // turning at the lamp and running back, which is what a boy in a street
+        // does all morning.
+        route: [
+          { x: 47 * PG.TILE, y: 9 * PG.TILE + 10, wait: 0.5 },
+          { x: 34 * PG.TILE, y: 10 * PG.TILE + 8, wait: 0.9 }
+        ] },
       { id: 'neighbour_a', sprite: 'pliable', x: 30 * PG.TILE, y: 7 * PG.TILE + 12,
         bark: [
           { say: 'Come back, Christian. Come back and be quiet.' }
@@ -259,12 +337,69 @@
       { id: 'dog', sprite: 'dog', x: 33 * PG.TILE, y: 11 * PG.TILE + 12, cellW: 24, speed: 76,
         wander: { x0: 28 * PG.TILE, x1: 50 * PG.TILE, y0: 9 * PG.TILE, y1: 13 * PG.TILE + 12 } },
       { id: 'cat', sprite: 'cat', x: 26 * PG.TILE, y: 12 * PG.TILE + 14, cellW: 24 },
+      // The hens work the gutter and go where they like until something comes at
+      // them; then they go quickly, which is the whole difference between a hen
+      // and a decoy.
       { id: 'hen_a', sprite: 'chicken', x: 61 * PG.TILE, y: 12 * PG.TILE + 12, cellW: 24, speed: 40,
-        wander: { x0: 58 * PG.TILE, x1: 66 * PG.TILE, y0: 11 * PG.TILE, y1: 13 * PG.TILE + 10 } },
+        flee: { r: 44, speed: 2.6 },
+        wander: { x0: 57 * PG.TILE, x1: 66 * PG.TILE, y0: 11 * PG.TILE, y1: 13 * PG.TILE + 10 } },
       { id: 'hen_b', sprite: 'chicken', x: 64 * PG.TILE, y: 12 * PG.TILE + 8, cellW: 24, speed: 40,
-        wander: { x0: 58 * PG.TILE, x1: 66 * PG.TILE, y0: 12 * PG.TILE, y1: 13 * PG.TILE + 10 } },
+        flee: { r: 40, speed: 2.8 },
+        wander: { x0: 57 * PG.TILE, x1: 66 * PG.TILE, y0: 12 * PG.TILE, y1: 13 * PG.TILE + 10 } },
       { id: 'hen_c', sprite: 'chicken', x: 68 * PG.TILE, y: 12 * PG.TILE + 4, cellW: 24, speed: 40,
-        wander: { x0: 58 * PG.TILE, x1: 66 * PG.TILE, y0: 11 * PG.TILE, y1: 13 * PG.TILE + 10 } }
+        flee: { r: 48, speed: 2.4 },
+        wander: { x0: 57 * PG.TILE, x1: 66 * PG.TILE, y0: 11 * PG.TILE, y1: 13 * PG.TILE + 10 } },
+
+      // Two market stalls standing off the kerb, and the women who keep them.
+      // A street at work is a street with goods in it: apples, a cheese, onions,
+      // and somebody behind the counter to take the money.
+      { id: 'stall_a', sprite: 'stall', cellW: 48, x: 28 * PG.TILE + 24, y: 9 * PG.TILE - 4,
+        radius: 40 },
+      { id: 'keeper_a', sprite: 'street_woman', x: 26 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        bark: [
+          { say: 'Apples, two for a farthing. Two for a farthing.' },
+          { say: 'They will not sell you a thing, dreamer, but I will.' }
+        ],
+        wander: { x0: 26 * PG.TILE, x1: 27 * PG.TILE + 12, y0: 7 * PG.TILE + 8, y1: 7 * PG.TILE + 14 } },
+      { id: 'stall_b', sprite: 'stall', cellW: 48, x: 88 * PG.TILE + 24, y: 9 * PG.TILE - 4,
+        radius: 40 },
+      { id: 'keeper_b', sprite: 'street_woman', x: 91 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        bark: [
+          { say: 'Cheese, and onions out of my own garden.' },
+          { say: 'Mind the crate. Mind the crate, there.' }
+        ],
+        wander: { x0: 90 * PG.TILE, x1: 91 * PG.TILE + 12, y0: 7 * PG.TILE + 8, y1: 7 * PG.TILE + 14 } },
+
+      // The draper's barrow goes down the row with a load on it, stands at his
+      // door long enough to be loaded, and goes on: a delivery, not a decoration.
+      { id: 'cart', sprite: 'handcart', cellW: 48, x: 8 * PG.TILE, y: 11 * PG.TILE + 12,
+        speed: 34, block: false, radius: 0,
+        route: [
+          { x: 40 * PG.TILE, y: 11 * PG.TILE + 12, wait: 9 },
+          { x: 96 * PG.TILE, y: 11 * PG.TILE + 12, wait: 3 },
+          { x: 104 * PG.TILE, y: 12 * PG.TILE + 12, wait: 1.5 },
+          { x: 8 * PG.TILE, y: 12 * PG.TILE + 12, wait: 2 },
+          { x: 8 * PG.TILE, y: 11 * PG.TILE + 12, wait: 1 }
+        ] },
+
+      // The hoop the boy is after. It runs the same length of road a beat behind
+      // him, because the boy is chasing it.
+      { id: 'hoop', sprite: 'hoop', cellW: 16, x: 44 * PG.TILE, y: 9 * PG.TILE + 14,
+        speed: 92, block: false, radius: 0,
+        route: [
+          { x: 46 * PG.TILE, y: 9 * PG.TILE + 14, wait: 0.6 },
+          { x: 35 * PG.TILE, y: 10 * PG.TILE + 12, wait: 0.8 }
+        ] },
+
+      // The pail set down beside the well, lifted and set down again: it stands
+      // on the pavement where a pail can stand, because the mouth of the well is
+      // stone and a bucket hung inside it would be a bucket inside a wall.
+      { id: 'pail', sprite: 'bucket', cellW: 16, x: 10 * PG.TILE + 8, y: 7 * PG.TILE + 14,
+        block: false, radius: 0, speed: 12,
+        route: [
+          { x: 10 * PG.TILE + 8, y: 7 * PG.TILE + 14, wait: 2.4 },
+          { x: 10 * PG.TILE + 8, y: 7 * PG.TILE + 10, wait: 2.4 }
+        ] }
     ]
   });
 })(window.PG);
