@@ -43,6 +43,22 @@
     }
   });
 
+  // Hopeful is in the cell from the first night. Every argument of the castle is
+  // his in the book, and he was not on the floor of it: the one man who answers
+  // the giant reads as a voice in the dark. Tapping him is how you find him.
+  PG.content.scene('look.hopeful', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'Hopeful sits with his back to the wet wall, his wrists loose on his knees, watching the grey under the door.', who: 'narrator' },
+        { text: 'He has been talking since they were shut in, because the talking is the one thing the giant cannot lock up.', who: 'narrator' },
+        { text: 'Let us be patient, and endure a while. The time may come that may give us a happy release.', who: 'hopeful' },
+        { end: true }
+      ]
+    }
+  });
+
   // Diffidence's first counsel: beat them without any mercy.
   PG.content.scene('act4.castle.beating', {
     mode: 'stage',
@@ -556,6 +572,15 @@
       { id: 'pillar', x: 59 * T, y: 8 * T, use: true, scene: 'act4.castle.pillar',
         stand: { x: 58 * T + 8, y: 10 * T + 12 } }
     ],
-    cast: []
+    cast: [
+      // Hopeful is on the floor of the cell from the first night. He walks the
+      // middle of it, between the knife and the slot, so a tap always finds him
+      // clear of both stands; the line is short because a man paces a dungeon,
+      // he does not parade it.
+      { id: 'hopeful', sprite: 'hopeful', x: 9 * T + 8, y: 9 * T + 8,
+        speed: 26,
+        patrol: { x0: 9 * T + 8, x1: 11 * T + 8, y: 9 * T + 8, dir: 1 },
+        scene: 'look.hopeful' }
+    ]
   });
 })(window.PG);

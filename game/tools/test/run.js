@@ -1771,7 +1771,33 @@ async function main() {
   check('the castle puts the dreamer on the floor of his cell',
     !g.world.isSolidPx(g.world.player.x, g.world.player.y));
   check('the giant is a presence and not a figure in the room',
-    (castle.cast || []).length === 0);
+    (castle.cast || []).every((a) => a.sprite !== 'despair'));
+  // Hopeful is in the cell with him from the first night. The zone used to carry
+  // an empty cast while nine of its beats were his, so the one man who answers the
+  // giant was a voice with no body in the room.
+  const cellMate = (castle.cast || []).filter((a) => a.sprite === 'hopeful')[0];
+  check('Hopeful is on the floor of the cell, not only in the script',
+    !!cellMate && !g.world.isSolidPx(cellMate.x, cellMate.y) &&
+    g.world.actors.some((a) => a.id === 'hopeful'),
+    cellMate ? cellMate.x + ',' + cellMate.y : 'no hopeful in the castle cast');
+  check('tapping Hopeful opens a scene that exists',
+    !!cellMate && !!g.content.get(cellMate.scene), cellMate && cellMate.scene);
+  // A body that walks over a prop's stand steals the tap, because actors are hit
+  // before props. His line has to keep clear of every stand on the same floor.
+  const steals = [];
+  if (cellMate && cellMate.patrol) {
+    const pt = cellMate.patrol;
+    (castle.props || []).filter((p) => p.stand).forEach((p) => {
+      for (let x = pt.x0; x <= pt.x1; x += 4) {
+        if (Math.hypot(x - p.stand.x, pt.y - p.stand.y) < 26) {
+          steals.push(p.id + '@' + x);
+          break;
+        }
+      }
+    });
+  }
+  check('Hopeful never walks between the dreamer and a thing he has to tap',
+    steals.length === 0, steals.join(' '));
   check('the iron gate is the way out, and the mountains are beyond it',
     castle.exitTo === 'act5.mountains' && !!castle.exitAt &&
     castle.exitAt.x === 62 * g.TILE, castle.exitTo);
