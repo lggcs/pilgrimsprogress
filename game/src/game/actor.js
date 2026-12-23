@@ -1,14 +1,22 @@
 (function (PG) {
   'use strict';
 
-  // A sprite is one 72x96 sheet: three 24x32 columns (stand, step, the other
-  // expression) by three rows (front, back, side, drawn facing right). The six
-  // figures not yet redrawn are still single 16x24 PNGs, so the blitter reads the
-  // image size and centres a legacy frame in the same cell.
+  // A sprite is one 96x96 sheet: four 24x32 columns (stand, the stride's first
+  // contact, the expression, the stride's second contact) by three rows (front,
+  // back, side, drawn facing right). Older 72x96 three-column sheets and the six
+  // single 16x24 PNGs still load: the blitter reads the image size and picks the
+  // layout, so a figure can be redrawn without touching the rest of the cast.
   const SPR_W = 24;
   const SPR_H = 32;
-  const SHEET_W = 72;
+  const SHEET_W = 96;
   const SHEET_H = 96;
+  // Walk order: contact, passing, the other contact, passing. The stand cell is
+  // the passing pose, which is why the cycle needs it in the middle -- with only
+  // the two contacts it is a hop.
+  const WALK = [1, 0, 3, 0];
+  // Pixels of travel per walk frame. Tying the cadence to distance instead of to
+  // the clock is what stops the feet sliding when he is slowed in the mire.
+  const STRIDE = 6;
 
   const actor = {
     SPR_W,
@@ -61,15 +69,23 @@
 
     // Which cell of the sheet this actor is on. Row is the view he is seen from,
     // column is the walk frame -- and, standing still and facing the camera, the
-    // expression the story has put on him.
+    // expression the story has put on him. `lift` is the passing frame's half
+    // step: the body rises a pixel between the two contacts.
     cell(a) {
       let row = 0;
       if (a.dir === 'up') row = 1;
       else if (a.dir === 'left' || a.dir === 'right') row = 2;
+      const moving = !!(a.path && a.path.length);
       let col = 0;
-      if (a.path.length) col = Math.floor(a.bobT / 2) % 2;
-      else if (row === 0 && a.face) col = 2;
-      return { row: row, col: col };
+      let lift = 0;
+      if (moving) {
+        const f = Math.floor(a.walk || 0) % 4;
+        col = WALK[f];
+        lift = col === 0 ? 1 : 0;
+      } else if (row === 0 && a.face) {
+        col = 2;
+      }
+      return { row: row, col: col, lift: lift };
     },
 
     moveTo(a, tx, ty, world) {
@@ -111,7 +127,11 @@
       }
       a.x = nx;
       a.y = ny;
+      // Strips -- the dog, the hens, the gig -- are timed; a figure's stride is
+      // measured in ground covered, so a slowed walk shortens its steps instead
+      // of dragging its feet through them.
       a.bobT += dt * 9;
+      a.walk = ((a.walk || 0) + step / STRIDE) % 4;
       if (Math.abs(dx) > Math.abs(dy)) {
         a.dir = dx > 0 ? 'right' : 'left';
       } else {
@@ -146,6 +166,7 @@
       const h = strip ? chh : (sheet ? SPR_H : 24);
       let sx = 0;
       let sy = 0;
+      let lift = 0;
       if (strip) {
         const frames = Math.max(1, Math.round(img.width / cw));
         sx = (frames > 1 ? Math.floor(a.bobT / 2) % frames : 0) * cw;
@@ -154,14 +175,18 @@
         // the scene; the rest of the room stays neutral.
         const speaker = PG.dlg && PG.dlg.active && PG.dlg.speakerInfo ? PG.dlg.speakerInfo() : null;
         const shown = speaker && speaker.sprite === a.sprite
-          ? { dir: a.dir, path: a.path, bobT: a.bobT, face: a.face || 'troubled' }
+          ? { dir: a.dir, path: a.path, bobT: a.bobT, walk: a.walk, face: a.face || 'troubled' }
           : a;
         const c = this.cell(shown);
         sx = c.col * SPR_W;
         sy = c.row * SPR_H;
+        lift = c.lift || 0;
+        // A three-column sheet has no second contact: the far column folds back
+        // onto the first step rather than blitting whatever sits at 72.
+        if (img.width === 72 && sx > 48) sx = 24;
       }
       const dx = Math.round((a.x - w / 2 - cam.x) * z) + jiggle;
-      const dy = Math.round((a.y - h - cam.y) * z) + sinkDrop * z;
+      const dy = Math.round((a.y - h - cam.y) * z) + sinkDrop * z - lift * z;
       ctx.save();
       if (a.flip) {
         ctx.translate(dx + w * z, dy);

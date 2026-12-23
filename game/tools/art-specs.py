@@ -9,15 +9,20 @@
                                                     # optionally only a strip of it
     python3 tools/art-specs.py verify <png> <name>   # pixel-diff an export against the spec
 
-A figure is one PNG, a 3x3 grid of 24x32 cells:
+A figure is one PNG, a 3x4 grid of 24x32 cells:
 
-    row 0  front    col 0 stand   col 1 step   col 2 stand, the other expression
-    row 1  back     col 0 stand   col 1 step   (col 2 unused)
-    row 2  side     col 0 stand   col 1 step   (col 2 unused), drawn facing right
+    row 0  front    col 0 stand   col 1 step    col 2 expression   col 3 step, other foot
+    row 1  back     col 0 stand   col 1 step    col 2 unused       col 3 step, other foot
+    row 2  side     col 0 stand   col 1 step    col 2 unused       col 3 step, other foot
+                                                   (drawn facing right)
 
-The PNG must be 72x96 RGBA, straight from Pivxel export_png (scale 1). Only the
+The PNG must be 96x96 RGBA, straight from Pivxel export_png (scale 1). Only the
 front-stand cell carries a face, so an expression is that cell re-drawn; the walk
 frames keep a neutral face because a walking figure is not the one talking.
+
+The two step columns are the two contacts of one stride: the left foot forward and
+the right. The blitter walks 1 -> 0 -> 3 -> 0, so the stand cell is the passing pose
+between the contacts, which is what makes a two-frame shuffle read as a walk.
 """
 import os
 import sys
@@ -28,7 +33,8 @@ import check_art
 
 CELL_W = 24
 CELL_H = 32
-SHEET_W = CELL_W * 3
+COLS = 4
+SHEET_W = CELL_W * COLS
 SHEET_H = CELL_H * 3
 
 # Symbols are resolved per figure, so the same grid can be a linen tunic on one
@@ -931,21 +937,26 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
     if halo:
         legend['o'] = '#dfb04a'
         legend['y'] = '#fbeaa8'
+    # Two contact poses, one per stride, with the stand cell between them as the
+    # passing pose. Without the second contact the walk is one foot hopping.
     cells = {
         'front-stand': front,
         'front-step': step(front, [-1, 1]),
         'front-face': face_cell or blank(),
+        'front-step2': step(front, [1, -1]),
         'back-stand': back,
         'back-step': step(back, [-1, 1]),
         'back-face': blank(),
+        'back-step2': step(back, [1, -1]),
         'side-stand': side,
         'side-step': step(side, [2, -2]),
         'side-face': blank(),
+        'side-step2': step(side, [-2, 2]),
     }
     if staff:
-        for key in ('front-stand', 'front-step', 'front-face'):
+        for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
             cells[key] = plant_staff(cells[key], 'front')
-        for key in ('side-stand', 'side-step'):
+        for key in ('side-stand', 'side-step', 'side-step2'):
             cells[key] = plant_staff(cells[key], 'side')
     FIGURES[name] = {'legend': legend, 'cells': cells}
     return FIGURES[name]
@@ -1087,9 +1098,9 @@ figure('shepherd',
 
 # ---------------------------------------------------------------------------
 
-ORDER = ['front-stand', 'front-step', 'front-face',
-         'back-stand', 'back-step', 'back-face',
-         'side-stand', 'side-step', 'side-face']
+ORDER = ['front-stand', 'front-step', 'front-face', 'front-step2',
+         'back-stand', 'back-step', 'back-face', 'back-step2',
+         'side-stand', 'side-step', 'side-face', 'side-step2']
 
 
 def check():
@@ -1117,6 +1128,14 @@ def check():
         if s == st:
             print('  %s step frame is identical to the stand frame' % name)
             bad += 1
+        # The second contact exists so the two legs can lead in turn. If it came
+        # out the same as the first, the walk is still one foot hopping.
+        for view in ('front', 'side'):
+            a = fig['cells'][view + '-step']
+            b = fig['cells'][view + '-step2']
+            if a == b:
+                print('  %s %s-step2 is identical to %s-step' % (name, view, view))
+                bad += 1
         # An expression swaps only the head, so the face cell must keep the
         # standing silhouette exactly. A patch cut for another body leaves the
         # head off the neck or paints pixels where the body is transparent.
@@ -1149,7 +1168,7 @@ def rows(name, cell):
 
 
 def band(name, band_index, first=0, last=None):
-    """Print one 72x96 sheet row (three cells side by side) as draw_map rows.
+    """Print one 96x96 sheet row (four cells side by side) as draw_map rows.
 
     One draw_map call per sheet row keeps a 24-px cell from landing at the wrong
     x, which is the mistake that costs a redraw. A row range prints only that
@@ -1158,7 +1177,7 @@ def band(name, band_index, first=0, last=None):
     import json
     fig = FIGURES[name]
     last = CELL_H - 1 if last is None else last
-    keys = ORDER[band_index * 3:band_index * 3 + 3]
+    keys = ORDER[band_index * COLS:band_index * COLS + COLS]
     legend = {k: v for k, v in fig['legend'].items() if k != '.'}
     print('LEGEND ' + json.dumps(legend, sort_keys=True))
     print('ROWS ' + json.dumps([''.join(fig['cells'][k][y] for k in keys)
@@ -1166,7 +1185,7 @@ def band(name, band_index, first=0, last=None):
 
 
 def whole(name):
-    """Print the entire 72x96 sheet as one draw_map: all 96 rows, in sheet order.
+    """Print the entire 96x96 sheet as one draw_map: all 96 rows, in sheet order.
 
     A figure that has never been drawn needs every row, and three bands in three
     calls is three chances to draw one of them at the wrong y. One call of 96
@@ -1176,9 +1195,20 @@ def whole(name):
     fig = FIGURES[name]
     legend = {k: v for k, v in fig['legend'].items() if k != '.'}
     print('LEGEND ' + json.dumps(legend, sort_keys=True))
-    rows = [''.join(fig['cells'][k][y] for k in ORDER[r * 3:r * 3 + 3]).rstrip('.') or '.'
+    rows = [''.join(fig['cells'][k][y] for k in ORDER[r * COLS:r * COLS + COLS]).rstrip('.') or '.'
             for r in range(3) for y in range(CELL_H)]
     print('ROWS ' + json.dumps(rows))
+
+
+def sheet_rows(name):
+    """The whole sheet as (legend, rows), for a script driving Pivxel over MCP."""
+    fig = FIGURES[name]
+    legend = {k: v for k, v in fig['legend'].items() if k != '.'}
+    rows = []
+    for r in range(3):
+        for y in range(CELL_H):
+            rows.append(''.join(fig['cells'][k][y] for k in ORDER[r * COLS:r * COLS + COLS]))
+    return legend, rows
 
 
 def verify(png, name):
@@ -1188,8 +1218,8 @@ def verify(png, name):
     bad = 0
     for i, key in enumerate(ORDER):
         rows_ = fig['cells'][key]
-        ox = (i % 3) * CELL_W
-        oy = (i // 3) * CELL_H
+        ox = (i % COLS) * CELL_W
+        oy = (i // COLS) * CELL_H
         for y, row in enumerate(rows_):
             for x, ch in enumerate(row):
                 r, g, b, a = img[oy + y][(ox + x) * 4:(ox + x) * 4 + 4]
