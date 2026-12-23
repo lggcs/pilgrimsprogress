@@ -27,8 +27,8 @@
         { text: 'Is this the happiness you have told me of all this while? If we have such ill speed at our first setting out, what may we expect betwixt this and our journey\u2019s end?', who: 'pliable' },
         { text: 'May I get out again with my life, you shall possess the brave country alone for me.', who: 'pliable' },
         { sfx: 'splash' },
-        { set: 'pliableGone' },
-        { text: 'He gave a desperate struggle or two, and got out of the mire on that side of the slough which was next to his own house: so away he went, and Christian saw him no more.', who: 'narrator' },
+        // He does not leave here: he is still in the mire beside Christian, and
+        // climbs out on his own side only when Help has drawn Christian clear.
         { text: 'The mire is deep. Move deliberately; hurry, and you will sink. The far bank is east.', who: 'narrator' },
         { end: true }
       ]
@@ -57,6 +57,10 @@
       ],
       ground: [
         { text: 'He gave him his hand, and drew him out, and set him upon sound ground, and bid him go on his way. [Ps. 40:2]', who: 'narrator' },
+        // Pliable is drawn out at the same moment, on his own side, and goes home
+        // -- the figure walks west off the map as this page is read.
+        { sfx: 'splash' },
+        { text: 'Pliable gave a desperate struggle or two, and got out of the mire on that side of the slough which was next to his own house: so away he went, and Christian saw him no more.', who: 'narrator' },
         { choice: {
           prompt: 'Help is still holding your arm.',
           options: [
@@ -104,6 +108,20 @@
     tileset: 'field',
     mechanic: 'slough',
     helpScene: 'act1.slough.help',
+    stonesScene: 'act1.slough.stones',
+    // The causeway Help speaks of: broad flat stones down the middle of the road,
+    // jogged where the old masons had to skirt a pool. The engine stamps these
+    // when Help draws him out (and again on any later visit), so the line is
+    // there to follow and the mire off it still takes the feet.
+    causeway: [
+      { x: 30, y: 10, w: 16 },
+      { x: 45, y: 9, w: 7 },
+      { x: 51, y: 10, w: 16 },
+      { x: 66, y: 11, w: 8 },
+      { x: 73, y: 10, w: 16 },
+      { x: 88, y: 9, w: 8 },
+      { x: 95, y: 10, w: 25 }
+    ],
     screens: [
       { kind: 'plain', seed: 51 },
       { kind: 'mire', seed: 52 },
@@ -134,6 +152,17 @@
     exitTo: 'act1.wiseman',
     props: [
       { id: 'stones', x: 34 * PG.TILE, y: 9 * PG.TILE, look: true }
+    ],
+    cast: [
+      // He followed Christian into the mire and goes down beside him. Once Help
+      // has drawn Christian out, he climbs the near bank and walks west off the
+      // map; `pliableGone` keeps him out of any later visit.
+      {
+        id: 'pliable', sprite: 'pliable',
+        x: 40 - 26, y: 10 * PG.TILE + 10,
+        follow: { gap: 26 }, speed: 62, block: false,
+        not: ['pliableGone']
+      }
     ]
   });
 })(window.PG);

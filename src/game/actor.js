@@ -52,6 +52,15 @@
         // something comes at it.
         route: def.route || null,
         flee: def.flee || null,
+        // Somebody who walks the road with the dreamer. He keeps no fixed post:
+        // he follows the ground Christian actually walked, `gap` pixels behind,
+        // and waits when Christian waits. The trail below is his memory of it.
+        follow: def.follow || null,
+        trail: [],
+        repathT: 0,
+        sink: 0,
+        inMire: false,
+        leaving: false,
         routeI: 0,
         wait: 0,
         block: def.block !== false,
@@ -118,10 +127,87 @@
       a.walk = ((a.walk || 0) + dist / STRIDE) % 4;
     },
 
+    // A companion keeps to the road the dreamer walked, not to a line drawn
+    // between the two of them: steering straight at his back cuts the corner of
+    // every hedge, and a man who follows the trail keeps his feet where
+    // Christian's were. The trail is sampled from the player and read backwards
+    // by `gap` pixels, so standing still leaves the companion at a distance
+    // instead of walking into him.
+    followStep(a, dt, world) {
+      const p = world.player;
+      if (!p || !world.map) return;
+      const t = a.trail;
+      const last = t[t.length - 1];
+      if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 4) {
+        t.push({ x: p.x, y: p.y });
+        if (t.length > 240) t.shift();
+      }
+      const gap = a.follow.gap || 26;
+      let tx = p.x, ty = p.y;
+      let px = p.x, py = p.y;
+      let acc = 0;
+      for (let i = t.length - 1; i >= 0 && acc < gap; i--) {
+        const seg = Math.hypot(px - t[i].x, py - t[i].y);
+        if (acc + seg >= gap) {
+          const k = seg > 0.001 ? (gap - acc) / seg : 0;
+          tx = px + (t[i].x - px) * k;
+          ty = py + (t[i].y - py) * k;
+          acc = gap;
+          break;
+        }
+        acc += seg;
+        px = tx = t[i].x;
+        py = ty = t[i].y;
+      }
+
+      // The mire takes whoever stands in it, companion as much as dreamer, and
+      // a walker sinks faster than a man standing still. Nothing here can kill
+      // him: he is only shown going down with Christian.
+      const T = PG.TILE;
+      const fkx = Math.floor(a.x / T);
+      const fky = Math.floor((a.y - 2) / T);
+      const mired = !!(PG.slough && PG.slough.active && world.tileKind(fkx, fky) === 1);
+      a.inMire = mired;
+      if (mired) {
+        const wading = !!a.path.length || !!p.moving;
+        a.sink = Math.min(1, a.sink + (wading ? 0.30 : 0.10) * dt);
+      } else if (a.sink > 0) {
+        a.sink = Math.max(0, a.sink - 0.30 * dt);
+      }
+      a.speedMul = mired ? Math.max(0.45, 0.7 - 0.2 * a.sink) : 1;
+
+      if (a.leaving) return;
+      // Nothing to follow until Christian has actually moved: a companion who
+      // walks to the dreamer's own footprint at the start of a zone crowds him
+      // off the road while the opening scene is still speaking.
+      if (t.length < 2) return;
+      a.repathT -= dt;
+      const d = Math.hypot(tx - a.x, ty - a.y);
+      if (d < 6) {
+        a.path = [];
+        return;
+      }
+      // Re-laying the path every frame would be A* on every step; a quarter of a
+      // second is short enough to bend round a corner and long enough to cost
+      // nothing.
+      if (a.repathT <= 0) {
+        a.repathT = 0.28;
+        this.moveTo(a, tx, ty, world);
+      }
+    },
+
     update(a, dt, world) {
+      // A companion sent home no longer follows, so nothing else would lift him
+      // out of the mire: he climbs clear over the first second of his walk west.
+      if (a.leaving && a.sink > 0) {
+        a.sink = Math.max(0, a.sink - dt * 0.6);
+        if (a.sink === 0) a.inMire = false;
+      }
+      if (a.follow && !a.talking) this.followStep(a, dt, world);
       if (a.talking) return;
       if (!a.path.length) {
         a.bobT = 0;
+        a.stepping = false;
         return;
       }
       const p = a.path[0];
@@ -164,11 +250,15 @@
           Math.round((a.y - SPR_H - cam.y) * z), SPR_W * z, SPR_H * z);
         return;
       }
-      const inMire = a.id === 'player' && PG.slough && PG.slough.active;
+      // The mire takes the companion too: a man walking into the slough beside
+      // Christian goes down with him, and the pose has to show it.
+      const inMire = !!(PG.slough && PG.slough.active) && (a.id === 'player' || a.inMire);
+      const sink = a.id === 'player' ? PG.slough.sink : (a.sink || 0);
       // Sinking has to show on the sprite, and a held player has to visibly
       // thrash: a motionless lock reads as a frozen game, not as a struggle.
-      const sinkDrop = inMire ? Math.round(PG.slough.sink * 3) : 0;
-      const jiggle = inMire && PG.slough.stuck ? Math.round(Math.sin(PG.loop.time * 14) * 1.5) : 0;
+      const sinkDrop = inMire ? Math.round(sink * 3) : 0;
+      const thrashing = a.id === 'player' ? PG.slough.stuck : sink > 0.85;
+      const jiggle = inMire && thrashing ? Math.round(Math.sin(PG.loop.time * 14) * 1.5) : 0;
       const sheet = img.width === SHEET_W && img.height === SHEET_H;
       // A strip is one row of equal cells: the dog, the cat, the hen, the gig.
       // The cell width comes from the cast entry, because a carriage and a

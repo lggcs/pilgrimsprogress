@@ -2754,6 +2754,7 @@ async function main() {
   g.flags.reset();
   g.stack.replace(g.worldScreen);
   g.world.load('act1.slough', { silent: true });
+  const mireBefore = g.world.tileKind(60, 10);
   g.input.keys.ArrowRight = true;
   let sank = false;
   let bogAt = -1;
@@ -2781,6 +2782,99 @@ async function main() {
   check('the slough brings Help without the player seeking it',
     g.dlg.active && g.dlg.scene && g.dlg.scene.id === 'act1.slough.help',
     g.dlg.active ? g.dlg.scene.id : 'no scene after ' + sloughFrames + ' frames');
+
+  // Pliable's part: he walked in with him, goes down beside him, and is sent
+  // home on the same page that draws Christian out of the mire.
+  const sloughMate = g.world.actors.filter((a) => a.id === 'pliable')[0];
+  check('Pliable walks the mire beside Christian rather than standing at a post',
+    !!sloughMate && !!sloughMate.follow && sloughMate.trail.length > 0 &&
+    sloughMate.x < sloughPlayer.x && sloughPlayer.x - sloughMate.x < 90,
+    sloughMate ? 'dx=' + (sloughPlayer.x - sloughMate.x).toFixed(0) +
+      ' trail=' + sloughMate.trail.length : 'no Pliable in the cast');
+  check('Pliable goes down in the mire with him',
+    !!sloughMate && sloughMate.sink > 0.15,
+    sloughMate ? 'sink ' + sloughMate.sink.toFixed(2) : 'no Pliable');
+
+  check('the mire road is mire until Help speaks of the steps', mireBefore === 1,
+    'tile kind ' + mireBefore);
+  const causeway = g.world.zone.causeway || [];
+  const causewayStone = causeway.length > 0 && causeway.every((s) => {
+    for (let i = 0; i < s.w; i++) if (g.world.tileKind(s.x + i, s.y) !== 0) return false;
+    return true;
+  });
+  check('Help\'s steps are stamped through the mire when he is drawn out',
+    causewayStone && g.world.tileKind(60, 10) === 0,
+    causeway.length + ' segments, kind at 60,10 = ' + g.world.tileKind(60, 10));
+  check('the mire either side of the causeway still takes the feet',
+    g.world.tileKind(60, 9) === 1 && g.world.tileKind(60, 11) === 1,
+    'kinds ' + g.world.tileKind(60, 9) + '/' + g.world.tileKind(60, 11));
+
+  let helpGuard = 0;
+  while (g.dlg.active && helpGuard++ < 120) {
+    if (g.dlg.choice) g.dlg.choose(1);
+    else {
+      if (g.dlg.page) g.dlg.typed = g.dlg.page.text.length;
+      g.dlg.advance();
+    }
+  }
+  check('Help\'s hand sets both men free on the same beat',
+    g.flags.has('pulledOut') && g.flags.has('sawSteps'),
+    'pulledOut=' + g.flags.has('pulledOut') + ' sawSteps=' + g.flags.has('sawSteps'));
+  pumpFrames(3);
+  check('Pliable is sent home once Christian is drawn out',
+    !!sloughMate && sloughMate.leaving && sloughMate.path.length > 0,
+    sloughMate ? 'leaving=' + sloughMate.leaving + ' steps=' + sloughMate.path.length : 'no Pliable');
+  pumpFrames(1200);
+  check('Pliable walks off the west edge and is gone for good',
+    !!sloughMate && sloughMate.hidden && g.flags.has('pliableGone'),
+    sloughMate ? 'hidden=' + sloughMate.hidden + ' x=' + sloughMate.x.toFixed(0) : 'no Pliable');
+
+  // A second fall, off the stones, in the deep of the mire: he hauls himself out
+  // onto the nearest stone instead of Help returning for the same rescue twice.
+  const again = g.world.player;
+  again.path = [];
+  again.x = 60 * 16 + 8;
+  again.y = 11 * 16 + 12;
+  g.slough.lastTile = null;
+  g.slough.onTile(60, 11, g.world.tileKind(60, 11));
+  g.slough.sink = 1;
+  g.slough.stuck = true;
+  g.slough.stuckT = 0;
+  let rescueFrames = 0;
+  while (g.slough.stuck && rescueFrames++ < 600) g.slough.update(1 / 60, { moving: true });
+  const againFeet = g.world.tileKind(Math.floor(again.x / 16), Math.floor((again.y - 2) / 16));
+  check('a later fall pulls him out onto the nearest stone, without Help again',
+    !g.slough.stuck && g.slough.sink === 0 && !g.dlg.active && againFeet === 0,
+    'after ' + rescueFrames + ' frames, feet on tile kind ' + againFeet +
+    ' at ' + Math.floor(again.x / 16) + ',' + Math.floor((again.y - 2) / 16));
+  again.x = 61 * 16 + 8;
+  again.y = 9 * 16 + 12;
+  g.slough.lastTile = null;
+  g.slough.bog = false;
+  g.slough.sink = 0;
+  g.slough.onTile(61, 9, g.world.tileKind(61, 9));
+  let bite = 0;
+  while (bite++ < 90 && g.slough.sink <= 0) g.slough.update(1 / 60, { moving: true });
+  check('the mire still takes the feet after the first rescue', g.slough.sink > 0,
+    'sink ' + g.slough.sink.toFixed(2) + ' after ' + bite + ' frames');
+  g.slough.sink = 0;
+  g.slough.stuck = false;
+  g.slough.bog = false;
+
+  // On the plain before the slough the same companion keeps the road behind him:
+  // the trail is the walked ground, not a straight line to Christian's back.
+  g.world.load('act1.talk', { silent: true, noSave: true });
+  const talkMate = g.world.actors.filter((a) => a.id === 'pliable')[0];
+  const talkStartX = talkMate ? talkMate.x : 0;
+  g.input.keys.ArrowRight = true;
+  pumpFrames(180);
+  g.input.keys.ArrowRight = false;
+  const talkPlayer = g.world.player;
+  check('Pliable keeps the road behind Christian on the plain',
+    !!talkMate && talkMate.x > talkStartX + 8 &&
+    talkMate.x < talkPlayer.x && talkPlayer.x - talkMate.x < 80,
+    talkMate ? 'dx=' + (talkPlayer.x - talkMate.x).toFixed(0) +
+      ' moved=' + (talkMate.x - talkStartX).toFixed(0) : 'no Pliable in the cast');
   if (g.dlg.active) g.dlg.end();
 
   // Dev entry, used to re-test a deep zone on the phone: ?zone=act1.slough

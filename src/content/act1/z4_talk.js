@@ -127,7 +127,14 @@
       { x: 116, y: 5, rows: ['p'] }
     ],
     cast: [
-      { id: 'pliable', sprite: 'pliable', x: 300, y: 10 * PG.TILE + 10, scene: 'act1.talk.doubt' }
+      // He walks the road with him now — a step and a half behind, on ground
+      // Christian has already trodden, stopping when Christian stops.
+      {
+        id: 'pliable', sprite: 'pliable',
+        x: 40 - 26, y: 10 * PG.TILE + 10,
+        follow: { gap: 26 }, speed: 62, block: false,
+        scene: 'act1.talk.doubt'
+      }
     ]
   });
 })(window.PG);

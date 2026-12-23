@@ -564,6 +564,9 @@
       this.enterSpawn = null;
       this.bark = null;
       this.barkCool = 0;
+      // Pliable leaves once, at the moment Help draws Christian out. This records
+      // that the attempt has been made, so the walk west is not ordered again.
+      this.pliableSent = false;
       this.shadow = z.mechanic === 'shadow' ? this.shadowDark() : 0;
       this.exitWalking = false;
       // The closing card belongs to one visit. Without this a second journey
@@ -707,7 +710,34 @@
       PG.slough.release();
       PG.flags.set('helped');
       this.haltPlayer();
-      this.startScene(z.helpScene || 'act1.slough.help');
+      const self = this;
+      this.startScene(z.helpScene || 'act1.slough.help', () => {
+        // The steps are named once Help has spoken of them: a line of stones
+        // standing in the road from the first step would have made the fall
+        // impossible, and the fall is the point of the place.
+        if (z.stonesScene && !PG.flags.has('sawSteps')) self.startScene(z.stonesScene);
+      });
+    },
+
+    // Pliable's way out of the story. He climbs the near bank and walks west off
+    // the map; the flag keeps him out of the cast on every later visit, because
+    // the book gives him no further road.
+    sendOffPliable() {
+      if (this.pliableSent) return false;
+      const a = this.actors.filter((x) => x.id === 'pliable')[0];
+      if (!a || a.hidden) return false;
+      this.pliableSent = true;
+      a.leaving = true;
+      a.follow = null;
+      a.speedMul = 1;
+      const T = PG.TILE;
+      const ok = PG.actor.moveTo(a, 8 * T, 10 * T + 10, this);
+      if (!ok) {
+        a.leaving = false;
+        a.hidden = true;
+        PG.flags.set('pliableGone');
+      }
+      return ok;
     },
 
     isSolidPx(x, y) {
@@ -1020,6 +1050,13 @@
           a.tumble = false;
           a.hidden = true;
         }
+        // A companion sent home walks off the map and stays gone: the flag keeps
+        // him out of the cast on every later visit to the slough.
+        if (a.leaving && !a.path.length) {
+          a.leaving = false;
+          a.hidden = true;
+          PG.flags.set('pliableGone');
+        }
         // The fiends of the valley do not fight: they come at him in the dark and
         // shove. A shove that finds the ditch is the ditch's business, so the push
         // is applied here and the fall is caught by the zone's falls below.
@@ -1138,6 +1175,12 @@
       if (PG.slough.active) {
         PG.slough.onTile(tx, ty, this.tileKind(tx, ty));
         PG.slough.update(dt, p);
+      }
+      // Help's hand comes out at the same moment as Christian's: Pliable climbs
+      // his own bank when `pulledOut` is set, not before the hand is given, and
+      // walks west off the map while the scene says he does.
+      if (!this.pliableSent && this.zone.mechanic === 'slough' && PG.flags.has('pulledOut')) {
+        this.sendOffPliable();
       }
 
       const mapW = this.map.w * T;

@@ -180,7 +180,14 @@
     ],
     cast: [
       { id: 'obstinate', sprite: 'obstinate', x: 220, y: 10 * PG.TILE + 6, scene: 'act1.pursuit.obstinate' },
-      { id: 'pliable', sprite: 'pliable', x: 258, y: 10 * PG.TILE + 10, scene: 'act1.pursuit.meet' }
+      // He stood in the road with Obstinate; once the argument is over he walks
+      // the road with Christian, a step and a half behind, and keeps to the
+      // ground Christian has already trodden.
+      {
+        id: 'pliable', sprite: 'pliable', x: 258, y: 10 * PG.TILE + 10,
+        follow: { gap: 26 }, speed: 62, block: false,
+        scene: 'act1.pursuit.meet'
+      }
     ]
   });
 })(window.PG);

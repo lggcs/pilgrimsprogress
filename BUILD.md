@@ -828,6 +828,28 @@ and the bar is relabelled `STRUGGLING` — a lock with no motion read as a froze
 game. The three numbers are constants at the top of
 `src/game/minigames/slough.js`.
 
+Companion and causeway (2026-12-23, after the user reported that Pliable "does
+not even appear on the Slough of Despond map" and that the way across should be
+stone): Pliable is no longer a cast figure standing at a post. A cast entry may
+declare `follow: { gap: 26 }`, and `actor.followStep` walks him along the ground
+Christian has actually trodden — a trail sampled every 4 px, read backwards by
+the gap — with a nav path relaid every 0.28 s so he rounds hedges instead of
+cutting corners. He waits when Christian waits and strides while he walks. In
+`act1.slough` he wades in behind him, sinks and thrashes on his own `a.sink`
+(the mire takes a companion exactly as it takes the player), and when Help's
+hand sets `pulledOut` he is sent west along the road, climbs clear over the
+first second of the walk, and leaves the map; `pliableGone` keeps him out of
+every later visit.
+
+Help comes once. The first fall still holds the player `5.5` s and plays
+`act1.slough.help`; when the scene ends, the zone's `causeway` segments are
+stamped as stone (`5`) down the road and `act1.slough.stones` names them. Off
+that line the mire is still mire, so a second fall is entirely possible: after
+`2.6` s (`SELF`) he hauls himself out onto the nearest stone or dry bank with a
+short line over his head, and Help is never replayed. A later visit to the zone
+stamps the causeway from `start()` on the `pulledOut` flag, so the steps are
+never lost.
+
 ## Verification
 
 ```sh
