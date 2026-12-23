@@ -56,7 +56,7 @@
         { goto: 'ground' }
       ],
       ground: [
-        { text: 'He gave him his hand, and drew him out, and set him upon sound ground, and bid him go on his way.', who: 'narrator' },
+        { text: 'He gave him his hand, and drew him out, and set him upon sound ground, and bid him go on his way. [Ps. 40:2]', who: 'narrator' },
         { choice: {
           prompt: 'Help is still holding your arm.',
           options: [

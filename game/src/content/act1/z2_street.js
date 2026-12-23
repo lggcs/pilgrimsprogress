@@ -33,7 +33,7 @@
         { end: true }
       ],
       cries: [
-        { text: 'Life! life! eternal life!', who: 'christian' },
+        { text: 'Life! life! eternal life! [Luke 14:26]', who: 'christian' },
         { text: 'A woman at a door laughs. A boy throws a stone and misses. An old man says, quietly, that he always knew it would come to this.', who: 'narrator' },
         { choice: {
           prompt: 'The street is full of eyes.',
@@ -63,7 +63,7 @@
         { goto: 'go' }
       ],
       go: [
-        { text: 'So he looked not behind him, but fled towards the middle of the plain.', who: 'narrator' },
+        { text: 'So he looked not behind him, but fled towards the middle of the plain. [Gen. 19:17]', who: 'narrator' },
         { text: 'Two men had already left the crowd and were coming after him at a run.', who: 'narrator' },
         { set: 'pursued' },
         { end: true }

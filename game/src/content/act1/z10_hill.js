@@ -14,7 +14,7 @@
     onEnter: [{ music: 'burden' }],
     beats: {
       wall: [
-        { text: 'Now I saw in my dream, that the highway up which Christian was to go, was fenced on either side with a wall, and that wall was called Salvation.', who: 'narrator' },
+        { text: 'Now I saw in my dream, that the highway up which Christian was to go, was fenced on either side with a wall, and that wall was called Salvation. [Isa. 26:1]', who: 'narrator' },
         { text: 'Up this way, therefore, did burdened Christian run, but not without great difficulty, because of the load on his back.', who: 'narrator' },
         { journal: 'a1.salvation' },
         { goto: 'climb' }
@@ -56,15 +56,15 @@
       glad: [
         { text: 'He hath given me rest by his sorrow, and life by his death.', who: 'christian' },
         { text: 'Then was Christian glad and lightsome, and said it with a merry heart. Then he stood still awhile to look and wonder; for it was very surprising to him, that the sight of the cross should thus ease him of his burden.', who: 'narrator' },
-        { text: 'He looked therefore, and looked again, even till the springs that were in his head sent the waters down his cheeks.', who: 'narrator' },
+        { text: 'He looked therefore, and looked again, even till the springs that were in his head sent the waters down his cheeks. [Zech. 12:10]', who: 'narrator' },
         { goto: 'shining' }
       ],
       shining: [
         { call: function () { PG.world.shiningOnes(); } },
         { text: 'Now, as he stood looking and weeping, behold three Shining Ones came to him and saluted him with "Peace be unto thee".', who: 'narrator' },
-        { text: 'Peace be unto thee. Thy sins be forgiven thee.', who: 'shining1' },
-        { text: 'I have stripped thee of thy rags, and clothed thee with change of raiment.', who: 'shining2' },
-        { text: 'I have set a mark on thy forehead, and given thee a roll with a seal upon it, which thou shalt look on as thou runnest, and give in at the Celestial Gate.', who: 'shining3' },
+        { text: 'Peace be unto thee. Thy sins be forgiven thee. [Mark 2:5]', who: 'shining1' },
+        { text: 'I have stripped thee of thy rags, and clothed thee with change of raiment. [Zech. 3:4]', who: 'shining2' },
+        { text: 'I have set a mark on thy forehead, and given thee a roll with a seal upon it, which thou shalt look on as thou runnest, and give in at the Celestial Gate. [Eph. 1:13]', who: 'shining3' },
         { give: 'roll' },
         { goto: 'leaps' }
       ],
@@ -153,7 +153,7 @@
     beats: {
       start: [
         { text: 'They are gone as quickly as they came, and the mark on his forehead stays.', who: 'narrator' },
-        { text: 'Look on the roll as thou runnest, and give it in at the Celestial Gate.', who: 'shining3' },
+        { text: 'Look on the roll as thou runnest, and give it in at the Celestial Gate. [Eph. 1:13]', who: 'shining3' },
         { end: true }
       ]
     }

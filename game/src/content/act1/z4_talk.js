@@ -19,7 +19,7 @@
       ],
       book: [
         { text: 'And do you think that the words of your book are certainly true?', who: 'pliable' },
-        { text: 'Yes, verily; for it was made by Him that cannot lie.', who: 'christian' },
+        { text: 'Yes, verily; for it was made by Him that cannot lie. [Titus 1:2]', who: 'christian' },
         { choice: {
           prompt: 'He is listening. How much do you tell him?',
           options: [
@@ -30,9 +30,9 @@
         } }
       ],
       kingdom: [
-        { text: 'There is an endless kingdom to be inhabited, and everlasting life to be given us, that we may inhabit that kingdom for ever.', who: 'christian' },
-        { text: 'There are crowns and glory to be given us, and garments that will make us shine like the sun in the firmament of heaven.', who: 'christian' },
-        { text: 'There shall be no more crying, nor sorrow: for He that is owner of the place will wipe all tears from our eyes.', who: 'christian' },
+        { text: 'There is an endless kingdom to be inhabited, and everlasting life to be given us, that we may inhabit that kingdom for ever. [Isa. 45:17; John 10:28,29]', who: 'christian' },
+        { text: 'There are crowns and glory to be given us, and garments that will make us shine like the sun in the firmament of heaven. [2 Tim. 4:8; Rev. 3:4; Matt. 13:43]', who: 'christian' },
+        { text: 'There shall be no more crying, nor sorrow: for He that is owner of the place will wipe all tears from our eyes. [Isa. 25.6-8; Rev. 7:17, 21:4]', who: 'christian' },
         { journal: 'a1.kingdom' },
         { trust: ['pliable', 1] },
         { goto: 'company' }
@@ -52,7 +52,7 @@
       ],
       company: [
         { text: 'And what company shall we have there?', who: 'pliable' },
-        { text: 'There we shall be with seraphims and cherubims, creatures that will dazzle your eyes to look on them. And thousands and ten thousands that have gone before us; none of them hurtful, but loving and holy.', who: 'christian' },
+        { text: 'There we shall be with seraphims and cherubims, creatures that will dazzle your eyes to look on them. [Isa. 6:2] And thousands and ten thousands that have gone before us; none of them hurtful, but loving and holy.', who: 'christian' },
         { text: 'The hearing of this is enough to ravish one\u2019s heart. But are these things to be enjoyed? How shall we get to be sharers thereof?', who: 'pliable' },
         { text: 'If we be truly willing to have it, He will bestow it upon us freely.', who: 'christian' },
         { goto: 'pace' }

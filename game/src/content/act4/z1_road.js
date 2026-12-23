@@ -143,7 +143,7 @@
       ],
       warn: [
         { text: 'Not I, said Christian, I have heard of this place before now; and how many have there been slain; and besides that, treasure is a snare to those that seek it; for it hindereth them in their pilgrimage. [Hos. 14:8]', who: 'christian' },
-        { text: 'Then Christian called to Demas, saying, Is not the place dangerous? Hath it not hindered many in their pilgrimage?', who: 'narrator' },
+        { text: 'Then Christian called to Demas, saying, Is not the place dangerous? Hath it not hindered many in their pilgrimage? [Hos. 14:8]', who: 'narrator' },
         { text: 'Not very dangerous, except to those that are careless, (but withal, he blushed as he spake).', who: 'demas' },
         { goto: 'names' }
       ],

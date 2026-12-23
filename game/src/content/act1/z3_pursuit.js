@@ -47,18 +47,18 @@
         { goto: 'comforts' }
       ],
       no: [
-        { text: 'No, not I, because I have laid my hand to the plough.', who: 'christian' },
+        { text: 'No, not I, because I have laid my hand to the plough. [Luke 9:62]', who: 'christian' },
         { goto: 'book' }
       ],
       book: [
         { text: 'What are the things you seek, since you leave all the world to find them?', who: 'obstinate' },
         { text: 'Tush! Away with your book; will you go back with us or no?', who: 'obstinate' },
-        { text: 'No, not I, because I have laid my hand to the plough.', who: 'christian' },
+        { text: 'No, not I, because I have laid my hand to the plough. [Luke 9:62]', who: 'christian' },
         { journal: 'a1.plough' },
         { goto: 'pliable' }
       ],
       comforts: [
-        { text: 'Yes, said Christian; because all that you shall forsake is not worthy to be compared with a little of that which I am seeking to enjoy.', who: 'christian' },
+        { text: 'Yes, said Christian; because all that you shall forsake is not worthy to be compared with a little of that which I am seeking to enjoy. [2 Cor. 4:18]', who: 'christian' },
         { goto: 'book' }
       ],
       pliable: [
@@ -78,7 +78,7 @@
         } }
       ],
       offer: [
-        { text: 'If you believe not me, read here in this book; and for the truth of what is expressed therein, behold, all is confirmed by the blood of Him that made it.', who: 'christian' },
+        { text: 'If you believe not me, read here in this book; and for the truth of what is expressed therein, behold, all is confirmed by the blood of Him that made it. [Heb. 9:17-22; 13:20]', who: 'christian' },
         { trust: ['pliable', 1] },
         { journal: 'a1.book' },
         { goto: 'pliableStays' }

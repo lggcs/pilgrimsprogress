@@ -18,7 +18,8 @@
     beats: {
       dream: [
         { text: 'As I walked through the wilderness of this world, I lighted on a certain place where was a den, and laid me down to sleep; and as I slept, I dreamed a dream.', who: 'narrator' },
-        { text: 'I dreamed, and behold, I saw a man clothed with rags, standing in a certain place, with his face from his own house, a book in his hand, and a great burden upon his back.', who: 'narrator' },
+        { text: 'I dreamed, and behold, I saw a man clothed with rags, standing in a certain place, with his face from his own house, a book in his hand,', who: 'narrator' },
+        { text: 'and a great burden upon his back. [Isa. 64:6; Luke 14:33; Ps. 38:4; Hab. 2:2; Acts 16:30,31]', who: 'narrator' },
         { goto: 'read' }
       ],
       read: [
@@ -85,7 +86,7 @@
         { text: 'So I saw that the man began to run.', who: 'narrator' },
         { sfx: 'door' },
         { set: 'leftHome' },
-        { text: 'He looked not behind him, but fled towards the middle of the plain.', who: 'narrator' },
+        { text: 'He looked not behind him, but fled towards the middle of the plain. [Gen. 19:17]', who: 'narrator' },
         { end: true }
       ]
     },
@@ -133,7 +134,7 @@
     beats: {
       start: [
         { text: 'The book lies open where he left it. The words are plain and will not soften.', who: 'narrator' },
-        { text: 'Flee from the wrath to come.', who: 'narrator' },
+        { text: 'Flee from the wrath to come. [Matt. 3.7]', who: 'narrator' },
         { journal: 'a1.burden' },
         { end: true }
       ]

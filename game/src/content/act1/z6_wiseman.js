@@ -21,7 +21,7 @@
       ],
       family: [
         { text: 'Hast thou a wife and children?', who: 'wiseman' },
-        { text: 'Yes; but I am so laden with this burden that I cannot take that pleasure in them as formerly; methinks I am as if I had none.', who: 'christian' },
+        { text: 'Yes; but I am so laden with this burden that I cannot take that pleasure in them as formerly; methinks I am as if I had none. [1 Cor 7:29]', who: 'christian' },
         { text: 'Wilt thou hearken unto me if I give thee counsel?', who: 'wiseman' },
         { choice: {
           prompt: 'He is a gentleman of the town, and well thought of.',
@@ -87,7 +87,7 @@
         { text: 'But the hill by the village was steep, and as he drew near it seemed to lean; and the mountain that stands by Legality\u2019s house looked as if it would fall upon his head.', who: 'narrator' },
         { sfx: 'bad' },
         { text: 'And there came words and fire out of the mountain, and the hair of his flesh stood up.', who: 'narrator' },
-        { text: 'Cursed is every one that continueth not in all things which are written in the book of the law to do them.', who: 'narrator' },
+        { text: 'Cursed is every one that continueth not in all things which are written in the book of the law to do them. [Gal. 3:10]', who: 'narrator' },
         { text: 'Christian looked for nothing but death, and began to cry out lamentably; cursing the time in which he met with Mr. Worldly Wiseman, and calling himself a thousand fools.', who: 'narrator' },
         { goto: 'cry' }
       ],
