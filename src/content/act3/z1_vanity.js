@@ -157,31 +157,102 @@
       chain: [
         { text: 'Then were these two poor men brought before their examiners again, and there charged as being guilty of the late hubbub that had been in the fair.', who: 'narrator' },
         { text: 'So they beat them pitifully, and hanged irons upon them, and led them in chains up and down the fair, for an example and a terror to others, lest any should speak in their behalf, or join themselves unto them.', who: 'narrator' },
-        // The chains are walked, not read. Faithful is taken on ahead to the hall,
-        // and the man left in the street is led up and down the fair under the
-        // sentence and put in the stocks at the end of it.
-        { send: { id: 'faithful', x: 74 * PG.TILE, y: 10 * PG.TILE + 14 } },
+        // The chains are walked, not read, and both of them walk them: Bunyan has
+        // the two men led up and down the fair together, and Faithful keeps to
+        // Christian's own ground the whole way to the plank that takes both pairs
+        // of feet. The man who was sent on ahead left him alone in the stocks.
         { lead: { legs: [
           { x: 68 * PG.TILE, y: 10 * PG.TILE + 14, caption: 'Led in chains up and down the fair, for an example and a terror to others.' },
-          { x: 60 * PG.TILE + 8, y: 9 * PG.TILE + 14 }
+          { x: 59 * PG.TILE + 4, y: 9 * PG.TILE + 14 }
         ], scene: 'act3.vanity.stocks' } },
         { end: true }
       ]
     }
   });
 
+  // The plank takes both pairs of feet. Bunyan puts them in the stocks together
+  // and leaves them there "until further order should be taken with them", and
+  // then has them brought forth to their trial -- so the scene does not end on a
+  // sentence about a court that is somewhere else. It lifts them out of the irons
+  // and walks them up the street and through the hall door, and the bench opens
+  // the trial on the far side by itself.
   PG.content.scene('act3.vanity.stocks', {
     mode: 'stage',
     entry: 'start',
     beats: {
       start: [
+        { if: { journal: 'a3.trial', then: 'over' } },
+        { if: { not: 'caged', then: 'early' } },
         { text: 'Then were they remanded to the cage again, until further order should be taken with them. So they put them in, and made their feet fast in the stocks.', who: 'narrator' },
+        // The second hole is Faithful's. He is walked into it beside the dreamer
+        // and the two of them stand in one plank, which is what the widened
+        // stocks were cut for.
+        { move: { id: 'faithful', x: 61 * PG.TILE + 12, y: 9 * PG.TILE + 14, dir: 'down' } },
         { goto: 'mind' }
       ],
       mind: [
         { text: 'Here, therefore, they called again to mind what they had heard from their faithful friend Evangelist, and were the more confirmed in their way and sufferings by what he told them would happen to them.', who: 'narrator' },
         { text: 'They also now comforted each other, that whose lot it was to suffer, even he should have the best of it; therefore each man secretly wished that he might have that preferment: but committing themselves to the all-wise disposal of Him that ruleth all things, with much content, they abode in the condition in which they were, until they should be otherwise disposed of.', who: 'narrator' },
         { set: 'inStocks' },
+        { goto: 'forth' }
+      ],
+      forth: [
+        { text: 'Then a convenient time being appointed, they brought them forth to their trial, in order to their condemnation.', who: 'narrator' },
+        // Both of them out of the plank and up the street: the irons are off and
+        // the hall is where they are going. The last step is the doorstep, and
+        // the fade takes him through it into the room where the bench is waiting.
+        { move: { id: 'faithful', x: 79 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
+        { lead: {
+          legs: [{ x: 79 * PG.TILE + 8, y: 7 * PG.TILE + 12 }],
+          enter: { zone: 'act3.court', scene: 'act3.court.enter' }
+        } }
+      ],
+      // The stock still answers after they have been taken out of it, because the
+      // fair's furniture outlasts the men it was built for.
+      over: [
+        { text: 'The irons lie open on the empty plank, and the straw under it has not been swept. The hall has them now.', who: 'narrator' },
+        { end: true }
+      ],
+      early: [
+        { text: 'The stocks are empty and the irons lie stacked against the post. The fair has not taken anyone yet.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The sentence is carried out in the street, not over the bench. Bunyan has the
+  // court bring him out to do with him according to their law, and the doing of it
+  // is the whole town's business: so the hall empties, the condemned man is walked
+  // back to the post he was taken from, and the dreamer is taken along and stood
+  // at the ring of stones with the crowd. He is held there while it is done to
+  // him, which is the one thing a player could not previously be made to watch.
+  PG.content.scene('act3.vanity.burning', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'faithfulBurned', then: 'done' } },
+        { if: { not: 'faithfulCondemned', then: 'early' } },
+        { text: 'They therefore brought him out, to do with him according to their law; and the town came out with him, and stood along the street and in the mouths of the rows to see it done.', who: 'narrator' },
+        { goto: 'out' }
+      ],
+      out: [
+        { text: 'They had him by either arm. The multitude was let no nearer than the ring of stones, and the dreamer was put with it, at the edge of the crowd, with the officers\' staves behind him.', who: 'narrator' },
+        // Led, not sent: he walks the street to the post and is left standing at
+        // it, and the officers keep the dreamer where the crowd is.
+        { move: { id: 'faithful_stake', x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8, dir: 'up' } },
+        { lead: {
+          legs: [{ x: 96 * PG.TILE + 8, y: 11 * PG.TILE + 14 }],
+          scene: 'act3.vanity.stake',
+          hold: true
+        } }
+      ],
+      done: [
+        { text: 'The stones round the post are still warm, and the crowd has gone back to its booths. There is nothing at the stake to be brought out again.', who: 'narrator' },
+        { end: true }
+      ],
+      early: [
+        { text: 'The street is full of people and nobody in it is being led anywhere. The fair has not condemned a man yet.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -193,7 +264,7 @@
     beats: {
       start: [
         { if: { not: 'faithfulCondemned', then: 'wait' } },
-        { text: 'They therefore brought him out, to do with him according to their law; and, first, they scourged him, then they buffeted him, then they lanced his flesh with knives;', who: 'narrator' },
+        { text: 'and, first, they scourged him, then they buffeted him, then they lanced his flesh with knives;', who: 'narrator' },
         { goto: 'stoned' }
       ],
       // The fire is not scenery. Bunyan's sentence is kept word for word and broken
@@ -254,6 +325,35 @@
       ],
       wait: [
         { text: 'The road out of the fair is open, but there is a sound behind you that has not finished.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The east end of the fair is not a wall, and it must not behave like one: a
+  // man who walks for the road while the fire is still to be lit is stopped by a
+  // man with a staff and turned back into the street, in the fair's own words.
+  PG.content.scene('act3.vanity.officer', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'turnedBackAtRim', then: 'again' } },
+        { text: 'The street runs out at the east end of the fair into open country, and the way on is out there, between the last two booths.', who: 'narrator' },
+        { text: 'Stand where you are. The fair is not done with you. There is a prisoner in this street not burned yet, and no man walks out of this town while the fire is still to be lit.', who: 'fairman' },
+        { text: 'He does not lay a hand on you. He does not have to: the crowd has come up behind him, and the gap between the booths is not a way any more.', who: 'narrator' },
+        { set: 'turnedBackAtRim' },
+        { goto: 'back' }
+      ],
+      again: [
+        { text: 'The officer has not moved and neither have the men behind him. He does not say the whole of it twice.', who: 'narrator' },
+        { text: 'Not yet.', who: 'fairman' },
+        { goto: 'back' }
+      ],
+      // Turned, not blocked: he is walked back into the street, and the fair can
+      // be walked again from there.
+      back: [
+        { lead: { legs: [{ x: 110 * PG.TILE + 8, y: 11 * PG.TILE + 14 }] } },
         { end: true }
       ]
     }
@@ -434,10 +534,19 @@
       // already been spent. Walking past the cage takes him the rest of the way.
       { x: 58 * PG.TILE, w: 8 * PG.TILE, scene: 'act3.vanity.cage', beat: 'chain',
         if: ['caged'], not: ['inStocks'] },
-      { x: 98 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.stake',
+      // A verdict with no burning behind it is a hole in the street: the sentence
+      // is carried out here, so this band opens the bringing-out rather than a
+      // sentence about a fire that nobody sees lit.
+      { x: 98 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.burning',
         if: ['faithfulCondemned'], not: ['faithfulBurned'] },
       { x: 110 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.after',
-        if: ['faithfulMartyred'], journal: 'a3.hopeful' }
+        if: ['faithfulMartyred'], journal: 'a3.hopeful' },
+      // The way out of the fair is not open while the fair is still about its
+      // business: an officer stands across the last stretch with the crowd behind
+      // him, and a man who tries to leave meets a refusal and a walk back into the
+      // street instead of an invisible wall at the rim.
+      { x: 116 * PG.TILE, w: 3 * PG.TILE, scene: 'act3.vanity.officer',
+        not: ['faithfulBurned'] }
     ],
     props: [
       // The court does not sit until the fair has done with them. Before the
@@ -473,8 +582,13 @@
         block: false, radius: 0, not: ['faithfulCondemned'], scene: 'look.stake' },
       { id: 'stake_fire', sprite: 'stake_fire', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
         block: false, radius: 0, anim: 12, if: ['faithfulCondemned'] },
-      { id: 'faithful_stake', sprite: 'faithful', x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
-        dir: 'up', if: ['faithfulCondemned'], not: ['faithfulBurned'],
+      // Faithful condemned: he comes out of the hall with the officers and is
+      // walked back down the street to the post he was taken from. He starts at
+      // the hall door because that is where the sentence leaves him, and the
+      // burning scene is what puts him at the stake -- a man standing tied to it
+      // before the court has spoken was never brought out of anywhere.
+      { id: 'faithful_stake', sprite: 'faithful', x: 81 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        dir: 'down', speed: 78, if: ['faithfulCondemned'], not: ['faithfulBurned'],
         scene: 'act3.faithful.last',
         bark: [
           { say: 'Do not weep for me. Weep for the town that lights the fire.' }
@@ -576,7 +690,9 @@
       // still covers them.
       { id: 'cage', sprite: 'cage', cellW: 48, x: 56 * PG.TILE + 8, y: 9 * PG.TILE + 6,
         block: false, radius: 0, front: 8, scene: 'look.cage' },
-      { id: 'stocks', sprite: 'stocks', cellW: 32, x: 60 * PG.TILE + 8, y: 9 * PG.TILE + 14,
+      // Cut to 64 wide because both men are put in it at once: the plank is laid
+      // across two pairs of ankles, and the two holes are the two of them.
+      { id: 'stocks', sprite: 'stocks', cellW: 64, x: 60 * PG.TILE + 8, y: 9 * PG.TILE + 14,
         block: false, radius: 0, front: 6, scene: 'act3.vanity.stocks' },
 
       // The fair at work: a crier working the road with the one question the town

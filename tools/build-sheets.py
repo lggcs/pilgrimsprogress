@@ -21,8 +21,21 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PIVXEL = os.path.join(os.path.dirname(os.path.dirname(ROOT)),
-                      'target', 'release', 'pivxel')
+
+
+def find_pivxel():
+    """The release binary, wherever the workspace keeps it. This repo may sit
+    beside the crate or inside the Pivxel workspace, so the same binary is one or
+    two directories up; neither is guessed, and the first that exists wins."""
+    here = ROOT
+    cands = [os.environ.get('PIVXEL')]
+    for _ in range(3):
+        here = os.path.dirname(here)
+        cands.append(os.path.join(here, 'target', 'release', 'pivxel'))
+    for c in cands:
+        if c and os.path.exists(c):
+            return c
+    return None
 
 sys.path.insert(0, HERE)
 
@@ -103,10 +116,11 @@ def main(argv):
     names = [a for a in argv if not a.startswith('-')]
     specs = load_specs()
     names = names or list(specs.FIGURES)
-    if not os.path.exists(PIVXEL):
-        print('no pivxel at ' + PIVXEL)
+    binary = find_pivxel()
+    if not binary:
+        print('no pivxel binary found under this workspace')
         return 2
-    client = Client(PIVXEL)
+    client = Client(binary)
     client.hello()
     bad = 0
     try:

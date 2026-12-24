@@ -554,6 +554,11 @@
     pendingUse: null,
     enterTarget: null,
     enterSpawn: null,
+    enterThen: null,
+    // An arm held on him past the last rail: the fair walks him to the crowd's
+    // edge and keeps him there while the fire is lit, and a man who could walk
+    // out of that was never brought to watch it.
+    held: false,
     bark: null,
     barkCool: 0,
     caption: null,
@@ -649,11 +654,16 @@
       this.pendingUse = null;
       this.enterTarget = null;
       this.enterSpawn = null;
+      this.enterThen = null;
+      this.held = false;
       this.bark = null;
       this.barkCool = 0;
       // A strip of road-talk and a sleeper's weight belong to the stretch that
-      // wrote them: neither follows him into the next place.
+      // wrote them: neither follows him into the next place. Neither does an arm
+      // on his: a walk is laid in the room it was laid in, and rails left over
+      // from the last zone would step into this one and fade him out of it.
       this.caption = null;
+      this.rails = null;
       this.drowse = 0;
       this.drowseWarned = false;
       // Pliable leaves once, at the moment Help draws Christian out. This records
@@ -669,6 +679,10 @@
       // running must not open with him drowned.
       this.underT = 0;
       this.fade = 0;
+      // A fade belongs to the place it was fading out of. A load that kept
+      // `fadeDir` was still changing screens in the room it had just left: the
+      // black stayed up and the next zone's opening frame never ran.
+      this.fadeDir = 0;
       this.titleT = 2.4;
 
       const rows = z.rows || this.genRows(z);
@@ -800,6 +814,11 @@
       const self = this;
       const ok = PG.dlg.start(id, beat || null, () => {
         self.talking = false;
+        // The arm the fair laid on him comes off when the scene that held him
+        // ends: a hold nobody lets go of would leave him standing in the street
+        // for the rest of the level, and a hold released early would let him
+        // walk out of the burning before the fire has him.
+        self.held = false;
         // Every word said is a word not slept through. On the Enchanted Ground the
         // conversation is the one answer the country has, so the time spent in it
         // comes off the weight -- a long argument clears him, a short word does not.
@@ -923,6 +942,34 @@
       return true;
     },
 
+    // And the other kind of walk: a body taken to a mark and left standing on it.
+    // Faithful is led out of the hall and put at the post with the crowd round
+    // him, and a man being led to his death is not a man sent away -- he is on
+    // the frame until the fire has him. Where the road to the mark does not run
+    // -- a body carried through a crowd -- he is stood there instead of missing.
+    moveActor(s) {
+      if (!s || !s.id) return false;
+      const a = this.actors.filter((x) => x.id === s.id)[0];
+      if (!a) return false;
+      a.hidden = false;
+      a.leaving = false;
+      a.follow = null;
+      a.speedMul = 1;
+      const T = PG.TILE;
+      const tx = s.x != null ? s.x : a.x;
+      const ty = s.y != null ? s.y : a.y;
+      if (s.dir) {
+        a.dir = s.dir;
+        a.flip = s.dir === 'left';
+      }
+      if (!PG.actor.moveTo(a, tx, ty, this)) {
+        a.x = PG.util.clamp(tx, 8, this.map.w * T - 8);
+        a.y = ty;
+        a.path = [];
+      }
+      return true;
+    },
+
     // The fair does not ask. `takeBy` lays the road to a mark, shuts the steering
     // off until he stands on it, and opens a scene when he gets there: being put
     // into the cage and being led in chains are things done to him, and a man who
@@ -939,7 +986,17 @@
       this.pendingEnter = null;
       this.pendingUse = null;
       this.pendingAnswer = null;
-      this.rails = { legs: legs.slice(), scene: spec.scene || null };
+      this.rails = {
+        legs: legs.slice(),
+        scene: spec.scene || null,
+        // Where the walk ends, when it does not end where it began: the stocks
+        // are walked out of and into the hall, and the fade carries him through
+        // the door the last leg brought him to.
+        enter: spec.enter || null,
+        // The arm stays on him after the last step, until the scene that holds
+        // him is done with him.
+        hold: !!spec.hold
+      };
       this.railsStep();
       return true;
     },
@@ -967,6 +1024,23 @@
       }
       this.rails = null;
       this.caption = null;
+      // The walk may end at a door rather than at a scene: `enter` names the room
+      // the last step led to, and the fade carries him through it. A scene named
+      // with the walk opens on this side of the door and hands him over when it
+      // ends, so the sentence that sends him out is spoken where he is sent from.
+      if (r.enter) {
+        const enter = r.enter;
+        const through = () => {
+          this.enterTarget = enter.zone;
+          this.enterSpawn = enter.spawn || null;
+          this.enterThen = enter.scene ? () => this.startScene(enter.scene) : null;
+          this.fadeDir = 1;
+        };
+        if (r.scene) this.startScene(r.scene, through);
+        else through();
+        return true;
+      }
+      if (r.hold) this.held = true;
       if (r.scene) this.startScene(r.scene);
       return true;
     },
@@ -1337,14 +1411,22 @@
           }
           // A door and the far rim share one fade. Which place is next is settled
           // before the fade begins, and so is where he stands when he arrives: a
-          // doorstep is a contract, not a guess at the zone's start.
+          // doorstep is a contract, not a guess at the zone's start. A scene can
+          // end in another room as well as in the street it is played on, so the
+          // fade may carry the thing that is waiting for him on the far side --
+          // and a cut that carries a scene suppresses the zone's own entry, or
+          // walking out of the hall would replay the fair's arrival speech.
           const next = this.enterTarget || this.zone.exitTo;
           const spawn = this.enterSpawn || this.zone.exitSpawn || null;
+          const then = this.enterThen;
           this.enterTarget = null;
           this.enterSpawn = null;
+          this.enterThen = null;
           if (next) {
-            this.load(next, spawn ? { player: spawn } : {});
+            this.load(next, Object.assign(spawn ? { player: spawn } : {},
+              then ? { silent: true } : {}));
           }
+          if (then) then();
           // A fade with nowhere to go -- a doorway on a zone that declares no exit,
           // or a save written against an older map -- must not leave the screen
           // black forever: back it out instead of freezing at full opacity.
@@ -1451,8 +1533,10 @@
       if (PG.input.held('down')) ky += 1;
       // Taken by the arm: while the fair is walking him somewhere the keys answer
       // nothing. The path is the one the scene laid, and a man being led does not
-      // get to take a different street.
-      if (this.rails) { kx = 0; ky = 0; }
+      // get to take a different street. `held` is the same arm with no road left
+      // to walk: he is stood where the crowd stands and kept there until the
+      // thing he was brought to see has been done.
+      if (this.rails || this.held) { kx = 0; ky = 0; }
       // Wading: the mire slows the player, and slows them further as they sink.
       // Elsewhere the ground itself may cost him something -- scree that shifts
       // underfoot, the deep grass of the Enchanted Ground -- without any scene

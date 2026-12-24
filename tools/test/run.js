@@ -1733,11 +1733,10 @@ async function main() {
     lead ? lead.text : 'no caption');
   check('the caption is on a clock so the road can take it back',
     !!lead && typeof lead.t === 'number' && lead.t > 0, lead ? String(lead.t) : 'none');
-  check('Faithful is sent on ahead to the court and not left to follow',
+  check('Faithful walks the chains with him instead of being sent on ahead',
     (function () {
       const f = g.world.actors.find((a) => a.id === 'faithful');
-      return !!f && f.leaving === true && !!(f.path && f.path.length) &&
-        f.path[f.path.length - 1].x >= 74 * g.TILE - 2;
+      return !!f && !f.leaving && !!f.follow;
     })());
   let chainTicks = 0;
   while (g.world.rails && chainTicks++ < 2400) g.world.update(1 / 30);
@@ -1750,6 +1749,54 @@ async function main() {
   check('the stocks are drawn over his feet',
     !!stocksProp && frontOf(stocksProp) > frontOf(g.world.player) && stocksProp.front >= 6,
     stocksProp ? stocksProp.front + 'px' : 'no stocks');
+
+  // One plank, two men: Bunyan puts both of them in the stocks, so the scene has
+  // to walk Faithful into the second hole rather than leave him standing in the
+  // road behind it.
+  g.flags.reset();
+  g.flags.set('caged');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const pStk = g.world.player;
+  pStk.x = 59 * g.TILE + 4;
+  pStk.y = 9 * g.TILE + 14;
+  const rBoth = playScene('act3.vanity.stocks', { pick: 'first' });
+  const faithfulInStocks = g.world.actors.find((a) => a.id === 'faithful');
+  const hole = faithfulInStocks && faithfulInStocks.path.length
+    ? faithfulInStocks.path[faithfulInStocks.path.length - 1] : null;
+  const stocksScene = g.content.get('act3.vanity.stocks');
+  const holeBeat = stocksScene.beats.start.find((s) => s.move && s.move.id === 'faithful');
+  check('both men are put in the stocks, side by side',
+    rBoth.ok && !!holeBeat && Math.abs(holeBeat.move.x - (61 * g.TILE + 12)) < 2 &&
+    (g.flags.has('inStocks')),
+    holeBeat ? Math.round(holeBeat.move.x) + ',' + Math.round(holeBeat.move.y) : 'no walk');
+  check('and the same scene walks him on to the hall door for the trial',
+    !!hole && Math.abs(hole.x - (79 * g.TILE + 8)) < 2 &&
+    Math.abs(hole.y - (7 * g.TILE + 12)) < 2,
+    hole ? Math.round(hole.x) + ',' + Math.round(hole.y) : 'no walk');
+  check('the widened plank spans the two of them',
+    !!stocksProp && stocksProp.cellW === 64, stocksProp ? stocksProp.cellW + 'px' : 'no stocks');
+
+  // And the scene does not stop at a sentence about a court: it walks him out of
+  // the irons to the hall door and through it, and the trial opens on the far
+  // side without a tap.
+  check('the stocks hand him to the trial by walking him through the hall door',
+    !!g.world.rails && !!g.world.rails.enter && g.world.rails.enter.zone === 'act3.court' &&
+    g.world.rails.enter.scene === 'act3.court.enter',
+    g.world.rails ? JSON.stringify(g.world.rails.enter) : 'no rails');
+  let toCourt = 0;
+  while (!g.world.enterTarget && toCourt++ < 2400) g.world.update(1 / 30);
+  check('and standing on the step fades him into the hall',
+    g.world.enterTarget === 'act3.court', String(g.world.enterTarget));
+  let fadeTicks = 0;
+  while (g.world.fadeDir > 0 && fadeTicks++ < 200) g.world.update(1 / 30);
+  g.world.update(1 / 30);
+  check('the bench is sitting when he arrives, without a tap on the door',
+    g.world.zone && g.world.zone.id === 'act3.court' && g.dlg.active &&
+    g.dlg.scene && g.dlg.scene.id === 'act3.court.enter',
+    (g.world.zone ? g.world.zone.id : 'no zone') + ' ' +
+    (g.dlg.scene ? g.dlg.scene.id : 'no scene'));
+  if (g.dlg.active) g.dlg.end();
 
   // The spent band: a save that already holds `caged` used to walk the whole town
   // untried, because the mob's one-shot trigger had nothing left to fire and the
@@ -1804,9 +1851,9 @@ async function main() {
     g.world.update(1 / 60);
     if (g.dlg.active) stakeAt = g.dlg.scene && g.dlg.scene.id;
   }
-  check('with the verdict given, the same band lights the fire',
-    stakeAt === 'act3.vanity.stake', String(stakeAt));
-  check('and the condemned man is standing in it, not a bare post',
+  check('with the verdict given, the same band brings him out to be burned',
+    stakeAt === 'act3.vanity.burning', String(stakeAt));
+  check('and the condemned man is out in the street, not left at the bar',
     !!g.world.actors.find((a) => a.id === 'faithful_stake'));
 
   // Back to a fair the trial has not touched, for the checks that follow.
@@ -1973,18 +2020,57 @@ async function main() {
   const stakeScene = g.content.get('act3.vanity.stake');
   const stakeText = Object.keys(stakeScene.beats).reduce((s, b) =>
     s + stakeScene.beats[b].map((st) => st.text || '').join(' '), '');
-  // The pyre is behind him until the sentence reaches the burning, and the scene
-  // brings it over him then: the fire is the verdict's, and the last stop is the
-  // one that takes the man out of the picture.
+  const burnScene = g.content.get('act3.vanity.burning');
+  const burnText = Object.keys(burnScene.beats).reduce((s, b) =>
+    s + burnScene.beats[b].map((st) => st.text || '').join(' '), '');
+  // The verdict does not leave him at the post: the hall hands him back into the
+  // street, and the street walks him to the stake with the dreamer brought along
+  // and stood at the edge of the crowd.
   const stakeMan = g.world.actors.find((a) => a.id === 'faithful_stake');
   const watchers = g.world.actors.filter((a) => /^watcher_/.test(a.id));
-  check('Faithful is bound at the stake itself, facing the post',
-    !!stakeMan && stakeMan.dir === 'up' && Math.abs(stakeMan.x - litStake.x) < 2,
+  check('the condemned man waits at the hall door until he is brought out',
+    !!stakeMan && Math.abs(stakeMan.x - (81 * g.TILE + 8)) < 2 && stakeMan.dir === 'down',
     stakeMan ? Math.round(stakeMan.x) + ',' + Math.round(stakeMan.y) : 'no man');
-  check('the multitude stands behind the stake to watch him',
-    watchers.length === 4 && watchers.every((w) => w.y > litStake.y),
-    watchers.length + ' watchers');
-  check('the fire starts behind him and covers nothing yet', (litStake.front || 0) === 0);
+  check('the town is out in the street to see it done',
+    watchers.length === 4, watchers.length + ' watchers');
+  check('the fire starts behind the post and covers nothing yet', (litStake.front || 0) === 0);
+  check('the sentence is carried out in the street, not over the bench',
+    burnText.indexOf('brought him out, to do with him according to their law') >= 0);
+  check('he is walked to the post rather than found tied to it',
+    burnScene.beats.out.some((s) => s.move && s.move.id === 'faithful_stake' &&
+      Math.abs(s.move.x - (101 * g.TILE + 8)) < 2));
+  check('the dreamer is held at the crowd\'s edge for the whole of it',
+    burnScene.beats.out.some((s) => s.lead && s.lead.hold === true &&
+      s.lead.scene === 'act3.vanity.stake'));
+
+  // Walk it: the bringing-out lays the road, and the arm stays on him after the
+  // last step, which is what stops a man walking away from the fire.
+  const rBrought = playScene('act3.vanity.burning', { pick: 'first' });
+  check('the burning brings him out and takes the dreamer with it',
+    rBrought.ok && !!g.world.rails && g.world.rails.hold === true,
+    rBrought.error || (g.world.rails ? 'railed' : 'no rails'));
+  const manOut = g.world.actors.find((a) => a.id === 'faithful_stake');
+  const lastLeg = manOut && manOut.path.length ? manOut.path[manOut.path.length - 1] : null;
+  check('he is walked the street to the post he was taken from',
+    !!lastLeg && Math.abs(lastLeg.x - (101 * g.TILE + 8)) < 2 && manOut.dir === 'up',
+    lastLeg ? Math.round(lastLeg.x) + ',' + Math.round(lastLeg.y) : 'no path');
+  let outTicks = 0;
+  while (g.world.rails && outTicks++ < 3000) g.world.update(1 / 30);
+  check('the rails land him at the crowd\'s edge and hand the fire the scene',
+    !g.world.rails && g.world.held === true && g.dlg.active &&
+    g.dlg.scene && g.dlg.scene.id === 'act3.vanity.stake',
+    (g.world.rails ? 'still walking' : 'landed') + ' held=' + g.world.held + ' ' +
+    (g.dlg.scene ? g.dlg.scene.id : 'no scene'));
+  const anchored = { x: g.world.player.x, y: g.world.player.y };
+  g.input.keys.ArrowRight = true;
+  for (let i = 0; i < 30; i++) g.world.update(1 / 30);
+  g.input.keys.ArrowRight = false;
+  check('a man held at the crowd\'s edge cannot walk away from the fire',
+    Math.abs(g.world.player.x - anchored.x) < 1 && Math.abs(g.world.player.y - anchored.y) < 1,
+    Math.round(g.world.player.x) + ',' + Math.round(g.world.player.y));
+  if (g.dlg.active) g.dlg.end();
+  check('and the arm is taken off him when the fire is done with him',
+    g.world.held === false);
   check('the stake scene walks the fire through its frames on the book\'s stops',
     stakeScene.beats.stoned.some((s) => s.prop && s.prop.frame === 1) &&
     stakeScene.beats.burned.some((s) => s.prop && s.prop.frame === 2) &&
@@ -2024,6 +2110,44 @@ async function main() {
   g.flags.reset();
   const rWait = playScene('act3.vanity.stake', { pick: 'first' });
   check('an uncondemned Faithful is not burned', rWait.ok && !g.flags.has('faithfulMartyred'));
+
+  // The east rim is not a way out of the fair. A man who walks at it before the
+  // fire is lit meets an officer who turns him back into the street, so leaving
+  // early is a thing the town refuses rather than an invisible wall.
+  g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const officerScene = g.content.get('act3.vanity.officer');
+  const fairZone = g.content.getZone('act3.vanity');
+  check('the fair keeps an officer on its east rim while a man is unburned',
+    (fairZone.triggers || []).some((t) => t.scene === 'act3.vanity.officer' &&
+      (t.not || []).indexOf('faithfulBurned') >= 0 && t.x >= 110 * g.TILE));
+  g.world.player.x = 114 * g.TILE + 8;
+  g.world.player.y = 11 * g.TILE + 14;
+  g.world.player.path = [];
+  g.input.keys.ArrowRight = true;
+  let rimTicks = 0;
+  while (!g.dlg.active && rimTicks++ < 120) g.world.update(1 / 30);
+  g.input.keys.ArrowRight = false;
+  check('walking out of the fair early meets a refusal, not an exit',
+    g.world.zone.id === 'act3.vanity' && g.dlg.active &&
+    g.dlg.scene && g.dlg.scene.id === 'act3.vanity.officer',
+    (g.world.zone ? g.world.zone.id : 'no zone') + ' ' +
+    (g.dlg.scene ? g.dlg.scene.id : 'no scene'));
+  let officerGuard = 0;
+  while (g.dlg.active && officerGuard++ < 400) {
+    if (g.dlg.choice) g.dlg.choose(0);
+    else { g.dlg.advance(); g.dlg.update(1 / 30); }
+  }
+  check('the officer\'s word is spent on the walk back, not on a wall',
+    g.flags.has('turnedBackAtRim'));
+  let backTicks = 0;
+  while ((g.world.rails || g.world.player.path.length) && backTicks++ < 3000) g.world.update(1 / 30);
+  check('and he is put back in the middle of the fair, not out on the road',
+    g.world.zone.id === 'act3.vanity' &&
+    Math.abs(g.world.player.x - (110 * g.TILE + 8)) < 8,
+    g.world.zone.id + ' ' + Math.round(g.world.player.x) + ',' + Math.round(g.world.player.y));
+  if (g.dlg.active) g.dlg.end();
 
   // And a green harness leaves no duel or scene running.
   g.flags.reset();

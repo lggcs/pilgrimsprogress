@@ -789,35 +789,39 @@ def cage():
 
 
 def stocks():
-    """A pair of timber stocks, 32x16: two planks shutting on a pair of legs, the
-    two holes cut between them, an iron hinge at one end and a hasp with a brass
-    padlock at the other. Knee high and standing on the ground, because the man in
-    them is sitting on the ground."""
-    g = canvas(32, 16)
+    """The fair's stocks, 64x16: two planks shutting on two pairs of legs, the four
+    holes cut between them, an iron hinge at one end and a hasp with a brass
+    padlock at the other. They are cut wide enough for the two of them at once,
+    because Bunyan puts both prisoners in them -- "they put them in, and made their
+    feet fast in the stocks" -- and a plank built for one man can only ever show
+    one. Knee high and standing on the ground, because the men in them are sitting
+    on the ground."""
+    g = canvas(64, 16)
 
     # the two boards, shut on one another with one dark joint between them: the
     # light along the top edge, the shade along the underside, and no bright line
     # in the middle, because when they are shut there is no top edge to see
-    rect(g, 2, 3, 29, 6, 'e')
-    rect(g, 2, 3, 29, 3, 'c')
-    rect(g, 2, 6, 29, 6, 's')
-    rect(g, 2, 8, 29, 11, 'e')
-    rect(g, 2, 11, 29, 11, 's')
-    rect(g, 2, 7, 29, 7, 'k')
+    rect(g, 2, 3, 61, 6, 'e')
+    rect(g, 2, 3, 61, 3, 'c')
+    rect(g, 2, 6, 61, 6, 's')
+    rect(g, 2, 8, 61, 11, 'e')
+    rect(g, 2, 11, 61, 11, 's')
+    rect(g, 2, 7, 61, 7, 'k')
 
     # the leg holes: four pixels wide and five deep, cut through both boards and
-    # rounded at the top and the bottom of the notch, which is what makes it a hole
-    # and not a saw cut
-    for x0 in (9, 20):
+    # rounded at the top and the bottom of the notch, which is what makes them holes
+    # and not saw cuts -- a pair for each man, twenty pixels either side of the
+    # middle, so two bodies stand in them without standing in one another
+    for x0 in (10, 50):
         rect(g, x0, 6, x0 + 3, 8, 'k')
         rect(g, x0 + 1, 5, x0 + 2, 5, 'k')
         rect(g, x0 + 1, 9, x0 + 2, 9, 'k')
 
-    # the posts under the ends, standing on the ground
-    rect(g, 3, 12, 5, 15, 'J')
-    rect(g, 3, 12, 3, 15, 'e')
-    rect(g, 24, 12, 26, 15, 'J')
-    rect(g, 24, 12, 24, 15, 'e')
+    # the posts under it, standing on the ground: both ends and one in the middle,
+    # because a plank this long sags between two
+    for x0 in (3, 31, 58):
+        rect(g, x0, 12, x0 + 2, 15, 'J')
+        rect(g, x0, 12, x0, 15, 'e')
 
     # the hinge at the left end: a strap across the joint, its knuckle out past the
     # end of the boards
@@ -827,20 +831,20 @@ def stocks():
     px(g, 1, 6, 'w')
     px(g, 1, 7, 'w')
 
-    # the hasp at the right: a staple over the seam, and the brass padlock hanging
-    # from its eye, because a pair of stocks with no lock is a pair of stocks a man
-    # walks out of
-    rect(g, 28, 4, 29, 8, 't')
-    rect(g, 28, 4, 28, 8, 'w')
-    px(g, 29, 8, 'k')
-    rect(g, 28, 9, 29, 9, 't')
-    rect(g, 27, 10, 30, 13, 'f')
-    rect(g, 30, 10, 30, 13, 'g')
-    rect(g, 27, 13, 30, 13, 'g')
-    px(g, 28, 10, 'y')
-    px(g, 29, 12, 'k')
+    # the hasp at the far end: a staple over the seam, and the brass padlock
+    # hanging from its eye, because a pair of stocks with no lock is a pair of
+    # stocks a man walks out of
+    rect(g, 59, 4, 60, 8, 't')
+    rect(g, 59, 4, 59, 8, 'w')
+    px(g, 60, 8, 'k')
+    rect(g, 59, 9, 60, 9, 't')
+    rect(g, 58, 10, 61, 13, 'f')
+    rect(g, 61, 10, 61, 13, 'g')
+    rect(g, 58, 13, 61, 13, 'g')
+    px(g, 59, 10, 'y')
+    px(g, 60, 12, 'k')
 
-    return {'cellw': 32, 'h': 16, 'frames': [rows_of(g)]}
+    return {'cellw': 64, 'h': 16, 'frames': [rows_of(g)]}
 
 
 def stake():

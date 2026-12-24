@@ -176,6 +176,10 @@
       // flag step that removes an item from the dreamer's hands.
       if (step.prop && PG.world) { PG.world.propBeat(step.prop); return; }
       if (step.send && PG.world) { PG.world.sendOff(step.send); return; }
+      // A body walked to a mark and left standing on it: Faithful brought out of
+      // the hall and put at the post. `send` is the man who is going; this is the
+      // man being taken somewhere and kept in sight.
+      if (step.move && PG.world) { PG.world.moveActor(step.move); return; }
       if (step.lead && PG.world) { PG.world.takeBy(step.lead); return; }
       if (step.wait) { this.wait = step.wait; return; }
       if (step.end) { this.end(); return; }

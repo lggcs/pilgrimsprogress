@@ -242,7 +242,18 @@
         { text: 'They therefore brought him out, to do with him according to their law.', who: 'narrator' },
         { set: 'faithfulCondemned' },
         { journal: 'a3.trial' },
-        { end: true }
+        // The hall empties and he is walked out through the door at the back, and
+        // the sentence is carried out in the street where the fair can watch it:
+        // the next thing that speaks is the crowd, not the bench.
+        { text: 'The bench rose, and the jury with it, and the door at the back was opened on the noise of the fair. What the court had said was done, it said in the street.', who: 'narrator' },
+        { lead: {
+          legs: [{ x: 11 * PG.TILE + 8, y: 3 * PG.TILE + 14 }],
+          enter: {
+            zone: 'act3.vanity',
+            spawn: { x: 79 * PG.TILE + 8, y: 7 * PG.TILE + 12 },
+            scene: 'act3.vanity.burning'
+          }
+        } }
       ],
       closed: [
         { text: 'The court is adjourned. The judge has gone out by the back, and the jury with him, and the sentence is already being carried out in the street.', who: 'narrator' },
