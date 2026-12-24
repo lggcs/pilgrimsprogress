@@ -1042,12 +1042,16 @@
     setDoor(flag, open) {
       const z = this.zone;
       if (!z || !z.doors) return false;
-      let door = null;
-      for (let i = 0; i < z.doors.length; i++) {
-        if (z.doors[i].flag === flag) { door = z.doors[i]; break; }
-      }
-      if (!door) return false;
-      this.stamp(open ? door.open : door.shut, door.x, door.y);
+      // A gate can hang more than one leaf on the same word: the city's wicket is
+      // two cells wide, and a door that stamped only its first column would open
+      // half a gate and leave a stone post in the road.
+      let hit = false;
+      z.doors.forEach((door) => {
+        if (door.flag !== flag) return;
+        this.stamp(open ? door.open : door.shut, door.x, door.y);
+        hit = true;
+      });
+      if (!hit) return false;
       if (open) PG.flags.set(flag);
       else PG.flags.clear(flag);
       return true;

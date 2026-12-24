@@ -808,16 +808,21 @@ solve either.
   the two shining men wait as ministering spirits [Heb. 1:14] and the mortal
   garments stay in the river (`metFarMen`); and the climb, where the talk is of
   Mount Zion and of seeing him as he is [1 John 3:2] (`heardCityTalk`).
-- **The Celestial City (`act6.city`)** is the walled ascent: a coursed wall with
-  coping, two gate posts and the wicket standing open on the road, and the road
-  runs *through* the gate rather than stopping at it. The heavenly host comes out
-  to meet them with the trumpeters' ten thousand welcomes (`metHost`), the
-  inscription in letters of gold is read and the certificates are carried in to the
-  King, who commands the gate opened [Isa. 26:2] (`knockedGate`), and inside they
-  are transfigured, given harps and crowns, and the city is seen shining like the
-  sun through the open gate. Ignorance comes up behind them with no certificate and
-  is carried to the door in the side of the hill, and the dream closes on
-  *So I awoke, and behold it was a dream* (`enteredCity`).
+- **The Celestial City (`act6.city`)** is the walled ascent, and the gate in the
+  wall is a gatehouse the lane runs *through*: the road's own two rows carry on
+  from mouth to mouth under eight rows of stone, with the dressed sill beneath
+  them, so the way in is a threshold and not a doorway painted on a wall. The leaf
+  across the middle of the vault is two cells wide and solid until the King
+  commands it open [Isa. 26:2] (`knockedGate`), and the closing scene waits under
+  the arch, where the dreamer stands: the heavenly host comes out to meet them
+  with the trumpeters' ten thousand welcomes (`metHost`), the inscription in
+  letters of gold is read and the certificates are carried in to the King, and
+  inside they are transfigured, given harps and crowns, and the city is seen
+  shining like the sun through the gate they are standing in. Ignorance comes up
+  behind them with no certificate and is carried to the door in the side of the
+  hill, and the dream closes on *So I awoke, and behold it was a dream*
+  (`enteredCity`). The host walks the lane's shoulders, "some before, some
+  behind", and leaves its middle to the man going in.
 - **The closing card (`src/ui/credits.js`)** is the game's ending screen, and it is
   reached from the world and not from the dialogue: a zone may declare
   `ending: { flag }`, and `world.update` hands the stack over to the card between

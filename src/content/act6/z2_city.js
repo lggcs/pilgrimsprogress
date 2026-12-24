@@ -48,6 +48,10 @@
         { text: 'Then I saw in my dream that the Shining Men bid them call at the gate; the which, when they did, some looked from above over the gate, to wit, Enoch, Moses, and Elijah, &c., to whom it was said, These pilgrims are come from the City of Destruction, for the love that they bear to the King of this place.', who: 'narrator' },
         { text: 'And then the Pilgrims gave in unto them each man his certificate, which they had received in the beginning; those, therefore, were carried in to the King, who, when he had read them, said, Where are the men? To whom it was answered, They are standing without the gate.', who: 'narrator' },
         { text: 'The King then commanded to open the gate, "That the righteous nation," said he, "which keepeth the truth, may enter in." [Isa. 26:2]', who: 'narrator' },
+        // The gate opens on the King's command and not before: the word is the
+        // hinge, so the road through the arch is stone until this line has been
+        // read, and stays open for a dream that comes back this way.
+        { call: function () { if (PG.world) PG.world.setDoor('knockedGate', true); } },
         { set: 'knockedGate' },
         { journal: 'a6.gate' },
         { end: true }
@@ -107,16 +111,21 @@
     ],
     camY: -4,
     patches: [
-      // The gate: coursed wall, two posts, and a wicket standing open, with the
-      // cobbles of the city running out through it onto the road.
+      // The gate is a gatehouse standing across the lane, and the lane runs
+      // through it. The stone is the wall above the arch, rows 4 to 8; the sill
+      // is the lane's south row, so the threshold is dressed stone; and the
+      // passage is the lane's own two rows for the tower's whole depth, with a
+      // jamb at each mouth and the leaf hung in the middle of the vault. A gate
+      // drawn as a facade -- a wicket on solid stone -- can be seen and not
+      // walked, so the way in here is the road itself.
       { x: 50, y: 4, rows: ['NNNNNNNN'] },
       { x: 50, y: 5, rows: ['MMMMMMMM'] },
       { x: 50, y: 6, rows: ['MMJKJKMM'] },
-      { x: 50, y: 7, rows: ['MML::LMM'] },
-      { x: 50, y: 8, rows: ['MML::LMM'] },
-      { x: 50, y: 9, rows: ['MML::LMM'] },
-      { x: 50, y: 10, rows: ['MML::LMM'] },
-      { x: 50, y: 11, rows: ['MML::LMM'] },
+      { x: 50, y: 7, rows: ['MMMMMMMM'] },
+      { x: 50, y: 8, rows: ['MMMMMMMM'] },
+      { x: 50, y: 9, rows: ['::::::::'] },
+      { x: 50, y: 10, rows: ['::::::::'] },
+      { x: 50, y: 11, rows: ['MMMMMMMM'] },
       { x: 50, y: 12, rows: ['MMMMMMMM'] },
       // The city wall carried on past the frame on both sides, so the gate reads
       // as a way into something long and not as a free-standing arch.
@@ -127,6 +136,16 @@
     ],
     start: { x: 3 * PG.TILE + 8, y: 10 * PG.TILE + 12 },
     entry: 'act6.city.host',
+    // The leaf, hung across the lane's own two rows in the middle of the vault,
+    // with the sill its third cell so an open gate is a threshold and not a hole.
+    // Two cells wide, because a city gate is; both carry the one flag -- the same
+    // flag the knock sets, as the Wicket Gate's leaf does -- so a dream taken up
+    // to the gate before this change comes back to an open one, and loading
+    // re-applies it from the flag.
+    doors: [
+      { flag: 'knockedGate', x: 53, y: 9, shut: ['L', 'L', 'M'], open: [':', ':', 'M'] },
+      { flag: 'knockedGate', x: 54, y: 9, shut: ['L', 'L', 'M'], open: [':', ':', 'M'] }
+    ],
     // Nothing lies past the gate on this road.
     exitTo: null,
     // The gate is the end of the game: once the certificates are read and the
@@ -134,17 +153,24 @@
     ending: { flag: 'enteredCity' },
     triggers: [
       { x: 34 * PG.TILE, w: 5 * PG.TILE, scene: 'act6.city.gate', once: 'knockedGate' },
-      { x: 56 * PG.TILE, w: 4 * PG.TILE, scene: 'act6.city.inside', once: 'enteredCity' }
+      // Inside the gate, under the arch: he steps past the open leaf and the
+      // transfiguration plays with the city's light coming out of the gate he is
+      // standing in, which is where Bunyan's dreamer is -- "I looked in after
+      // them, and, behold, the City shone like the sun".
+      { x: 55 * PG.TILE, w: 3 * PG.TILE, scene: 'act6.city.inside', once: 'enteredCity' }
     ],
     props: [
       { id: 'gate', x: 51 * PG.TILE, y: 7 * PG.TILE, look: true,
         scene: 'look.gatecity', stand: { x: 47 * PG.TILE + 8, y: 10 * PG.TILE + 12 } }
     ],
     cast: [
-      { id: 'shining_a', sprite: 'shining', x: 30 * PG.TILE + 8, y: 10 * PG.TILE + 12,
+      // The host compasses them, "some went before, some behind, and some on the
+      // right hand, some on the left", so the two that come out to meet them walk
+      // on the lane's two shoulders and leave its centre to the man walking in.
+      { id: 'shining_a', sprite: 'shining', x: 36 * PG.TILE + 8, y: 9 * PG.TILE + 12,
         if: ['metFarMen'],
         bark: [{ say: 'They are the men that have loved our Lord, and he hath sent us to fetch them.' }] },
-      { id: 'shining_b', sprite: 'shining', x: 33 * PG.TILE + 8, y: 10 * PG.TILE + 12,
+      { id: 'shining_b', sprite: 'shining', x: 27 * PG.TILE + 8, y: 11 * PG.TILE + 12,
         if: ['metFarMen'],
         bark: [{ say: 'Ten thousand welcomes from the world.' }] },
       { id: 'trumpeter_a', sprite: 'shining', x: 41 * PG.TILE + 8, y: 9 * PG.TILE + 12,

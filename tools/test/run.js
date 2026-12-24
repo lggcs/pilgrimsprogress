@@ -2760,9 +2760,51 @@ async function main() {
     !g.world.isSolidPx(g.world.player.x, g.world.player.y));
   check('the shining men and the trumpeters stand on the road',
     standing(city6).length === 0, standing(city6).join(', '));
-  check('the gate is a way through, not a wall',
-    !g.world.isSolidPx(53 * g.TILE, 10 * g.TILE + 12) &&
-    !g.world.isSolidPx(54 * g.TILE, 10 * g.TILE + 12));
+  // The gate is a gatehouse the lane runs through: the road's own two rows are
+  // the vault from mouth to mouth, the south row is the dressed sill, and the leaf
+  // is hung in the middle of it. For a year this was the other way round -- a
+  // wicket painted on solid stone -- and every scripted check in this suite passed
+  // while the last scene of the book could not be reached on foot.
+  check('the vault runs the lane\'s own rows through the gatehouse',
+    !g.world.isSolidPx(51 * g.TILE + 8, 10 * g.TILE + 12) &&
+    !g.world.isSolidPx(56 * g.TILE + 8, 10 * g.TILE + 12),
+    'east and west mouths');
+  check('the gate is shut until the King commands it',
+    g.world.isSolidPx(53 * g.TILE + 8, 10 * g.TILE + 12) &&
+    g.world.isSolidPx(54 * g.TILE + 8, 10 * g.TILE + 12) &&
+    !g.flags.has('knockedGate'));
+  check('the sill is stone, so an open gate is a threshold and not a hole',
+    g.world.isSolidPx(53 * g.TILE + 8, 11 * g.TILE + 6));
+  const hostFlank = (city6.cast || []).filter((c) => /^shining/.test(c.id));
+  check('the shining ones flank the lane instead of standing in it',
+    hostFlank.length === 2 && hostFlank.every((c) => c.y !== 10 * g.TILE + 12),
+    hostFlank.map((c) => c.y / g.TILE).join(', '));
+
+  // Walk the map the way his feet would and ask whether the closing scene's own
+  // ground can be reached at all: a gate that opens in a scene and not on the map
+  // is still a wall.
+  const canReach = (tx, ty) => {
+    const m = g.world.map;
+    const sx = Math.floor(g.world.player.x / g.TILE);
+    const sy = Math.floor(g.world.player.y / g.TILE);
+    const seen = new Set([sy * m.w + sx]);
+    const q = [[sx, sy]];
+    while (q.length) {
+      const [x, y] = q.shift();
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) return;
+        const k = ny * m.w + nx;
+        if (seen.has(k) || g.tilemap.solidTile(nx, ny)) return;
+        seen.add(k);
+        q.push([nx, ny]);
+      });
+    }
+    return seen.has(ty * m.w + tx);
+  };
+  check('the shut leaf is the end of the walkable road',
+    !canReach(56, 10), 'x=56 reached with the gate shut');
 
   const rHost6 = playScene('act6.city.host', { pick: 'first' });
   check('the heavenly host comes out and the scene completes',
@@ -2786,6 +2828,14 @@ async function main() {
     byText('act6.city.gate').indexOf('That the righteous nation') >= 0 &&
     byText('act6.city.gate').indexOf('[Isa. 26:2]') >= 0);
   check('the gate is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.gate'));
+  check('the King\'s word opens both leaves of the gate',
+    g.flags.has('knockedGate') &&
+    !g.world.isSolidPx(53 * g.TILE + 8, 10 * g.TILE + 12) &&
+    !g.world.isSolidPx(54 * g.TILE + 8, 10 * g.TILE + 12),
+    'gate ' + (g.flags.has('knockedGate') ? 'open' : 'shut'));
+  check('the closing scene can be walked to once the gate is open',
+    canReach(56, 10) && canReach(57, 10),
+    'x=56 ' + canReach(56, 10) + ', x=57 ' + canReach(57, 10));
 
   const rIn6 = playScene('act6.city.inside', { pick: 'first' });
   check('they go in at the gate and the dream ends',
