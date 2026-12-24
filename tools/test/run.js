@@ -1384,10 +1384,15 @@ async function main() {
   g.world.player.x = gateZone.triggers[0].x + 8;
   g.world.player.y = 10 * g.TILE + 12;
   g.world.update(1 / 30);
+  // The band is spent by its scene finishing, not by being walked into. A station
+  // whose own opening beat asks whether it has already happened must not be told
+  // so by the walking: the knock's flag is still unset while the knock is spoken.
   check('and the gate speaks when he comes up to the arch',
-    g.dlg.active && g.dlg.scene.id === 'act1.gate.knock' && g.flags.has('gateKnocked'),
+    g.dlg.active && g.dlg.scene.id === 'act1.gate.knock' && !g.flags.has('gateKnocked'),
     g.dlg.active ? g.dlg.scene.id : 'no scene');
   if (g.dlg.active) g.dlg.end();
+  check('and the knock spends its band when the scene ends, not before',
+    g.flags.has('gateKnocked'));
   // The gate is a gate and not an opening: the road comes up to a shut leaf, the
   // leaf is solid, and the sill under it is dressed stone. This is the state he
   // knocks in, and the scene's `open` step is the only thing that changes it.
@@ -3061,9 +3066,57 @@ async function main() {
     g.credits.buttons.length + ' buttons');
   g.stack.replace(g.worldScreen);
 
+  // The last road, walked. Everything above plays a scene by its id, which is how
+  // a gate that opens in a scene and not on the map went unnoticed for a year:
+  // `playScene` starts the scene without the band that walks into it having spent
+  // its flag first. This holds the right key down and lets the road do to him what
+  // it does to a thumb -- walk him into each station, let each station finish, and
+  // hand the game to the closing card when the gate lets him in.
+  section('walking the last road');
   g.flags.reset();
-  g.world.load('act1.home', { silent: true, noSave: true });
+  g.stack.replace(g.worldScreen);
   if (g.dlg.active) g.dlg.end();
+  g.world.load('act6.city', { silent: true, noSave: true });
+  g.world.endingShown = false;
+  const hope6 = g.world.actors.filter((a) => a.id === 'hopeful')[0];
+  check('Hopeful comes up the hill beside him', !!hope6 && !!hope6.follow,
+    hope6 ? 'follow gap ' + hope6.follow.gap : 'no Hopeful in the city cast');
+  const start6 = g.world.player.x;
+  g.input.keys.ArrowRight = true;
+  let walked = 0;
+  while (g.stack.top() !== g.credits && walked++ < 4000) {
+    pumpFrames(1);
+    const d = g.dlg;
+    let guard = 0;
+    while (d.active && guard++ < 120) {
+      if (d.choice) d.choose(0);
+      else if (d.wait > 0) d.update(0.5);
+      else if (d.page) { d.typed = d.page.text.length; d.advance(); }
+      else break;
+    }
+  }
+  g.input.keys.ArrowRight = false;
+  check('holding right walks him from the foot of the hill to the gate',
+    g.world.player.x > start6 + 700,
+    start6.toFixed(0) + ' -> ' + g.world.player.x.toFixed(0) + ' in ' + walked + ' frames');
+  check('the knock opens the leaf on the road, not only in the scene',
+    g.flags.has('knockedGate') &&
+    !g.world.isSolidPx(53 * g.TILE + 8, 10 * g.TILE + 12) &&
+    !g.world.isSolidPx(54 * g.TILE + 8, 10 * g.TILE + 12),
+    'leaf 53 ' + g.world.isSolidPx(53 * g.TILE + 8, 10 * g.TILE + 12) +
+    ', leaf 54 ' + g.world.isSolidPx(54 * g.TILE + 8, 10 * g.TILE + 12));
+  check('the walked road ends on the closing card', g.stack.top() === g.credits,
+    walked < 4000 ? 'credits after ' + walked + ' frames'
+      : 'still walking at x=' + g.world.player.x);
+  check('and Hopeful is at the gate with him, not left on the hill',
+    !!hope6 && Math.abs(hope6.x - g.world.player.x) < 60,
+    hope6 ? Math.round(Math.abs(hope6.x - g.world.player.x)) + ' px behind' : 'no Hopeful');
+  check('the gate and the city are both written in the journal',
+    g.state.journal.some((e) => e.id === 'a6.gate') &&
+    g.state.journal.some((e) => e.id === 'a6.city'),
+    g.state.journal.map((e) => e.id).join(','));
+  g.stack.replace(g.worldScreen);
+
 
   section('settings: 2x text');
   g.flags.reset();

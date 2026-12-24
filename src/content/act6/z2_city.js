@@ -164,6 +164,15 @@
         scene: 'look.gatecity', stand: { x: 47 * PG.TILE + 8, y: 10 * PG.TILE + 12 } }
     ],
     cast: [
+      // He came over the river with him, and Bunyan has the two of them go in
+      // together -- "these two men went in at the gate". A follower, as he is on
+      // the bank: the city is the one street in the book where nobody walks alone.
+      { id: 'hopeful', sprite: 'hopeful', x: 2 * PG.TILE + 8, y: 10 * PG.TILE + 12,
+        follow: { gap: 26, close: 12 }, speed: 62, block: false,
+        bark: [
+          { say: 'Do you hear it, brother? All the bells in the city are ringing.', if: ['metHost'] },
+          { say: 'Brother, I see the gate, and men standing by to receive us.' }
+        ] },
       // The host compasses them, "some went before, some behind, and some on the
       // right hand, some on the left", so the two that come out to meet them walk
       // on the lane's two shoulders and leave its centre to the man walking in.

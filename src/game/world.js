@@ -1561,11 +1561,15 @@
         if (tr.journal && PG.journal.has(tr.journal)) continue;
         if (p.x < tr.x || p.x > tr.x + (tr.w || T)) continue;
         if (tr.y !== undefined && (p.y < tr.y || p.y > tr.y + (tr.h || T))) continue;
-        if (tr.once) PG.flags.set(tr.once);
         if (tr.scene) {
-          // A trigger that cannot start its scene must not burn its flag: a typo in
-          // a scene id would then silently skip that station for the rest of the run.
-          if (!this.startScene(tr.scene, null, tr.beat) && tr.once) PG.state.flags.delete(tr.once);
+          // The band is spent by its scene finishing, not by being walked into.
+          // Burning the flag first meant a station whose own opening beat asks
+          // whether it has already happened read its own arrival as a return and
+          // took the "again" branch: the gate never opened, the verdict never came.
+          // A trigger whose scene cannot start keeps its flag, so a mistyped scene
+          // id still cannot skip a station for the rest of the run.
+          const once = tr.once;
+          this.startScene(tr.scene, once ? () => { PG.flags.set(once); } : null, tr.beat);
           break;
         }
       }
