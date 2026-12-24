@@ -339,6 +339,11 @@
         scene: 'look.glass', stand: { x: 82 * PG.TILE + 8, y: 8 * PG.TILE + 12 } }
     ],
     cast: [
+      // The shepherds speak to the two of them, not to one: Hopeful has been on
+      // the road since the fair and climbs these mountains beside him.
+      { id: 'hopeful', sprite: 'hopeful', x: 3 * PG.TILE - 18, y: 10 * PG.TILE + 12,
+        if: ['hopefulJoined'],
+        follow: { gap: 26 }, speed: 62, block: false },
       { id: 'knowledge', sprite: 'shepherd', x: 8 * PG.TILE + 8, y: 8 * PG.TILE + 12,
         scene: 'act5.mountains.answer',
         bark: [

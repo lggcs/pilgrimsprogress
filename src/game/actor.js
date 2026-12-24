@@ -182,8 +182,11 @@
       // without a speed walks at 58, so the gap he was asked to keep opened for as
       // long as the dreamer kept walking and closed only when he stopped: halfway
       // down the fair, with a chain on, Christian could simply leave Faithful.
-      // A man walking the same road walks as fast as the man in front.
-      a.speed = Math.max(a.speed || 58, (p.speed || 58) + 6);
+      // A man walking the same road walks as fast as the man in front. `pace` is
+      // his own floor, kept apart from the walking speed below so that the hurry
+      // of catching up cannot ratchet it upward for the rest of the level.
+      if (!a.pace) a.pace = a.speed || 58;
+      a.speed = Math.max(a.pace, (p.speed || 58) + 6);
       const t = a.trail;
       const last = t[t.length - 1];
       if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 4) {
@@ -231,16 +234,32 @@
       if (t.length < 2) return;
       a.repathT -= dt;
       const d = Math.hypot(tx - a.x, ty - a.y);
+      // Level with him is not the same as beside him. A companion who was cast a
+      // few tiles back -- Pliable on the plain starts two and a half -- walked the
+      // level at exactly the dreamer's pace and so never closed that distance: the
+      // trail behind him, never the trail beside. Out of position he mends his
+      // pace, and the closer he comes the less of it he uses, so he arrives at his
+      // gap and keeps it instead of running into the man's back.
+      a.speed = Math.max(a.pace || 58,
+        (p.speed || 58) + 6 + Math.min(24, Math.max(0, d - 6) * 0.9));
       if (d < 6) {
         a.path = [];
+        a.legLaid = 0;
         return;
       }
       // Re-laying the path every frame would be A* on every step; a quarter of a
       // second is short enough to bend round a corner and long enough to cost
-      // nothing.
-      if (a.repathT <= 0) {
+      // nothing. But a companion who has walked his leg out must not stand on it
+      // waiting for the clock: at the dreamer's pace that wait is nearly a tile of
+      // daylight between the two men, taken every leg, and it is what made a
+      // follower walking at full speed still lose ground. He re-lays the road the
+      // moment the last one is walked, and only the clock paces the rest. A leg
+      // that laid nothing is not re-cut every frame: `legLaid` is what tells the
+      // two apart without asking the map again.
+      if (a.repathT <= 0 || (a.legLaid && !a.path.length)) {
         a.repathT = 0.28;
         this.moveTo(a, tx, ty, world);
+        a.legLaid = a.path.length;
       }
     },
 

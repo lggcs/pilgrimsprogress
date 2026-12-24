@@ -219,6 +219,12 @@
         scene: 'look.pit', stand: { x: 45 * PG.TILE + 8, y: 5 * PG.TILE + 12 } }
     ],
     cast: [
+      // He came over the stile with him: the bypath's own words have Christian say
+      // "come, good Hopeful" and Hopeful answer him, and a companion spoken to who
+      // is not on the map is a voice out of the air.
+      { id: 'hopeful', sprite: 'hopeful', x: 4 * PG.TILE - 18, y: 7 * PG.TILE + 12,
+        if: ['hopefulJoined'],
+        follow: { gap: 26 }, speed: 62, block: false },
       { id: 'vain', sprite: 'street_man', x: 24 * PG.TILE + 8, y: 7 * PG.TILE + 12,
         not: ['vainFell'],
         patrol: [[24 * PG.TILE + 8, 7 * PG.TILE + 12], [40 * PG.TILE + 8, 7 * PG.TILE + 12]],

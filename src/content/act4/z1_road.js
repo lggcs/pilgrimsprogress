@@ -297,6 +297,14 @@
         scene: 'look.pillar', stand: { x: 58 * PG.TILE + 8, y: 8 * PG.TILE + 12 } }
     ],
     cast: [
+      // Hopeful came out of the fair with him, and the road's own words assume
+      // him ("his fellow, Hopeful"), so he is company on this crossing and not a
+      // man standing at a post: a step and a half behind, on ground Christian has
+      // trodden, stopping when he stops. Without him the road spoke to a man who
+      // was not in the zone.
+      { id: 'hopeful', sprite: 'hopeful', x: 4 * PG.TILE - 18, y: 10 * PG.TILE + 12,
+        if: ['hopefulJoined'],
+        follow: { gap: 26 }, speed: 62, block: false },
       { id: 'byends', sprite: 'street_man', x: 16 * PG.TILE + 8, y: 10 * PG.TILE + 12,
         not: ['byendsGone'],
         scene: 'act4.road.byends',

@@ -400,6 +400,12 @@
       ],
       hopeful: [
         { text: 'Now I saw in my dream, that Christian went not forth alone, for there was one whose name was Hopeful (being made so by the beholding of Christian and Faithful in their words and behaviour, in their sufferings at the fair), who joined himself unto him, and, entering into a brotherly covenant, told him that he would be his companion.', who: 'narrator' },
+        // The man the line just named has to be on the street before he speaks:
+        // the cast keeps him out of sight at this end of the fair until the fire
+        // has made him Hopeful, and this is the beat that brings him into the
+        // open. He walks in and stops on the mark, and from here he follows.
+        { move: { id: 'hopeful', x: 110 * PG.TILE + 8, y: 10 * PG.TILE + 14, dir: 'left' } },
+        { waitFor: 'hopeful' },
         { text: 'I saw what was done to Faithful at the stake, and I will not go back to my booth. Take me with you.', who: 'hopeful' },
         { text: 'Thus, one died to bear testimony to the truth, and another rises out of his ashes, to be a companion with Christian in his pilgrimage. This Hopeful also told Christian, that there were many more of the men in the fair, that would take their time and follow after.', who: 'narrator' },
         { set: 'hopefulJoined' },
@@ -702,11 +708,22 @@
       { id: 'watcher_4', sprite: 'street_woman', x: 104 * PG.TILE + 6, y: 11 * PG.TILE + 14,
         block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'],
         bark: [{ say: 'He could have bought. He could have bought anything.' }] },
-      { id: 'hopeful', sprite: 'hopeful', x: 108 * PG.TILE + 8, y: 10 * PG.TILE + 14,
+      // Hopeful rises out of Faithful's ashes at the east end of the fair, and
+      // from that hour he walks the road with Christian. He is cast twice and the
+      // flag chooses: a man already joined stands at the dreamer's own start on a
+      // later visit and keeps the road behind him; a man not yet joined waits out
+      // of sight down the street until the after scene calls him out, because a
+      // figure standing in the open through the burning would have joined before
+      // the fire had taught him anything.
+      { id: 'hopeful', sprite: 'hopeful', x: 16 * PG.TILE + 8 - 30, y: 10 * PG.TILE + 14,
         if: ['hopefulJoined'],
+        follow: { gap: 30 }, speed: 62, block: false,
         bark: [
           { say: 'The road goes on past the last booth. It always did.' }
         ] },
+      { id: 'hopeful', sprite: 'hopeful', x: 107 * PG.TILE + 8, y: 10 * PG.TILE + 14,
+        hidden: true, follow: { gap: 30 }, speed: 62, block: false,
+        not: ['hopefulJoined'] },
 
       // The keepers. Each has a stall, a ware and a price; the first one asks the
       // question the whole fair is built on.

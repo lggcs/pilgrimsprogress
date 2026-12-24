@@ -67,9 +67,24 @@ function makeCtx(canvas) {
       }
       if (n === 3) return;
       const nums = n === 5 ? [sx, sy, sw, sh] : [sx, sy, sw, sh, dx, dy, dw, dh];
-      nums.forEach((v) => {
+      nums.forEach((v, i) => {
         if (typeof v !== 'number' || !isFinite(v)) {
-          throw new Error('drawImage: non-finite argument ' + v);
+          let who = '';
+          try {
+            const g2 = PG();
+            const w = g2.world;
+            const p = w && w.player;
+            const c = g2.camera || {};
+            const bodies = (w && w.actors ? w.actors : [])
+              .filter((a) => !isFinite(a.x) || !isFinite(a.y) || !isFinite(a.speed));
+            who = ' cam ' + c.x + ',' + c.y + ' player ' + (p && p.x) + ',' + (p && p.y) +
+              ' zone ' + (w && w.zone && w.zone.id);
+            if (bodies.length) {
+              who += ' actor ' + bodies.map((a) => a.id + ' at ' + a.x + ',' + a.y +
+                ' speed ' + a.speed + ' pace ' + a.pace).join('; ');
+            }
+          } catch (e) { /* no world yet */ }
+          throw new Error('drawImage: non-finite argument ' + v + ' at ' + i + ' of ' + n + who);
         }
       });
       if (sw === 0 || sh === 0) throw new Error('drawImage: zero-size source rectangle');
@@ -2129,7 +2144,57 @@ async function main() {
   g.flags.reset();
   g.world.load('act3.vanity', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
-  check('and not before', !g.world.actors.find((a) => a.id === 'hopeful'));
+  // Before the covenant he is in the cast only as the man kept out of sight down
+  // the street for the after scene to bring in: no one on the road sees him.
+  const earlyHope = g.world.actors.find((a) => a.id === 'hopeful');
+  check('and not before', !earlyHope || earlyHope.hidden,
+    earlyHope ? 'hidden=' + earlyHope.hidden : 'absent');
+
+  // The man the after scene names has to be on the street before he speaks, and
+  // he has to walk out of the fair with Christian and be on the next road: a
+  // voice out of a booth that is never seen, and a companion left behind in the
+  // town, is not the Hopeful the book gives him.
+  g.flags.reset();
+  g.flags.set('faithfulMartyred');
+  g.flags.set('faithfulBurned');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  // Standing where the after band takes him, because the scene walks Hopeful to
+  // the dreamer's own mark and a hundred tiles of street would be walked first.
+  g.world.player.x = 110 * g.TILE + 8;
+  g.world.player.y = 10 * g.TILE + 14;
+  g.world.player.path = [];
+  pumpFrames(2);
+  const hpAfter = playScene('act3.vanity.after', { pick: 'first' });
+  check('the after scene plays with a man out of sight down the street',
+    !hpAfter.error, hpAfter.error || Array.from(hpAfter.beats || []).join(' '));
+  const hpShown = g.world.actors.find((a) => a.id === 'hopeful');
+  check('Hopeful is standing on the street when he speaks',
+    !!hpShown && !hpShown.hidden && Math.abs(hpShown.x - g.world.player.x) < 80,
+    hpShown ? 'hidden=' + hpShown.hidden + ' x=' + Math.round(hpShown.x) +
+      ' against ' + Math.round(g.world.player.x) : 'no Hopeful');
+  check('and the covenant is recorded', g.flags.has('hopefulJoined'));
+
+  let hpWalk = 0;
+  while (g.world.zone.id !== 'act4.road' && hpWalk++ < 1200) pumpFrames(1);
+  check('he walks out of the fair at Christian\'s side',
+    g.world.zone.id === 'act4.road', g.world.zone.id + ' after ' + hpWalk + ' frames');
+  const roadHope = g.world.actors.find((a) => a.id === 'hopeful');
+  check('Hopeful is cast on the road out of the fair, as company',
+    !!roadHope && !!roadHope.follow && !roadHope.hidden,
+    roadHope ? 'follow=' + !!roadHope.follow + ' hidden=' + roadHope.hidden : 'no Hopeful');
+  const hpRoadStart = roadHope ? roadHope.x : 0;
+  const hpP0 = g.world.player.x;
+  g.input.keys.ArrowRight = true;
+  pumpFrames(120);
+  g.input.keys.ArrowRight = false;
+  if (g.dlg.active) g.dlg.end();
+  check('and he keeps the road behind him on it',
+    !!roadHope && roadHope.x > hpRoadStart + 8 &&
+    g.world.player.x > hpP0 + 8 &&
+    g.world.player.x - roadHope.x < 60,
+    roadHope ? 'moved=' + Math.round(roadHope.x - hpRoadStart) +
+      ' gap=' + Math.round(g.world.player.x - roadHope.x) : 'no Hopeful');
 
   section('the trial of Faithful');
   g.flags.reset();
@@ -2649,6 +2714,28 @@ async function main() {
   check('Vain-confidence and the giant stand on ground a man can walk to',
     byStuck.length === 0, byStuck.map((a) => a.id).join(' '));
   check('the meadow leads into the castle', bypath.exitTo === 'act4.castle');
+
+  // He came over the stile with him, because the meadow's own words have
+  // Christian say "come, good Hopeful" and Hopeful answer: a companion spoken
+  // to who is not on the map is a voice out of the air.
+  g.flags.set('hopefulJoined');
+  g.world.load('act4.bypath', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const byHope = g.world.actors.find((a) => a.id === 'hopeful');
+  const byHopeStart = byHope ? byHope.x : 0;
+  g.input.keys.ArrowRight = true;
+  pumpFrames(180);
+  g.input.keys.ArrowRight = false;
+  const byGap = byHope ? g.world.player.x - byHope.x : 0;
+  check('Hopeful walks the meadow beside him, where the scene speaks to him',
+    !!byHope && !!byHope.follow && byHope.x > byHopeStart + 8 &&
+    byGap > 16 && byGap < 44,
+    byHope ? 'moved=' + (byHope.x - byHopeStart).toFixed(0) +
+      ' gap=' + byGap.toFixed(0) : 'no Hopeful in the cast');
+  if (g.dlg.active) g.dlg.end();
+  g.flags.reset();
+  g.world.load('act4.bypath', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
   check('the meadow has three places on it, in the book\'s order',
     (bypath.triggers || []).map((t) => t.once).join(',') === 'vainFell,bypathNight,caught');
 
@@ -3103,6 +3190,27 @@ async function main() {
   };
   check('every shepherd stands on the mountain, not in it',
     standing(mountains).length === 0, standing(mountains).join(', '));
+
+  // The shepherds speak to the two of them and Hopeful answers them. He has been
+  // on the road since the fair, so he has to be on the mountain to answer.
+  g.flags.set('hopefulJoined');
+  g.world.load('act5.mountains', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const mtHope = g.world.actors.find((a) => a.id === 'hopeful');
+  const mtHopeStart = mtHope ? mtHope.x : 0;
+  g.input.keys.ArrowRight = true;
+  pumpFrames(180);
+  g.input.keys.ArrowRight = false;
+  const mtGap = mtHope ? g.world.player.x - mtHope.x : 0;
+  check('Hopeful climbs the mountain beside him',
+    !!mtHope && !!mtHope.follow && mtHope.x > mtHopeStart + 8 &&
+    mtGap > 16 && mtGap < 44,
+    mtHope ? 'moved=' + (mtHope.x - mtHopeStart).toFixed(0) +
+      ' gap=' + mtGap.toFixed(0) : 'no Hopeful in the cast');
+  if (g.dlg.active) g.dlg.end();
+  g.flags.reset();
+  g.world.load('act5.mountains', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
   check('the sights are places a man can stand before',
     (mountains.props || []).filter((p) => p.stand)
       .every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)),
@@ -4062,6 +4170,39 @@ async function main() {
     talkMate.x < talkPlayer.x && talkPlayer.x - talkMate.x < 80,
     talkMate ? 'dx=' + (talkPlayer.x - talkMate.x).toFixed(0) +
       ' moved=' + (talkMate.x - talkStartX).toFixed(0) : 'no Pliable in the cast');
+
+  // Beside him, not merely somewhere behind him. The zone casts him two tiles
+  // back, and a man walking at exactly the dreamer's pace keeps exactly the
+  // distance he started with -- the trail behind the man, never the trail with
+  // him. "Come, neighbour Christian; since there are none but us two here" is
+  // spoken at a companion's distance, so he has to close what he was cast with.
+  g.input.keys.ArrowRight = true;
+  pumpFrames(240);
+  g.input.keys.ArrowRight = false;
+  const talkGap = talkPlayer.x - talkMate.x;
+  const talkCast = 26;
+  check('and he closes on the dreamer, walking at his side',
+    !!talkMate && talkGap > talkCast - 10 && talkGap < talkCast + 18,
+    'gap=' + talkGap.toFixed(0) + ' px against a cast gap of ' + talkCast);
+  if (g.dlg.active) g.dlg.end();
+
+  // The same plain one zone back, where he is cast behind the dreamer's start:
+  // he keeps the road behind him there too, and the pace that closes a gap on
+  // one plain closes it on the other.
+  g.flags.set('metObstinate');
+  g.world.load('act1.pursuit', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const purMate = g.world.actors.filter((a) => a.id === 'pliable')[0];
+  const purStartX = purMate ? purMate.x : 0;
+  g.input.keys.ArrowRight = true;
+  pumpFrames(300);
+  g.input.keys.ArrowRight = false;
+  const purGap = purMate ? g.world.player.x - purMate.x : 0;
+  check('and on the first plain he walks beside him too',
+    !!purMate && purMate.x > purStartX + 8 &&
+    purGap > talkCast - 10 && purGap < talkCast + 18,
+    purMate ? 'moved=' + (purMate.x - purStartX).toFixed(0) +
+      ' gap=' + purGap.toFixed(0) : 'no Pliable in the cast');
   if (g.dlg.active) g.dlg.end();
 
   // Mr. Worldly Wiseman: the meeting is watched before it is spoken, the counsel

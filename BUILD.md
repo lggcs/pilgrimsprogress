@@ -364,9 +364,9 @@ the draper's house, the carter's yard, the washhouse and the neighbour's kitchen
 Systems wired and exercised: flags and intents (no numeric stats), the journal
 (7 entries per page, tap the lower half to page), autosave + continue +
 export-save, pause menu with 1×/2× text size and mute, the road map screen,
-procedural WebAudio cues — one tune for each of the twenty-six levels (see
-"A tune for every level") — and effect one-shots, the slough minigame, and the
-book minigame in the draper's parlour.
+procedural WebAudio — a song for each of the twenty-six levels (see "A song for
+every level") — and effect one-shots, the slough minigame, and the book minigame
+in the draper's parlour.
 
 The gate is the end of the town and the start of the hill: the road past it climbs
 between walls, and walking up to the footing of the cross is the last scene of the
@@ -993,9 +993,11 @@ solve either.
   the crossing's four-second hold lasts while the line is being read.
 - **Single-file build** (`tools/pack.js`) and a content linter
   (`tools/lint-content.js`) — neither is written yet.
-- **Audio** is oscillator cues only; there is no music file and no ambience bed.
-  The twenty-six level tunes have been heard by the harness as data, not by an
-  ear: the suites prove every level binds its own cue, not that the cues are good.
+- **Audio** is procedural WebAudio: a lead, a pad, a bass and a noise kit, with no
+  music file and no ambience bed. The songs have been heard by the harness as
+  notes, not by an ear: the suites prove every level binds its own song and that
+  the band schedules it, not that the songs are good. `tools/audio/preview.html`
+  auditions every cue in a browser without walking the book.
 
 ## The river runs
 
@@ -1058,52 +1060,83 @@ slough is brown; this river is not the slough.
   reader leaves the page open, it is reset by `world.load`, and no save can
   carry a drowned pilgrim into the next level.
 
-## A tune for every level
+## A song for every level
 
-Twenty-six places, twenty-six tunes. The book shared three cues (`road`,
-`burden`, `gate`) across every act, so the mire sounded like the dungeon and
-Doubting Castle sounded like Vanity Fair; worse, the Delectable Mountains and
-Beulah each asked for a cue (`hill`, `beulah`) that had never been written, so
-two of the road's best places played in silence. A level now declares its own
-cue in its zone (`music: 'vanity'`), `world.load` starts it at
-`src/game/world.js`, and a scene names a cue only when the story turns:
+Twenty-six places, twenty-six songs, and one more for the turn. The book shared
+three cues (`road`, `burden`, `gate`) across every act, so the mire sounded like
+the dungeon and Doubting Castle sounded like Vanity Fair; worse, the Delectable
+Mountains and Beulah each asked for a cue (`hill`, `beulah`) that had never been
+written, so two of the road's best places played in silence. Worse again, every
+cue was one eight-step cell on repeat. A level now declares its own cue in its
+zone (`music: 'vanity'`), `world.load` starts it at `src/game/world.js`, and a
+scene names a cue only when the story turns:
 
 - `relief` — the burden falls at the cross, Apollyon is beaten, the key turns in
   Doubting Castle, the river of God is beside the way.
 - `none` — the giant takes them in By-path Meadow and the music stops dead.
 - `city` — the far bank beyond the river, where the bells are already audible.
 
-Each cue is an eighth-note grid at its own tempo: `bass` and `lead` are MIDI
-numbers one step each (`null` a rest) and the loop is as long as the lead;
-`perc` is one letter per step — `k` kick, `s` snare, `h` hat — played as short
-oscillator blips through the music bus, so mute and the dialogue duck take the
-drums with the tune. A cue may also pick its own waveforms and articulation
-(`leadType`, `bassType`, `leadHold`, `bassHold`, gains), which is how a
-60 bpm D-minor dirge and a 132 bpm fairground are the same engine.
+Each cue in `src/core/audio-score.js` is a little song in three parts: a
+one-or-two-bar **intro** with no lead, so the melody has somewhere to arrive
+from; a four-bar **A** phrase; and a four-bar **B** phrase that answers it. A
+section repeats (`loops`, two passes by default) and then the song moves on,
+wrapping back to `home`. A reader may stand in one place a long time, so the
+music keeps going by itself. Four voices play it:
+
+- **lead** — the written line, through a dotted-eighth echo that sits behind it.
+- **pad** — the bar's triad, two detuned voices per chord tone under a low-pass,
+  holding, off the beat, or arpeggiated by the section (`padStyle`).
+- **bass** — the bar's root in one of five rhythms (`hold`, `eighths`, `pulse`,
+  `offbeat`, `march`).
+- **kit** — the only noise in the score: `k` kick, `s` snare, `h` hat, `o` open
+  hat, one letter per step, through the music bus so mute and the dialogue duck
+  take the drums with the tune.
+
+A score is written as text, not tables. `lead` is one token per eighth step
+(`D5`, `C#5`, `Bb4`, `-` a rest, `D5:4` held four steps); `chords` is one triad
+per bar; `bass` is one root per bar; and every bar must sum to exactly eight
+steps or the engine refuses to load it. Each cue also picks its own waveforms,
+kit weight, gains and echo send, which is how a 60 bpm D-minor dirge, a 138 bpm
+fairground and a 60 bpm F-minor dungeon are the same engine. On an odd pass the
+pad lifts an octave, and the last bar of a repeated pass gets a snare fill, so a
+section boundary is heard coming instead of arriving in the same clothes.
+
+The story can turn the tune without cutting it. `PG.audio.music(name, part)` on
+the cue already playing is a request, not a restart: the engine jumps to that
+section at the next bar line, so the words and the music change together. Six
+scenes do it — the cross to `relief` B, the fall into the mire to `shadow` B, the
+sentence in the fair to `court` B, the key in the castle to `relief` B, the sleep
+on the enchanted ground to `ground` B, and the far bank to `city` B.
 
 The music comes from the **8bits-music MCP**, and it is worth being exact about
 what that means: `create_8bit_melody` validates and mints a track from notes you
 give it (note names, 1–32 notes, 60–200 bpm, duration maths) and returns the
 track with an id. It does not invent parts, and `export_audio_composition` still
-refuses (`NOT_IMPLEMENTED`), so nothing is shipped as audio: every level's lead
-line was minted through the tool, and the game plays the same notes the tool
-accepted. The bass lines and kits were written to the same plan.
+refuses (`NOT_IMPLEMENTED`), so nothing is shipped as audio: a representative
+theme for each act was minted through the tool (the street's jig, the
+humiliation's dirge, the fair's fanfare, the castle's B phrase, Beulah's climb
+and the city's bells), and the game plays the same notes the tool accepted. The
+pad, bass and kits were written to the same plan and checked by the suite.
 
 Mood by act: Act I runs D minor to the cross (`home` a 60 bpm lament, `street`
-jeering, `pursuit` a 120 bpm urgent walk, `slough` chromatic and sinking,
+jeering at 100, `pursuit` a 126 bpm urgent walk, `slough` chromatic and sinking,
 `wiseman` sweet with a slipped flat sixth, `gate` solemn in A minor, `hill`
 climbing to C6). Act II is `humiliation` (E minor, sparse) and `shadow` (a
-tritone drone under a semitone crawl, pulse wave, no drums). Act III is
-`vanity` (D major fanfare at 132 with a full kit) against `court` (C minor,
-processional, two dooms a bar). Act IV is `road` (A major, lazy hats), `bypath`
-(G major with F natural for the wrong turn) and `castle` (F minor, sawtooth,
-chain ticks off the beat). Act V is `mountains` (G major pentatonic), `ground`
-(a hypnotic 60 bpm figure that never resolves upward) and `beulah` (D major to
-C6). Act VI is `river` (A minor, water) and `city` (C major, bells and march).
+tritone drone under a semitone crawl, pulse wave, no drums). Act III is `vanity`
+(D major fanfare at 138 with a full kit) against `court` (C minor, processional,
+two dooms a bar). Act IV is `road` (A major, lazy hats), `bypath` (G major with F
+natural for the wrong turn) and `castle` (F minor, sawtooth, chain ticks off the
+beat). Act V is `mountains` (G major pentatonic), `ground` (a hypnotic 60 bpm
+figure that never resolves upward) and `beulah` (D major to C6). Act VI is
+`river` (A minor, water) and `city` (C major, bells and march).
 
-The suite's "a tune for every level" section proves every level binds a cue of
-its own, every cue exists, no two levels share a tune, every cue is playable
-(tempo, MIDI range, kit letters), and the three turns land where they should.
+The suite's "a song for every level" section proves every level binds a cue of
+its own, every cue exists, no two levels share a song, and every cue's parts are
+playable (bar lengths, chord and bass counts, kit letters, MIDI range). Another
+section builds a band against a fake `AudioContext` and plays the real files: it
+checks the intro's bass root, the pad's voices, the move from intro to A, that
+the kit is noise, a story jump to part 2, the dialogue duck, mute, and that every
+one of the cues plays without throwing.
 
 ## Slough
 
@@ -1165,6 +1198,26 @@ sinks, and after `2.6` s (`SELF`) hauls himself out onto the nearest stone with
 a short line over his head. Help is never replayed: a later visit derives
 `helped` from `pulledOut` in `start()` and raises the stones immediately, so the
 steps are never lost and a fall is the self-rescue from the first step.
+
+A companion mends his pace (2026-12-24, after the user reported that Pliable "does
+not follow Christian on the two plain scenes"): he did follow, on both plains and
+by both ways of walking, but he followed badly. The cast sets him two tiles back,
+and the follower speed was `player.speed + 6`; a plain walked at 56 px/s therefore
+gained him six pixels a second on a forty-eight-pixel gap, kept for as long as the
+level lasted. That is the trail behind the man, never the trail with him, and
+"Come, neighbour Christian; since there are none but us two here" is spoken across
+a companion's distance, not a screen. `actor.followStep` now keeps two speeds
+apart: `a.pace`, the speed he was cast with, and the walking speed, which is
+`max(pace, player + 6 + min(24, (d - 6) * 0.9))` — a hurry that grows with the
+road still to close and is spent by the time he reaches his gap, so he arrives
+beside the dreamer and stays there instead of running his back down. A leg walked
+out is no longer a leg stood on either: the re-path used to wait for its 0.28 s
+clock, which left one frame in five with no movement at all and pulled a
+companion below the dreamer's pace; `a.legLaid` records whether the last leg laid
+any path, and the road is re-cut the moment a real leg is walked out, so the clock
+only governs open ground a path cannot cross. Measured over the plain, the gap
+settles at 33–36 px against a cast gap of 26, at 62–70 px/s, with a frame's
+movement every frame.
 
 ## The turning to morality
 
@@ -1417,8 +1470,16 @@ then drives the real game loop. It checks:
   that walks a body and then waits on its arrival is covered where the browser
   runs it and not only where it does not;
 - Hopeful: after the martyrdom the escape sets `hopefulJoined`, journals
-  `a3.hopeful`, quotes Christian's song and "another rises out of his ashes", and
-  Hopeful is in the cast from then on and in none of the loads before it;
+  `a3.hopeful`, quotes Christian's song and "another rises out of his ashes"; he
+  is in none of the loads before the fair, and in the fair he is cast twice — as
+  the man on the dreamer's own start walking behind him once the covenant holds,
+  and, until it does, as a man kept out of sight at the east end of the street.
+  "Christian went not forth alone" is a walk and not a sentence: the after scene
+  `move`s that hidden man onto the mark at `110 * TILE + 8` and `waitFor`s his
+  arrival before he says "I saw what was done to Faithful at the stake", so the
+  man who speaks is on the street. From the fair he is cast on `act4.road`,
+  `act4.bypath` and `act5.mountains` on `follow: { gap: 26 }`, because those
+  scenes already say "come, good Hopeful" and give him the answer;
 - Faithful in the fair: walking it with the dreamer on a follower's gap from the
   north gate and never slower than him, on the same rails and the same chain once
   the irons go on, gone from the street once condemned and standing bound at the
