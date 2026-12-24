@@ -454,8 +454,15 @@
         block: false, radius: 0, scene: 'look.cage' },
       { id: 'stocks', sprite: 'stocks', cellW: 32, x: 60 * PG.TILE + 8, y: 9 * PG.TILE + 14,
         block: false, radius: 0, scene: 'act3.vanity.stocks' },
+      // The stake the court keeps at the east end of the fair: stacked and cold
+      // for as long as the verdict has not been given, and burning from the moment
+      // Faithful is brought out to it. Bunyan's men light it to burn him, so the
+      // fire is the verdict's and not the burning's -- he walks back out of the
+      // court to a pyre already going under a man already standing at it.
       { id: 'stake', sprite: 'stake', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
-        block: false, radius: 0 },
+        block: false, radius: 0, not: ['faithfulCondemned'] },
+      { id: 'stake_fire', sprite: 'stake_fire', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
+        block: false, radius: 0, anim: 12, if: ['faithfulCondemned'] },
 
       // The fair at work: a crier working the road with the one question the town
       // knows how to ask, two buyers, a boy and his hoop, and a dog that belongs

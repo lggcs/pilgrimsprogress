@@ -628,10 +628,23 @@ to `{222}`.
   put to the most cruel death that could be invented." The verdict is not the
   player's to change; the only choice is whether to speak for him or keep
   silence, and both are remembered (`spokeForFaithful` / `keptSilenceAtTrial`).
-- **The stake is at the east end of the fair.** With the verdict given, the
-  burning plays in full — scourged, buffeted, lanced, stoned, pricked, burned to
-  ashes — and the chariot behind the multitude takes him up with sound of
-  trumpet. Without the verdict the stake only waits.
+- **The stake is at the east end of the fair, and it burns or it does not.**
+  While the court has not spoken it is what the book says it is — a pile of
+  faggots stacked dry and cold, the post in it and the iron staple — and the
+  wait beat says so in as many words: the fire is not lit. The verdict lights
+  it. Bunyan has the men fetch Faithful out of the court to burn him, so the
+  player comes back out into the street to a pyre already going and the man
+  already standing under it; the burning then plays in full — scourged,
+  buffeted, lanced, stoned, pricked, burned to ashes — and the chariot behind
+  the multitude takes him up with sound of trumpet. Two cast entries carry the
+  two states (`stake` while `faithfulCondemned` is unset, `stake_fire` once it
+  is set), so the flame is the verdict's and not the burning's.
+- **The fire keeps its own clock.** A prop's strip normally only steps under a
+  moving body, which is right for the dog and the hens and wrong for a pyre: it
+  burns with nobody walking in it. A cast entry may name `anim` (frames a
+  second), and the world advances that actor's `bobT` every tick and stops
+  resetting it while he stands. The stake's three frames — a per-column sway at
+  six frames a second — turn on that clock through the whole scene.
 - **Hopeful rises out of the ashes.** Christian's song for Faithful, the escape
   from the fair, and the man who was made a believer by watching the two of them
   suffer: "one died to bear testimony to the truth, and another rises out of his
@@ -1236,8 +1249,10 @@ then drives the real game loop. It checks:
   full trial sets `faithfulCondemned` and remembers whether the player spoke for
   him or kept silence, quoting Exodus 1:22, Daniel 3:6 and Daniel 6 and naming all
   twelve jurymen;
-- the stake: with the verdict the burning sets `faithfulMartyred`, journals
-  `a3.faithful`, and plays the chariot; without it the stake only waits;
+- the stake: stacked dry and cold while the court has not spoken, then lit by
+  the verdict — the cast swaps `stake` for `stake_fire`, whose three frames turn
+  on an `anim` clock with nobody walking in it; the burning sets
+  `faithfulMartyred`, journals `a3.faithful`, and plays the chariot;
 - Hopeful: after the martyrdom the escape sets `hopefulJoined`, journals
   `a3.hopeful`, quotes Christian's song and "another rises out of his ashes", and
   Hopeful is in the cast from then on and in none of the loads before it;

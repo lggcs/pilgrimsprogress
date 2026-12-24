@@ -46,6 +46,9 @@
         talking: false,
         bobT: 0,
         flip: false,
+        // A prop that owns its frame clock -- the fair's fire -- keeps turning
+        // while it stands still; every other strip only animates under a step.
+        anim: def.anim || 0,
         scene: def.scene || null,
         look: def.look || null,
         // A creature or a vehicle is a strip: frames laid side by side, feet on
@@ -232,7 +235,10 @@
       if (a.follow && !a.talking) this.followStep(a, dt, world);
       if (a.talking) return;
       if (!a.path.length) {
-        a.bobT = 0;
+        // A prop with a clock of its own -- the fair's fire -- keeps its frame
+        // count across the frames it stands still in, or the pose would reset to
+        // the first cell every tick and a burning stake would never move.
+        if (!a.anim) a.bobT = 0;
         a.stepping = false;
         return;
       }

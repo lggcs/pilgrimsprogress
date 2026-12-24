@@ -1340,6 +1340,11 @@
         // a line and turn round (a carriage down the middle of the road).
         if (!this.talking) this.roam(a, dt, p);
         PG.actor.update(a, dt, this);
+        // A prop may hold a frame clock of its own. A strip's clock otherwise only
+        // turns under a step, so the fair's fire would stand still: it burns with
+        // nobody walking in it, and the pyre is lit before the player comes back
+        // past it.
+        if (a.anim) a.bobT += dt * a.anim;
         // A thing thrown ends when it arrives: the burden has no home to walk
         // back to, and an actor left standing at the tomb mouth would be a sack
         // beside the door for the rest of the level.

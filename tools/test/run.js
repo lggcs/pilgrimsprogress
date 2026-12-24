@@ -1794,10 +1794,33 @@ async function main() {
   check('the hall plays its after-trial scene', rAfterCourt.ok);
 
   section('Faithful at the stake');
+  // The stake is the fair's furniture all through the day; the fire is the
+  // court's to light, and the court has not spoken yet.
   g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const coldStake = g.world.actors.find((a) => a.id === 'stake');
+  check('the stake is stacked and cold until the verdict is given',
+    !!coldStake && coldStake.sprite === 'stake' &&
+    !g.world.actors.some((a) => a.id === 'stake_fire'),
+    coldStake ? coldStake.sprite : 'no stake');
   g.flags.set('faithfulCondemned');
   g.world.load('act3.vanity', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
+  const litStake = g.world.actors.find((a) => a.id === 'stake_fire');
+  check('the verdict lights it and no cold stake is left standing',
+    !!litStake && litStake.sprite === 'stake_fire' &&
+    !g.world.actors.some((a) => a.id === 'stake'));
+  // A fire nobody walks in has to turn its own frames: a strip's clock otherwise
+  // only runs under a step, and the pyre stood still in the street.
+  const stakeCell = (a) => (a ? Math.floor(a.bobT / 2) % 3 : -1);
+  const stakeSaw = new Set();
+  for (let i = 0; i < 90; i++) {
+    g.world.update(1 / 30);
+    stakeSaw.add(stakeCell(litStake));
+  }
+  check('the fire runs through all three of its frames by itself',
+    stakeSaw.size === 3, 'frames ' + [...stakeSaw].sort().join(','));
   const rstake = playScene('act3.vanity.stake', { pick: 'first' });
   check('the stake scene completes', rstake.ok, rstake.error || (rstake.steps + ' steps'));
   check('Faithful is burned at the stake', g.flags.has('faithfulMartyred'));
