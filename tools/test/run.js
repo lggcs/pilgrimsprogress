@@ -1686,6 +1686,87 @@ async function main() {
   check('the fair has its own verse over the cage',
     mobText.indexOf('Behold Vanity Fair! the Pilgrims there') >= 0);
 
+  // The cage is not a paragraph: the mob walks him into it and the bars are shut
+  // on him before a word is said from inside. `take` lays the road, the keys go
+  // dead, and the scene opens when he is standing where they put him.
+  g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const rWalk = playScene('act3.vanity.mob', { pick: 'first' });
+  check('the mob hands him to the cage with the road still under him',
+    rWalk.ok && !!g.world.rails, rWalk.error || (g.world.rails ? 'railed' : 'no rails'));
+  const tapFrom = { x: g.world.player.x, y: g.world.player.y };
+  g.world.tap({ x: 300, y: 200 });
+  check('a man being led cannot be steered out of it by a tap',
+    g.world.player.x === tapFrom.x && g.world.player.y === tapFrom.y && !!g.world.rails);
+  let cageTicks = 0;
+  while (g.world.rails && cageTicks++ < 900) g.world.update(1 / 30);
+  const cageMark = { x: 56 * g.TILE + 8, y: 9 * g.TILE + 6 };
+  check('he is walked in and stands inside the cage',
+    !g.world.rails && Math.abs(g.world.player.x - cageMark.x) < 2 &&
+    Math.abs(g.world.player.y - cageMark.y) < 3,
+    Math.round(g.world.player.x) + ',' + Math.round(g.world.player.y));
+  check('and what he says in there is said from in there',
+    g.dlg.active && g.dlg.scene && g.dlg.scene.id === 'act3.vanity.cage',
+    g.dlg.scene ? g.dlg.scene.id : 'no scene');
+  const cageProp = g.world.actors.find((a) => a.id === 'cage');
+  const frontOf = (a) => (a.y + (a.front || 0));
+  check('the bars are drawn over the man shut inside them',
+    !!cageProp && frontOf(cageProp) > frontOf(g.world.player) && cageProp.front >= 8,
+    cageProp ? cageProp.front + 'px' : 'no cage');
+  if (g.dlg.active) g.dlg.end();
+
+  // The chaining is walked too: Faithful is taken on ahead, and the man in irons
+  // is led east under the sentence and left in the stocks at the end of it.
+  g.flags.set('caged');
+  const rChain = playScene('act3.vanity.cage', { pick: 'first' });
+  check('the cage scene ends by leading him out in chains', rChain.ok && !!g.world.rails,
+    rChain.error || (g.world.rails ? 'railed' : 'no rails'));
+  const lead = g.world.caption;
+  check('the chaining is walked under the book\'s own sentence',
+    !!lead && /Led in chains up and down the fair, for an example and a terror to others\./.test(lead.text),
+    lead ? lead.text : 'no caption');
+  check('the caption is on a clock so the road can take it back',
+    !!lead && typeof lead.t === 'number' && lead.t > 0, lead ? String(lead.t) : 'none');
+  check('Faithful is sent on ahead to the court and not left to follow',
+    (function () {
+      const f = g.world.actors.find((a) => a.id === 'faithful');
+      return !!f && f.leaving === true && !!(f.path && f.path.length) &&
+        f.path[f.path.length - 1].x >= 74 * g.TILE - 2;
+    })());
+  let chainTicks = 0;
+  while (g.world.rails && chainTicks++ < 2400) g.world.update(1 / 30);
+  check('the chains end in the stocks',
+    !g.world.rails && g.dlg.active && g.dlg.scene && g.dlg.scene.id === 'act3.vanity.stocks',
+    (g.world.rails ? 'still walking' : 'arrived') + ' ' +
+    (g.dlg.scene ? g.dlg.scene.id : 'no scene'));
+  if (g.dlg.active) g.dlg.end();
+  const stocksProp = g.world.actors.find((a) => a.id === 'stocks');
+  check('the stocks are drawn over his feet',
+    !!stocksProp && frontOf(stocksProp) > frontOf(g.world.player) && stocksProp.front >= 6,
+    stocksProp ? stocksProp.front + 'px' : 'no stocks');
+
+  // The court is shut until the fair has done with them, and the hall is open
+  // after the stocks: the whole detention is the book's order, and nothing in it
+  // can be walked round by going straight to the bench.
+  const shutDoor = (fair.props || []).find((p) => p.answer === 'act3.vanity.court.shut');
+  const openDoor = (fair.props || []).find((p) => p.enter === 'act3.court');
+  check('the hall door answers through the wood before the stocks', !!shutDoor &&
+    (shutDoor.not || []).indexOf('inStocks') >= 0);
+  check('and it opens into the court after them, on the same step',
+    !!openDoor && (openDoor.if || []).indexOf('inStocks') >= 0);
+  check('the refusal is a real scene and it is written',
+    !!shutDoor && !!g.content.get(shutDoor.answer));
+  g.flags.reset();
+  const rShut = playScene('act3.vanity.court.shut', { pick: 'first' });
+  check('the shut door turns him back in the fair\'s own words',
+    rShut.ok && !g.flags.has('arraigned'), rShut.error || (rShut.steps + ' steps'));
+  check('and it says why: the court sits after the fair has done with him',
+    (function () {
+      const sc = g.content.get('act3.vanity.court.shut');
+      return sc.beats.start.some((s) => (s.text || '').indexOf('has not done with yet') >= 0);
+    })());
+
   const hallDoor = (fair.props || []).find((p) => p.enter === 'act3.court');
   check('the hall of judgement has a door into the fair', !!hallDoor);
   check('the door\'s step is ground a man can stand on',
@@ -1821,14 +1902,37 @@ async function main() {
   }
   check('the fire runs through all three of its frames by itself',
     stakeSaw.size === 3, 'frames ' + [...stakeSaw].sort().join(','));
+  const stakeScene = g.content.get('act3.vanity.stake');
+  const stakeText = Object.keys(stakeScene.beats).reduce((s, b) =>
+    s + stakeScene.beats[b].map((st) => st.text || '').join(' '), '');
+  // The pyre is behind him until the sentence reaches the burning, and the scene
+  // brings it over him then: the fire is the verdict's, and the last stop is the
+  // one that takes the man out of the picture.
+  const stakeMan = g.world.actors.find((a) => a.id === 'faithful_stake');
+  const watchers = g.world.actors.filter((a) => /^watcher_/.test(a.id));
+  check('Faithful is bound at the stake itself, facing the post',
+    !!stakeMan && stakeMan.dir === 'up' && Math.abs(stakeMan.x - litStake.x) < 2,
+    stakeMan ? Math.round(stakeMan.x) + ',' + Math.round(stakeMan.y) : 'no man');
+  check('the multitude stands behind the stake to watch him',
+    watchers.length === 4 && watchers.every((w) => w.y > litStake.y),
+    watchers.length + ' watchers');
+  check('the fire starts behind him and covers nothing yet', (litStake.front || 0) === 0);
+  check('the stake scene walks the fire through its frames on the book\'s stops',
+    stakeScene.beats.stoned.some((s) => s.prop && s.prop.frame === 1) &&
+    stakeScene.beats.burned.some((s) => s.prop && s.prop.frame === 2) &&
+    stakeScene.beats.burned.some((s) => s.prop && s.prop.front === 8) &&
+    stakeScene.beats.burned.some((s) => s.prop && s.prop.hidden === true));
   const rstake = playScene('act3.vanity.stake', { pick: 'first' });
   check('the stake scene completes', rstake.ok, rstake.error || (rstake.steps + ' steps'));
   check('Faithful is burned at the stake', g.flags.has('faithfulMartyred'));
   check('his death is recorded in the journal',
     g.state.journal.some((e) => e.id === 'a3.faithful'));
-  const stakeScene = g.content.get('act3.vanity.stake');
-  const stakeText = Object.keys(stakeScene.beats).reduce((s, b) =>
-    s + stakeScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the burning brings the flames over him and takes him out of the picture',
+    (function () {
+      const fire = g.world.actors.find((a) => a.id === 'stake_fire');
+      const man = g.world.actors.find((a) => a.id === 'faithful_stake');
+      return !!fire && fire.front === 8 && !!man && man.hidden === true;
+    })());
   check('the martyrdom is Bunyan\'s, step by step',
     stakeText.indexOf('they scourged him, then they buffeted him, then they lanced his flesh with knives') >= 0 &&
     stakeText.indexOf('they burned him to ashes at the stake. Thus came Faithful to his end.') >= 0);

@@ -49,6 +49,11 @@
         // A prop that owns its frame clock -- the fair's fire -- keeps turning
         // while it stands still; every other strip only animates under a step.
         anim: def.anim || 0,
+        // Pixels this thing stands in front of a body it is built around: the cage
+        // whose bars are shut on a prisoner, the plank laid over his ankles. It is
+        // a depth, not a layer -- a man who walks past the near side still covers
+        // it, because he is nearer the glass than the bars are.
+        front: def.front || 0,
         scene: def.scene || null,
         look: def.look || null,
         // A creature or a vehicle is a strip: frames laid side by side, feet on

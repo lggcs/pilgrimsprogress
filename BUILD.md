@@ -610,11 +610,30 @@ to `{222}`.
   the truth." [Prov. 23:23], the psalm about turning the eyes from vanity, or
   silence. The answer sticks (`fairAnswer`), is journalled once, colours every
   later bark in the row, and is never asked a second time.
-- **The fair turns.** Crossing the middle of the town fires the examination:
-  whence, whither, what do you do here in such a garb, and then the beating, the
-  dirt and the cage (`caged`), with Bunyan's own verse over it.
-- **The cage and the stocks stand there afterwards**, empty, and the stocks'
-  scene is the second beating and the chains and the remanding to the cage.
+- **The fair turns, and then it puts them somewhere.** Crossing the middle of the
+  town fires the examination: whence, whither, what do you do here in such a
+  garb, and then the beating, the dirt and the cage (`caged`), with Bunyan's own
+  verse over it. The cage is not a sentence about a cage: the mob scene ends by
+  walking him into it, the keys go dead while he is led, and the bars are drawn
+  over him — the cage's sprite carries `front: 8`, a depth rather than a layer,
+  so it covers the prisoner standing inside it and still loses to a body walking
+  past on the near side. What he says in there is said from in there.
+- **The detention is the book's order, and it is walked.** Out of the cage they
+  are brought before the examiners again, beaten, and hanged with irons, and the
+  scene leads him in chains up and down the fair under Bunyan's own sentence
+  ("for an example and a terror to others") and leaves him with his feet fast in
+  the stocks; the stocks' own plank carries `front: 6` and covers his ankles. A
+  `lead` beat lays the road, zeroes the keys, blocks taps, and opens the next
+  scene when he stands on the last mark, one leg at a time.
+- **The hall of judgement does not sit until they have done with him.** Before
+  the stocks the door answers through the wood with a refusal scene (`the court
+  does not sit for men the fair has not done with yet`), and only after the
+  stocks does the same tile open into the court. The trial cannot be reached by
+  walking round the detention.
+- **Faithful walks the fair with him.** He is a follower with a 34-pixel gap,
+  like Hopeful later, so the fair has both pilgrims in it and the player sees the
+  man the court is about to take. When the chains come he is sent on ahead to the
+  hall and is out of the street from then on.
 - **The hall of judgement is a room, not a cutscene.** A door in the fair's east
   front opens into a 13×9 court at 2× with a bench, a bar, a jury box and a door
   back to the street. The judge will not charge the jury until all three
@@ -1241,7 +1260,15 @@ then drives the real game loop. It checks:
   and quotes Proverbs 23:23 with Bunyan's reference; a second visit does not ask
   again;
 - the mob: crossing the fair sets `caged`, journals `a3.cage`, and the scene
-  carries the beating, the dirt, the cage and Bunyan's verse over it;
+  carries the beating, the dirt, the cage and Bunyan's verse over it, then hands
+  the dreamer to a `lead` beat that walks him into the cage with the keys dead
+  and the taps refused; the bars are drawn over him (`front: 8`) while he stands
+  inside, and the cage scene opens from in there;
+- the detention: the cage scene's `chain` beat walks him out in irons under
+  Bunyan's sentence, sends Faithful on ahead to the hall, and ends at the stocks
+  (`front: 6` over his ankles), whose scene sets `inStocks`;
+- the court door: before `inStocks` it answers through the wood with a refusal
+  scene and does not open the court; after them the same tile enters it;
 - the trial: the court is a hand-authored 13×9 room, not generated screens, with a
   door back to the fair; entering it before the cage arraigns nobody, with `caged`
   it sets `arraigned` and journals `a3.trial`; the judge refuses to charge the jury
@@ -1256,8 +1283,10 @@ then drives the real game loop. It checks:
 - Hopeful: after the martyrdom the escape sets `hopefulJoined`, journals
   `a3.hopeful`, quotes Christian's song and "another rises out of his ashes", and
   Hopeful is in the cast from then on and in none of the loads before it;
-- Faithful in the fair: present at the north gate, gone from it once condemned and
-  standing at the stake instead;
+- Faithful in the fair: walking it with the dreamer on a follower's gap from the
+  north gate, sent on ahead to the hall when the irons go on, gone from the
+  street once condemned and standing bound at the stake instead, with the
+  multitude behind him and the pyre that finally comes over him;
 - the road dresses him three times and only the story changes it: the load until
   the cross, the raiment the Shining Ones put on him there, and the steel of
   palace Beautiful from the arming on; `world.road()` decides, the scenes ask

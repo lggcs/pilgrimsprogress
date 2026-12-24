@@ -836,6 +836,92 @@
       return ok;
     },
 
+    // A scene may walk somebody off the road it is playing on. The fair takes
+    // Faithful away to the court at the end of the caging, and a man walked out of
+    // the frame is a different thing from a figure deleted between two lines: he
+    // goes, and he is gone when he arrives.
+    sendOff(s) {
+      if (!s || !s.id) return false;
+      const a = this.actors.filter((x) => x.id === s.id)[0];
+      if (!a || a.hidden) return false;
+      const T = PG.TILE;
+      a.leaving = true;
+      a.follow = null;
+      a.speedMul = 1;
+      a.goneFlag = s.flag || ('gone_' + s.id);
+      const tx = s.x != null ? s.x : Math.min(this.map.w * T - 20, a.x + 6 * T);
+      const ty = s.y != null ? s.y : a.y;
+      if (!PG.actor.moveTo(a, tx, ty, this)) {
+        a.leaving = false;
+        a.hidden = true;
+      }
+      return true;
+    },
+
+    // The fair does not ask. `takeBy` lays the road to a mark, shuts the steering
+    // off until he stands on it, and opens a scene when he gets there: being put
+    // into the cage and being led in chains are things done to him, and a man who
+    // could steer out of them was never caged at all. The legs are walked one at a
+    // time, so the same call carries him into the cage and then up and down the
+    // fair to the stocks.
+    takeBy(spec) {
+      const p = this.player;
+      if (!p || !spec) return false;
+      const legs = spec.legs || (spec.x != null ? [{ x: spec.x, y: spec.y }] : []);
+      if (!legs.length) return false;
+      this.haltPlayer();
+      this.pendingTalk = null;
+      this.pendingEnter = null;
+      this.pendingUse = null;
+      this.pendingAnswer = null;
+      this.rails = { legs: legs.slice(), scene: spec.scene || null };
+      this.railsStep();
+      return true;
+    },
+
+    // One leg at a time: he walks to the mark, and only when he has reached it
+    // does the next open. A path laid through both at once would be cut short by
+    // the first obstacle and leave him stopped halfway to nowhere.
+    railsStep() {
+      const r = this.rails;
+      const p = this.player;
+      if (!r || !p) return false;
+      const leg = r.legs.shift();
+      if (leg) {
+        // A leg may carry the road's own words with it: the chaining is walked
+        // under the sentence that says what is being done to him. It goes through
+        // `say` so the strip has a clock and the next stretch can take it back.
+        if (leg.caption != null) this.say(leg.caption);
+        if (!PG.actor.moveTo(p, leg.x, leg.y, this)) {
+          p.x = leg.x;
+          p.y = leg.y;
+          p.path = [];
+          return this.railsStep();
+        }
+        return true;
+      }
+      this.rails = null;
+      this.caption = null;
+      if (r.scene) this.startScene(r.scene);
+      return true;
+    },
+
+    // A scene may change a prop while it plays: the stake's fire is kindled on one
+    // line, its flames close over the man on the next, and the cage can be shut on
+    // a prisoner between two sentences.
+    propBeat(b) {
+      if (!b || !b.id) return false;
+      const a = this.actors.filter((x) => x.id === b.id)[0];
+      if (!a) return false;
+      if (b.frame != null) a.bobT = b.frame * 2;
+      if (b.front != null) a.front = b.front;
+      if (b.hidden != null) a.hidden = !!b.hidden;
+      if (b.anim != null) a.anim = b.anim;
+      if (b.x != null) a.x = b.x;
+      if (b.y != null) a.y = b.y;
+      return true;
+    },
+
     // Whoever has to walk in before he can speak. The zone names him, where he
     // comes from and what he says; until he is standing where he means to speak
     // from there is no box, because a meeting spoken over an empty road is the
@@ -1298,6 +1384,10 @@
       if (PG.input.held('right')) kx += 1;
       if (PG.input.held('up')) ky -= 1;
       if (PG.input.held('down')) ky += 1;
+      // Taken by the arm: while the fair is walking him somewhere the keys answer
+      // nothing. The path is the one the scene laid, and a man being led does not
+      // get to take a different street.
+      if (this.rails) { kx = 0; ky = 0; }
       // Wading: the mire slows the player, and slows them further as they sink.
       // Elsewhere the ground itself may cost him something -- scree that shifts
       // underfoot, the deep grass of the Enchanted Ground -- without any scene
@@ -1333,6 +1423,11 @@
       // The slough reads p.moving because the key/pad path never fills p.path,
       // so deciding "moving" from the path made the mire un-sinkable on a phone.
       p.moving = !!(kx || ky) || p.path.length > 0;
+
+      // Taken somewhere by somebody else: the next leg opens when he stands on
+      // the last mark, and the scene that was waiting for him when there are no
+      // legs left. Nothing is on a timer -- he arrives or he is still walking.
+      if (this.rails && !p.path.length) this.railsStep();
 
       this.actors.forEach((a) => {
         // A street with nobody moving in it is a backdrop. The cast may ask to
@@ -2056,7 +2151,9 @@
       if (PG.sacks && PG.sacks.active) return PG.sacks.tap(p);
       if (PG.battle && PG.battle.active) return PG.battle.tap(p);
       if (PG.lock && PG.lock.active) return PG.lock.tap(p);
-      if (this.talking || this.fadeDir) return false;
+      // Led by the arm: the road has been laid for him and no tap on the cobbles
+      // takes it back. The cage would not be a cage if a thumb could walk out of it.
+      if (this.talking || this.fadeDir || this.rails) return false;
       const w = PG.camera.toWorld(p);
       this.exitWalking = false;
       const spot = this.exitSpot();
@@ -2162,7 +2259,11 @@
       }
 
       const all = this.actors.concat([this.player]);
-      all.sort((a, b) => a.y - b.y);
+      // Depth is a number, not a layer: a thing built around a body -- the cage
+      // shut on a prisoner, the plank over his ankles, the fire closing over the
+      // man tied in it -- sorts as if it stood `front` pixels nearer the glass,
+      // so it covers him without ever covering a body that walks past in the road.
+      all.sort((a, b) => (a.y + (a.front || 0)) - (b.y + (b.front || 0)));
       all.forEach((a) => {
         // A shadow is what a body casts on ground. In the river the water takes
         // the body's place and the surface is lit, so a dark ellipse under a

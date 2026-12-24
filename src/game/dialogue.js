@@ -170,6 +170,13 @@
       if (step.choice) { this._choice(step.choice); return; }
       if (step.music) { PG.audio.music(step.music); return; }
       if (step.sfx) { PG.audio.sfx(step.sfx); return; }
+      // The world can be changed from inside a sentence: a fire kindled, a prop
+      // hidden, a man walked off the road, the dreamer led by the arm somewhere he
+      // did not choose to go. `lead` and not `take`, because `take` above is the
+      // flag step that removes an item from the dreamer's hands.
+      if (step.prop && PG.world) { PG.world.propBeat(step.prop); return; }
+      if (step.send && PG.world) { PG.world.sendOff(step.send); return; }
+      if (step.lead && PG.world) { PG.world.takeBy(step.lead); return; }
       if (step.wait) { this.wait = step.wait; return; }
       if (step.end) { this.end(); return; }
       if (step.call && typeof step.call === 'function') { step.call(this); return; }
