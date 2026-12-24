@@ -1,0 +1,496 @@
+(function (PG) {
+  'use strict';
+
+  PG.content.entry('a3.vanity',
+    'Then I saw in my dream, that when they were got out of the wilderness, they presently saw a town before them, and the name of that town is Vanity; and at the town there is a fair kept, called Vanity Fair.', [1500, 470], 3);
+  PG.content.entry('a3.truth',
+    'One chanced mockingly to say unto them, What will ye buy? But they, looking gravely upon him, answered, We buy the truth.', [1530, 500], 3);
+  PG.content.entry('a3.cage',
+    'They took them and beat them, and besmeared them with dirt, and then put them into the cage, that they might be made a spectacle to all the men of the fair.', [1560, 505], 3);
+  PG.content.entry('a3.trial',
+    'Their indictment was that they were enemies to and disturbers of their trade, and had won a party to their own most dangerous opinions, in contempt of the law of their prince.', [1600, 470], 3);
+  PG.content.entry('a3.faithful',
+    'Thus came Faithful to his end. He was scourged, buffeted, lanced, stoned, pricked, and last of all burned to ashes at the stake.', [1640, 500], 3);
+  PG.content.entry('a3.hopeful',
+    'One died to bear testimony to the truth, and another rises out of his ashes, to be a companion with Christian in his pilgrimage.', [1680, 508], 3);
+
+  // The fair announces itself before it is walked into: what it is, when it was
+  // set up, and who set it up. Bunyan gives a whole chapter to the town before
+  // either pilgrim speaks in it, and the level takes the same time.
+  PG.content.scene('act3.vanity.arrive', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'Then I saw in my dream, that when they were got out of the wilderness, they presently saw a town before them, and the name of that town is Vanity; and at the town there is a fair kept, called Vanity Fair: it is kept all the year long.', who: 'narrator' },
+        { text: 'It beareth the name of Vanity Fair because the town where it is kept is lighter than vanity; and, also because all that is there sold, or that cometh thither, is vanity. As is the saying of the wise, "all that cometh is vanity." [Eccl. 1; 2:11,17; 11:8; Isa. 11:17]', who: 'narrator' },
+        { goto: 'origin' }
+      ],
+      origin: [
+        { text: 'This fair is no new-erected business, but a thing of ancient standing; I will show you the original of it.', who: 'narrator' },
+        { text: 'Almost five thousand years agone, there were pilgrims walking to the Celestial City, as these two honest persons are: and Beelzebub, Apollyon, and Legion, with their companions, perceiving by the path that the pilgrims made, that their way to the city lay through this town of Vanity, they contrived here to set up a fair; a fair wherein, should be sold all sorts of vanity, and that it should last all the year long.', who: 'narrator' },
+        { goto: 'wares' }
+      ],
+      wares: [
+        { text: 'Therefore at this fair are all such merchandise sold, as houses, lands, trades, places, honours, preferments, titles, countries, kingdoms, lusts, pleasures, and delights of all sorts, as whores, bawds, wives, husbands, children, masters, servants, lives, blood, bodies, souls, silver, gold, pearls, precious stones, and what not.', who: 'narrator' },
+        { text: 'And, moreover, at this fair there is at all times to be seen juggling cheats, games, plays, fools, apes, knaves, and rogues, and that of every kind.', who: 'narrator' },
+        { text: 'Here are to be seen, too, and that for nothing, thefts, murders, adulteries, false swearers, and that of a blood-red colour.', who: 'narrator' },
+        { goto: 'rows' }
+      ],
+      rows: [
+        { text: 'Here is the Britain Row, the French Row, the Italian Row, the Spanish Row, the German Row, where several sorts of vanities are to be sold. But, as in other fairs, some one commodity is as the chief of all the fair, so the ware of Rome and her merchandise is greatly promoted in this fair; only our English nation, with some others, have taken a dislike thereat.', who: 'narrator' },
+        { goto: 'road' }
+      ],
+      road: [
+        { text: 'Now, as I said, the way to the Celestial City lies just through this town where this lusty fair is kept; and he that will go to the city, and yet not go through this town, must needs go out of the world. [1 Cor. 5:10]', who: 'narrator' },
+        { text: 'The Prince of princes himself, when here, went through this town to his own country, and that upon a fair day too; yea, and as I think, it was Beelzebub, the chief lord of this fair, that invited him to buy of his vanities; yea, would have made him lord of the fair, would he but have done him reverence as he went through the town. [Matt. 4:8, Luke 4:5-7]', who: 'narrator' },
+        { text: 'But he had no mind to the merchandise, and therefore left the town, without laying out so much as one farthing upon these vanities.', who: 'narrator' },
+        { goto: 'entered' }
+      ],
+      entered: [
+        { text: 'But, behold, even as they entered into the fair, all the people in the fair were moved, and the town itself as it were in a hubbub about them; and that for several reasons: for--', who: 'narrator' },
+        { text: 'First, The pilgrims were clothed with such kind of raiment as was diverse from the raiment of any that traded in that fair. The people, therefore, of the fair, made a great gazing upon them: some said they were fools, some they were bedlams, and some they are outlandish men. [1 Cor. 2:7-8]', who: 'narrator' },
+        { text: 'Secondly, And as they wondered at their apparel, so they did likewise at their speech; for few could understand what they said; they naturally spoke the language of Canaan, but they that kept the fair were the men of this world; so that, from one end of the fair to the other, they seemed barbarians each to the other.', who: 'narrator' },
+        { text: 'Thirdly, But that which did not a little amuse the merchandisers was, that these pilgrims set very light by all their wares; they cared not so much as to look upon them; and if they called upon them to buy, they would put their fingers in their ears, and cry, Turn away mine eyes from beholding vanity, and look upwards, signifying that their trade and traffic was in heaven. [Ps. 119:37, Phil. 3:19-20]', who: 'narrator' },
+        { set: 'enteredFair' },
+        { journal: 'a3.vanity' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The hinge of the fair. Every booth asks the same question and every booth
+  // gets one of two answers, and neither answer is safe.
+  PG.content.scene('act3.vanity.buy', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'fairAnswer', then: 'again' } },
+        { text: 'One chanced mockingly, beholding the carriage of the men, to say unto them,', who: 'narrator' },
+        { text: 'What will ye buy?', who: 'fairman' },
+        { choice: {
+          prompt: 'The whole row of booths has gone quiet to hear the answer.',
+          options: [
+            { intent: 'answer', say: 'We buy the truth.', goto: 'truth' },
+            { intent: 'refuse', say: 'Turn away mine eyes from beholding vanity.', goto: 'turned' },
+            { intent: 'yield', say: 'Say nothing, and look upward.', goto: 'looked' }
+          ]
+        } }
+      ],
+      truth: [
+        { text: 'But they, looking gravely upon him, answered, "We buy the truth." [Prov. 23:23]', who: 'narrator' },
+        { set: ['boughtTruth', 'fairAnswer'] },
+        { journal: 'a3.truth' },
+        { goto: 'end' }
+      ],
+      turned: [
+        { text: 'They put their fingers in their ears, and cried, Turn away mine eyes from beholding vanity, and looked upwards, signifying that their trade and traffic was in heaven. [Ps. 119:37, Phil. 3:19-20]', who: 'narrator' },
+        { set: 'fairAnswer' },
+        { journal: 'a3.truth' },
+        { goto: 'end' }
+      ],
+      looked: [
+        { text: 'The man waited for an answer and got none. They looked gravely over his head at the sky, and the silence went round the booth like a cold draught.', who: 'narrator' },
+        { set: 'fairAnswer' },
+        { goto: 'end' }
+      ],
+      end: [
+        { text: 'At that there was an occasion taken to despise the men the more; some mocking, some taunting, some speaking reproachfully, and some calling upon others to smite them.', who: 'narrator' },
+        { text: 'At last things came to a hubbub and great stir in the fair, insomuch that all order was confounded.', who: 'narrator' },
+        { end: true }
+      ],
+      again: [
+        { text: 'The booth is still open and the man still behind it. He has heard the answer, and he does not ask again.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('act3.vanity.mob', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'caged', then: 'after' } },
+        { text: 'Now was word presently brought to the great one of the fair, who quickly came down, and deputed some of his most trusty friends to take these men into examination, about whom the fair was almost overturned.', who: 'narrator' },
+        { text: 'So the men were brought to examination; and they that sat upon them, asked them whence they came, whither they went, and what they did there, in such an unusual garb?', who: 'narrator' },
+        { goto: 'answer' }
+      ],
+      answer: [
+        { text: 'Whence come ye, and whither go ye, and what do ye here in such a garb?', who: 'fairman' },
+        { text: 'The men told them that they were pilgrims and strangers in the world, and that they were going to their own country, which was the heavenly Jerusalem [Heb. 11:13-16], and that they had given no occasion to the men of the town, nor yet to the merchandisers, thus to abuse them, and to let them in their journey, except it was for that, when one asked them what they would buy, they said they would buy the truth.', who: 'narrator' },
+        { goto: 'cage' }
+      ],
+      cage: [
+        { text: 'But they that were appointed to examine them did not believe them to be any other than bedlams and mad, or else such as came to put all things into a confusion in the fair.', who: 'narrator' },
+        { text: 'Therefore they took them and beat them, and besmeared them with dirt, and then put them into the cage, that they might be made a spectacle to all the men of the fair.', who: 'narrator' },
+        { text: 'Behold Vanity Fair! the Pilgrims there\nAre chain\'d and stand beside:\nEven so it was our Lord pass\'d here,\nAnd on Mount Calvary died.', who: 'narrator', stage: true },
+        { set: 'caged' },
+        { journal: 'a3.cage' },
+        { end: true }
+      ],
+      after: [
+        { text: 'The cage stands empty now, and the dirt is still on the cobbles round it.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('act3.vanity.cage', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'There, therefore, they lay for some time, and were made the objects of any man\'s sport, or malice, or revenge, the great one of the fair laughing still at all that befell them.', who: 'narrator' },
+        { text: 'But the men being patient, and not rendering railing for railing, but contrariwise, blessing, and good words for bad, and kindness for injuries done, some men in the fair that were more observing, and less prejudiced than the rest, began to check and blame the baser sort for their continual abuses done by them to the men.', who: 'narrator' },
+        { text: 'They, therefore, in angry manner, let fly at them again, counting them as bad as the men in the cage, and telling them that they seemed confederates, and should be made partakers of their misfortunes.', who: 'narrator' },
+        { text: 'Thus, after divers words had passed on both sides, the men behaving themselves all the while very wisely and soberly before them, they fell to some blows among themselves, and did harm one to another.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('act3.vanity.stocks', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'Then were these two poor men brought before their examiners again, and there charged as being guilty of the late hubbub that had been in the fair.', who: 'narrator' },
+        { text: 'So they beat them pitifully, and hanged irons upon them, and led them in chains up and down the fair, for an example and a terror to others, lest any should speak in their behalf, or join themselves unto them.', who: 'narrator' },
+        { text: 'Then were they remanded to the cage again, until further order should be taken with them. So they put them in, and made their feet fast in the stocks.', who: 'narrator' },
+        { goto: 'mind' }
+      ],
+      mind: [
+        { text: 'Here, therefore, they called again to mind what they had heard from their faithful friend Evangelist, and were the more confirmed in their way and sufferings by what he told them would happen to them.', who: 'narrator' },
+        { text: 'They also now comforted each other, that whose lot it was to suffer, even he should have the best of it; therefore each man secretly wished that he might have that preferment: but committing themselves to the all-wise disposal of Him that ruleth all things, with much content, they abode in the condition in which they were, until they should be otherwise disposed of.', who: 'narrator' },
+        { set: 'inStocks' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('act3.vanity.stake', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { not: 'faithfulCondemned', then: 'wait' } },
+        { text: 'They therefore brought him out, to do with him according to their law; and, first, they scourged him, then they buffeted him, then they lanced his flesh with knives; after that, they stoned him with stones, then pricked him with their swords; and, last of all, they burned him to ashes at the stake. Thus came Faithful to his end.', who: 'narrator' },
+        { goto: 'chariot' }
+      ],
+      chariot: [
+        { text: 'Now I saw that there stood behind the multitude a chariot and a couple of horses, waiting for Faithful, who (so soon as his adversaries had despatched him) was taken up into it, and straightway was carried up through the clouds, with sound of trumpet, the nearest way to the Celestial Gate.', who: 'narrator' },
+        { text: 'Brave FAITHFUL, bravely done in word and deed;\nJudge, witnesses, and jury have, instead\nOf overcoming thee, but shown their rage:\nWhen they are dead, thou\'lt live from age to age.', who: 'narrator', stage: true },
+        { set: 'faithfulMartyred' },
+        { journal: 'a3.faithful' },
+        { end: true }
+      ],
+      wait: [
+        { text: 'The stake is stacked and the faggots are dry, but the court has not given its verdict, and the fire is not lit.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('act3.vanity.after', {
+    mode: 'stage',
+    entry: 'start',
+    onEnter: [{ music: 'relief' }],
+    beats: {
+      start: [
+        { if: { not: 'faithfulMartyred', then: 'wait' } },
+        { text: 'But as for Christian, he had some respite, and was remanded back to prison. So he there remained for a space; but He that overrules all things, having the power of their rage in his own hand, so wrought it about, that Christian for that time escaped them, and went his way. And as he went, he sang, saying--', who: 'narrator' },
+        { text: 'Well, Faithful, thou hast faithfully profest\nUnto thy Lord; with whom thou shalt be blest,\nWhen faithless ones, with all their vain delights,\nAre crying out under their hellish plights:\nSing, Faithful, sing, and let thy name survive;\nFor though they kill\'d thee, thou art yet alive!', who: 'christian', stage: true },
+        { goto: 'hopeful' }
+      ],
+      hopeful: [
+        { text: 'Now I saw in my dream, that Christian went not forth alone, for there was one whose name was Hopeful (being made so by the beholding of Christian and Faithful in their words and behaviour, in their sufferings at the fair), who joined himself unto him, and, entering into a brotherly covenant, told him that he would be his companion.', who: 'narrator' },
+        { text: 'I saw what was done to Faithful at the stake, and I will not go back to my booth. Take me with you.', who: 'hopeful' },
+        { text: 'Thus, one died to bear testimony to the truth, and another rises out of his ashes, to be a companion with Christian in his pilgrimage. This Hopeful also told Christian, that there were many more of the men in the fair, that would take their time and follow after.', who: 'narrator' },
+        { set: 'hopefulJoined' },
+        { journal: 'a3.hopeful' },
+        { end: true }
+      ],
+      wait: [
+        { text: 'The road out of the fair is open, but there is a sound behind you that has not finished.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.fair', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'The stalls are laid out in rows with their proper names, and the same ware is sold in every one of them: a title, a place, a pleasure, a purse. The cobbles are wet where the water has been thrown out.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // Five booths, five trades, one question. The keepers have their own wares and
+  // their own voices, and after the answer has gone round the fair they turn.
+  function booth(id, ware, pitch, after) {
+    PG.content.scene('act3.booth.' + id, {
+      mode: 'inline',
+      entry: 'start',
+      beats: {
+        start: [
+          { text: pitch, who: 'narrator' },
+          { text: ware, who: 'fairman' },
+          { text: 'We buy the truth.', who: 'christian' },
+          { text: after, who: 'fairman' },
+          { end: true }
+        ]
+      }
+    });
+  }
+
+  booth('titles', 'Titles, sir! Honours and preferments, and a place at the great one\'s table. Cheapest in the fair today.',
+    'The first booth has a painted board over it: PLACES AND PREFERMENTS.',
+    'Then you will buy nothing in my row, and you will be sorry for it before dark.');
+  booth('lands', 'Houses and lands, and countries and kingdoms, all lawfully come by. Look at the deeds, look at the deeds.',
+    'The second booth is hung with paper: maps, indentures, the seals of small far countries.',
+    'Truth will not keep the rain off you, dreamer.');
+  booth('pleasures', 'Lusts and pleasures and delights of all sorts. Games, plays, and a fool to laugh at, and no charge for looking.',
+    'The third booth has a curtain across it, and the curtain is doing most of the selling.',
+    'Go on, then. There is no law against being dull.');
+  booth('gold', 'Silver and gold, pearls and precious stones. Weighed in the balance and found wanting, but sold by the ounce.',
+    'The fourth booth has a set of scales and a man who never stops weighing.',
+    'A pilgrim with no purse. I have seen the like before, and they come back.');
+  booth('souls', 'Bodies and souls, lives and blood. Everything a man has, we will take in trade, and give him what he asks for it.',
+    'The fifth booth keeps nothing on its counter. The man behind it looks at the pilgrims and not at the goods, which is worse.',
+    'We buy the truth, he says. He will find out what it costs.');
+
+  PG.content.scene('look.cage', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'An iron cage on a timber sled, with the door standing open. The straw inside it has been slept on, and the bars are cold.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  // The showground. Bunyan's fair is not only counters and wares: in the same
+  // breath as the merchandise he says what is to be seen, and it is the three
+  // things a town can put on a mat and charge a penny for.
+  PG.content.scene('act3.vanity.sights', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'A mat on the cobbles, and a man under three cloth balls, thrown in a ring that never quite closes.', who: 'narrator' },
+        { text: 'And, moreover, at this fair there is at all times to be seen juggling cheats, games, plays, fools, apes, knaves, and rogues, and that of every kind.', who: 'narrator' },
+        { text: 'The fool works the crowd for him with his bells going, and the ape sits on its chain in a red coat, taking pennies out of the air and keeping them.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.ape', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'An ape in a red coat, chained to a stake, with a bowl of pennies at its feet. It has learned to take the coin and keep it.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.zone('act3.vanity', {
+    name: 'Vanity Fair',
+    act: 3,
+    kind: 'fair',
+    music: 'vanity',
+    tileset: 'fair',
+    screens: [
+      { kind: 'fair', seed: 231 },
+      { kind: 'fair', seed: 232 },
+      { kind: 'fair', seed: 233 },
+      { kind: 'fair', seed: 234 }
+    ],
+    camY: -4,
+    patches: [
+      // The great one's hall of judgement at the east end of the fair. The town
+      // can raise him no masonry; what it has is boards over a scaffold, lit
+      // windows and a cloth skirt, standing on the one stone plinth in the place.
+      // The court sits behind the door, and the fair's own booths are left to be
+      // the rest of the town.
+      { x: 76, y: 2, rows: ['IIIIIII',
+                           'FKKJKKF',
+                           'FKKJKKF',
+                           'FKKKKKF',
+                           'QQQQQQQ'] },
+      // The five rows Bunyan names -- the Britain, French, Italian, Spanish and
+      // German Rows -- and each one hangs its board from a lantern post at the
+      // head of the row.
+      { x: 4, y: 3, rows: ['L', 'T'] },
+      { x: 28, y: 3, rows: ['L', 'T'] },
+      { x: 52, y: 3, rows: ['L', 'T'] },
+      { x: 88, y: 3, rows: ['L', 'T'] },
+      { x: 112, y: 3, rows: ['L', 'T'] },
+      // Straw where the beasts are penned and a barrel stood on the verge, in
+      // place of the town's stone troughs.
+      { x: 6, y: 12, rows: ['Y'] },
+      { x: 92, y: 12, rows: ['O'] }
+    ],
+    start: { x: 16 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
+    entry: 'act3.vanity.arrive',
+    // The fair empties eastward onto the rough road out of it, which is where Act
+    // IV begins.
+    exitTo: 'act4.road',
+    triggers: [
+      { x: 44 * PG.TILE, w: 6 * PG.TILE, scene: 'act3.vanity.mob', once: 'caged' },
+      { x: 98 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.stake', once: 'faithfulMartyred' },
+      { x: 110 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.after', once: 'hopefulJoined' }
+    ],
+    props: [
+      { id: 'hall_door', x: 79 * PG.TILE, y: 6 * PG.TILE, enter: 'act3.court',
+        stand: { x: 79 * PG.TILE + 8, y: 7 * PG.TILE + 12 } }
+    ],
+    cast: [
+      // The two of them came out of the wilderness together, so the fair has both
+      // of them in it until the court takes one away.
+      { id: 'faithful', sprite: 'faithful', x: 22 * PG.TILE + 8, y: 10 * PG.TILE + 14,
+        not: ['faithfulCondemned'],
+        scene: 'act3.faithful.talk',
+        bark: [
+          { say: 'Keep your eyes before you and your hand off their wares.', if: ['fairAnswer'] },
+          { say: 'This is a place with a price on everything. Even the air.', if: ['enteredFair'] },
+          { say: 'Two of us went into the wilderness. Two of us will come out of this town.' }
+        ] },
+      { id: 'faithful_stake', sprite: 'faithful', x: 98 * PG.TILE + 8, y: 10 * PG.TILE + 14,
+        if: ['faithfulCondemned'], not: ['faithfulMartyred'],
+        scene: 'act3.faithful.last',
+        bark: [
+          { say: 'Do not weep for me. Weep for the town that lights the fire.' }
+        ] },
+      { id: 'hopeful', sprite: 'hopeful', x: 108 * PG.TILE + 8, y: 10 * PG.TILE + 14,
+        if: ['hopefulJoined'],
+        bark: [
+          { say: 'The road goes on past the last booth. It always did.' }
+        ] },
+
+      // The keepers. Each has a stall, a ware and a price; the first one asks the
+      // question the whole fair is built on.
+      { id: 'keeper_1', sprite: 'street_woman', x: 10 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        scene: 'act3.vanity.buy',
+        bark: [
+          { say: 'The truth, is it? And who pays you for it?', if: ['fairAnswer'] },
+          { say: 'What will ye buy? What will ye buy?' }
+        ] },
+      { id: 'keeper_2', sprite: 'street_man', x: 24 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        scene: 'act3.booth.lands',
+        bark: [
+          { say: 'Deeds, maps, and seals of countries you have never heard of.', if: ['fairAnswer'] },
+          { say: 'Houses and lands, lawfully come by.' }
+        ] },
+      { id: 'keeper_3', sprite: 'street_woman', x: 35 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        scene: 'act3.booth.pleasures',
+        bark: [
+          { say: 'No charge for looking, dreamer. No charge at all.', if: ['fairAnswer'] },
+          { say: 'Games and plays, and a fool to laugh at.' }
+        ] },
+      { id: 'keeper_4', sprite: 'street_man', x: 48 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        scene: 'act3.booth.gold',
+        bark: [
+          { say: 'Weighed in the balance. Sold by the ounce.', if: ['fairAnswer'] },
+          { say: 'Silver and gold, pearls and precious stones.' }
+        ] },
+      { id: 'keeper_5', sprite: 'street_man', x: 62 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        scene: 'act3.booth.titles',
+        bark: [
+          { say: 'A place at the great one\u2019s table, and you would not take it.', if: ['fairAnswer'] },
+          { say: 'Titles! Honours and preferments!' }
+        ] },
+      { id: 'keeper_6', sprite: 'street_woman', x: 72 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+        scene: 'act3.booth.souls',
+        bark: [
+          { say: 'He will find out what it costs. They all do.', if: ['fairAnswer'] },
+          { say: 'Bodies and souls. Everything a man has.' }
+        ] },
+
+      // The showground Bunyan lists in the same breath as the wares: a juggling
+      // cheat working under his balls, a fool in motley with his bells going, and
+      // an ape kept on a chain in a coat -- the three things the town can put on a
+      // mat. They stand out in the open of the square, between the counters and
+      // the crowd, because that is where a fair's pennies are made.
+      { id: 'juggler', sprite: 'juggler', x: 33 * PG.TILE + 8, y: 11 * PG.TILE + 12,
+        scene: 'act3.vanity.sights',
+        bark: [
+          { say: 'Three in the air and one in the hand. Watch close, friend.' },
+          { say: 'A penny to see it again. A penny is nothing in this town.' }
+        ] },
+      { id: 'fool', sprite: 'fool', x: 45 * PG.TILE + 8, y: 12 * PG.TILE + 10, speed: 66,
+        wander: { x0: 41 * PG.TILE, x1: 50 * PG.TILE, y0: 10 * PG.TILE, y1: 12 * PG.TILE + 8 },
+        bark: [
+          { say: 'Bells and motley! Bells and motley! Who will laugh first?' },
+          { say: 'I sell nothing and I am the richest man in the fair.' }
+        ] },
+      { id: 'ape', sprite: 'ape', x: 66 * PG.TILE + 8, y: 11 * PG.TILE + 12,
+        scene: 'look.ape' },
+
+      { id: 'stall_1', sprite: 'stall', cellW: 48, x: 11 * PG.TILE + 24, y: 9 * PG.TILE - 4,
+        radius: 40 },
+      { id: 'stall_2', sprite: 'stall', cellW: 48, x: 25 * PG.TILE + 24, y: 9 * PG.TILE - 4,
+        radius: 40 },
+      { id: 'stall_3', sprite: 'stall', cellW: 48, x: 36 * PG.TILE + 24, y: 9 * PG.TILE - 4,
+        radius: 40 },
+      { id: 'stall_4', sprite: 'stall', cellW: 48, x: 49 * PG.TILE + 24, y: 9 * PG.TILE - 4,
+        radius: 40 },
+      { id: 'stall_5', sprite: 'stall', cellW: 48, x: 63 * PG.TILE + 24, y: 9 * PG.TILE - 4,
+        radius: 40 },
+      { id: 'stall_6', sprite: 'stall', cellW: 48, x: 73 * PG.TILE + 24, y: 9 * PG.TILE - 4,
+        radius: 40 },
+
+      // The cage and the stocks are the fair's own furniture, and they stay after
+      // the prisoners have been taken out of them.
+      { id: 'cage', sprite: 'cage', cellW: 48, x: 56 * PG.TILE + 8, y: 9 * PG.TILE + 6,
+        block: false, radius: 0, scene: 'look.cage' },
+      { id: 'stocks', sprite: 'stocks', cellW: 32, x: 60 * PG.TILE + 8, y: 9 * PG.TILE + 14,
+        block: false, radius: 0, scene: 'act3.vanity.stocks' },
+      { id: 'stake', sprite: 'stake', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
+        block: false, radius: 0 },
+
+      // The fair at work: a crier working the road with the one question the town
+      // knows how to ask, two buyers, a boy and his hoop, and a dog that belongs
+      // to nobody in particular.
+      { id: 'crier', sprite: 'street_man', x: 40 * PG.TILE, y: 10 * PG.TILE + 10,
+        patrol: { x0: 30 * PG.TILE, x1: 70 * PG.TILE, y: 10 * PG.TILE + 10, dir: 1 },
+        bark: [
+          { say: 'What will ye buy? What will ye buy?' },
+          { say: 'The truth, he says! Who ever paid a farthing for the truth?' }
+        ] },
+      { id: 'buyer_a', sprite: 'street_woman', x: 26 * PG.TILE, y: 12 * PG.TILE + 10,
+        wander: { x0: 23 * PG.TILE, x1: 31 * PG.TILE, y0: 11 * PG.TILE, y1: 13 * PG.TILE + 10 },
+        bark: [
+          { say: 'I want the blue, not the green. The blue.' },
+          { say: 'They say the tall one is a preacher. He looks hungry.' }
+        ] },
+      { id: 'buyer_b', sprite: 'street_man', x: 66 * PG.TILE, y: 12 * PG.TILE + 10,
+        wander: { x0: 60 * PG.TILE, x1: 72 * PG.TILE, y0: 11 * PG.TILE, y1: 13 * PG.TILE + 10 },
+        bark: [
+          { say: 'A title, and cheap. A title, and cheap.' },
+          { say: 'Mind your purse in this row. Mind your purse.' }
+        ] },
+      { id: 'boy', sprite: 'child', x: 18 * PG.TILE, y: 10 * PG.TILE + 12, speed: 74,
+        route: [
+          { x: 28 * PG.TILE, y: 10 * PG.TILE + 12, wait: 0.8 },
+          { x: 18 * PG.TILE, y: 10 * PG.TILE + 12, wait: 0.8 }
+        ] },
+      { id: 'hoop', sprite: 'hoop', cellW: 16, x: 20 * PG.TILE, y: 10 * PG.TILE + 12,
+        speed: 74, block: false, radius: 0,
+        route: [
+          { x: 27 * PG.TILE, y: 10 * PG.TILE + 12, wait: 0.8 },
+          { x: 19 * PG.TILE, y: 10 * PG.TILE + 12, wait: 0.8 }
+        ] },
+      { id: 'dog', sprite: 'dog', cellW: 24, x: 44 * PG.TILE, y: 12 * PG.TILE + 12, speed: 70,
+        wander: { x0: 38 * PG.TILE, x1: 56 * PG.TILE, y0: 10 * PG.TILE, y1: 13 * PG.TILE + 12 } }
+    ]
+  });
+})(window.PG);

@@ -1,0 +1,36 @@
+GIMP Palette
+Name: Dreamers Road 32
+Columns: 8
+#
+ 13  11  15	ink
+ 23  26  38	night
+ 42  47  66	shadow
+ 69  75  92	stone
+107 114 133	stone mid
+154 163 179	stone lit
+232 230 223	white
+196 185 163	bone
+ 36  26  18	soil dark
+ 69  48  29	soil
+107  74  44	earth
+148 112  63	clay
+201 165 106	sand
+110  79  20	gold dark
+184 134  42	gold
+240 207 106	gold lit
+ 27  42  23	moss dark
+ 47  74  36	moss
+ 74 111  46	leaf
+125 156  63	leaf lit
+183 196 106	pale leaf
+ 58  35  24	skin dark
+125  79  49	skin
+192 138  94	skin lit
+ 16  28  46	sky dark
+ 36  64  95	sky
+ 93 134 168	sky lit
+169 195 207	mist
+ 94  20  24	blood
+163  38  43	blood lit
+239 227 200	parchment
+255 255 255	white pure

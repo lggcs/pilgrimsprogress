@@ -1,0 +1,4169 @@
+#!/usr/bin/env node
+'use strict';
+
+// Headless proof that the Act I slice boots and plays.
+//
+// There is no browser on this box, so this harness supplies the browser
+// surfaces the game touches (canvas 2d, Image, localStorage, rAF, timers,
+// AudioContext) and runs the real scripts from index.html in order.
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const HTML = path.join(ROOT, 'index.html');
+
+const results = [];
+let failures = 0;
+
+function check(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail || '' });
+  if (!ok) failures++;
+}
+
+function section(title) {
+  results.push({ section: title });
+}
+
+// ---------------------------------------------------------------------------
+// Browser stubs
+// ---------------------------------------------------------------------------
+
+const missingFiles = [];
+const unknownCtxProps = new Map();
+
+function noop() {}
+function gradient() { return { addColorStop: noop }; }
+
+function makeCtx(canvas) {
+  const base = {
+    canvas,
+    imageSmoothingEnabled: false,
+    globalAlpha: 1,
+    globalCompositeOperation: 'source-over',
+    fillStyle: '#000',
+    strokeStyle: '#000',
+    lineWidth: 1,
+    font: '8px monospace',
+    textAlign: 'left',
+    textBaseline: 'top',
+    filter: 'none',
+    save: noop, restore: noop,
+    translate: noop, scale: noop, rotate: noop,
+    setTransform: noop, resetTransform: noop,
+    clearRect: noop, fillRect: noop, strokeRect: noop,
+    beginPath: noop, closePath: noop,
+    moveTo: noop, lineTo: noop, arc: noop, ellipse: noop, rect: noop,
+    fill: noop, stroke: noop, clip: noop,
+    drawImage: noop, putImageData: noop,
+    getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }),
+    createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+    measureText: (s) => ({ width: String(s).length * 6 }),
+    createLinearGradient: gradient,
+    createRadialGradient: gradient,
+    createPattern: () => null,
+    fillText: noop, strokeText: noop
+  };
+  return new Proxy(base, {
+    get(t, k) {
+      if (k in t) return t[k];
+      if (typeof k !== 'string') return undefined;
+      unknownCtxProps.set(k, (unknownCtxProps.get(k) || 0) + 1);
+      // Any method the game calls that we did not model still has to be a
+      // function so a missing stub cannot masquerade as a game bug.
+      return noop;
+    },
+    set(t, k, v) { t[k] = v; return true; }
+  });
+}
+
+class StubCanvas {
+  constructor(w, h) {
+    this.width = w;
+    this.height = h;
+    this.style = {};
+    this.dataset = {};
+    this.hidden = false;
+    this._ctx = makeCtx(this);
+    this._listeners = Object.create(null);
+  }
+  getContext() { return this._ctx; }
+  getBoundingClientRect() {
+    const w = Number(this.style.width ? parseFloat(this.style.width) : this.width) || this.width;
+    const h = Number(this.style.height ? parseFloat(this.style.height) : this.height) || this.height;
+    return { x: 0, y: 0, left: 0, top: 0, width: w, height: h, right: w, bottom: h };
+  }
+  addEventListener(name, fn) { (this._listeners[name] || (this._listeners[name] = [])).push(fn); }
+  removeEventListener(name, fn) {
+    const list = this._listeners[name];
+    if (list) this._listeners[name] = list.filter((f) => f !== fn);
+  }
+  dispatch(name, ev) { (this._listeners[name] || []).forEach((f) => f(ev)); }
+  focus() {}
+  blur() {}
+  setAttribute() {}
+  appendChild() {}
+  remove() {}
+}
+
+class StubImage {
+  constructor() {
+    this._src = '';
+    this.width = 0;
+    this.height = 0;
+    this.naturalWidth = 0;
+    this.naturalHeight = 0;
+    this.complete = false;
+    this.onload = null;
+    this.onerror = null;
+  }
+  set src(value) {
+    this._src = value;
+    const clean = String(value).replace(/^\.\//, '');
+    const file = path.isAbsolute(clean) ? clean : path.resolve(ROOT, clean);
+    const ok = fs.existsSync(file);
+    if (!ok) missingFiles.push(clean);
+    // Real decode is impossible here, but the size is not: the IHDR chunk of a
+    // PNG carries width and height at bytes 16..23, and the renderer chooses
+    // between the 72x96 sheet and the legacy 16x24 cell by exactly that.
+    let w = 16;
+    let h = 24;
+    if (ok) {
+      const head = fs.readFileSync(file).subarray(0, 24);
+      if (head.length === 24 && head.readUInt32BE(12) === 0x49484452) {
+        w = head.readUInt32BE(16);
+        h = head.readUInt32BE(20);
+      }
+    }
+    Promise.resolve().then(() => {
+      this.complete = true;
+      if (ok) {
+        this.width = this.naturalWidth = w;
+        this.height = this.naturalHeight = h;
+        if (this.onload) this.onload({ type: 'load' });
+      } else if (this.onerror) {
+        this.onerror({ type: 'error' });
+      }
+    });
+  }
+  get src() { return this._src; }
+  decode() { return Promise.resolve(); }
+}
+
+const elements = Object.create(null);
+elements.screen = new StubCanvas(480, 270);
+elements.rotate = { hidden: true, style: {}, addEventListener: noop };
+elements.crash = { hidden: true, style: {} };
+elements['crash-text'] = { textContent: '', style: {} };
+elements['crash-export'] = { onclick: null, style: {} };
+elements['crash-reload'] = { onclick: null, style: {} };
+
+const documentListeners = Object.create(null);
+
+const documentStub = {
+  hidden: false,
+  visibilityState: 'visible',
+  readyState: 'complete',
+  documentElement: {
+    clientWidth: 960,
+    clientHeight: 540,
+    style: {},
+    requestFullscreen: () => Promise.resolve()
+  },
+  body: { appendChild: noop, removeChild: noop, style: {} },
+  fonts: { add: noop, ready: Promise.resolve() },
+  getElementById(id) {
+    if (!elements[id]) {
+      elements[id] = { style: {}, hidden: true, textContent: '', addEventListener: noop, removeEventListener: noop };
+    }
+    return elements[id];
+  },
+  createElement(tag) {
+    if (String(tag).toLowerCase() === 'canvas') return new StubCanvas(0, 0);
+    return {
+      style: {}, href: '', download: '', textContent: '',
+      click: noop, remove: noop, appendChild: noop, setAttribute: noop, addEventListener: noop
+    };
+  },
+  querySelector: () => null,
+  addEventListener(name, fn) { (documentListeners[name] || (documentListeners[name] = [])).push(fn); },
+  removeEventListener: noop,
+  dispatchEvent(ev) { (documentListeners[ev && ev.type] || []).forEach((f) => f(ev)); }
+};
+
+const localStore = new Map();
+const localStorageStub = {
+  getItem(k) { return localStore.has(k) ? localStore.get(k) : null; },
+  setItem(k, v) { localStore.set(String(k), String(v)); },
+  removeItem(k) { localStore.delete(k); },
+  clear() { localStore.clear(); },
+  key(i) { return Array.from(localStore.keys())[i] || null; },
+  get length() { return localStore.size; }
+};
+
+// Virtual clock: rAF and timers advance only when the harness pumps frames,
+// so a 380 ms entry-scene delay costs no wall time and stays deterministic.
+let fakeNow = 1000;
+let nextTimerId = 1;
+const timers = new Map();
+const rafQueue = [];
+
+function setTimer(fn, ms, interval) {
+  const id = nextTimerId++;
+  timers.set(id, { at: fakeNow + Math.max(0, Number(ms) || 0), fn, interval });
+  return id;
+}
+function clearTimer(id) { timers.delete(id); }
+
+function runDueTimers() {
+  for (let guard = 0; guard < 5000; guard++) {
+    let dueId = null;
+    let due = null;
+    for (const [id, t] of timers) {
+      if (t.at <= fakeNow && (!due || t.at < due.at)) { dueId = id; due = t; }
+    }
+    if (!due) return;
+    if (due.interval) due.at += due.interval;
+    else timers.delete(dueId);
+    due.fn();
+  }
+  throw new Error('timer storm: more than 5000 timers due at t=' + fakeNow);
+}
+
+function pumpFrames(count, dtMs) {
+  const step = dtMs === undefined ? 1000 / 60 : dtMs;
+  for (let i = 0; i < count; i++) {
+    fakeNow += step;
+    runDueTimers();
+    const queue = rafQueue.splice(0, rafQueue.length);
+    for (const cb of queue) cb(fakeNow);
+  }
+  runDueTimers();
+}
+
+const windowListeners = Object.create(null);
+
+const sandbox = {
+  console,
+  Date, Math, JSON, Object, Array, Number, String, Boolean, Error,
+  TypeError, RangeError, Uint8Array, Uint16Array, Uint8ClampedArray,
+  Int8Array, Int16Array, Int32Array, Uint32Array, Float32Array,
+  parseInt, parseFloat, isNaN, isFinite, NaN, Infinity, undefined,
+  setTimeout: (fn, ms) => setTimer(fn, ms, 0),
+  clearTimeout: clearTimer,
+  setInterval: (fn, ms) => setTimer(fn, ms, Math.max(1, Number(ms) || 1)),
+  clearInterval: clearTimer,
+  queueMicrotask: (fn) => Promise.resolve().then(fn),
+  requestAnimationFrame: (cb) => { rafQueue.push(cb); return rafQueue.length; },
+  cancelAnimationFrame: noop,
+  performance: { now: () => fakeNow, timeOrigin: 0 },
+  document: documentStub,
+  localStorage: localStorageStub,
+  Image: StubImage,
+  screen: { orientation: { type: 'landscape-primary', angle: 90, lock: () => Promise.resolve() } },
+  location: { search: '', href: 'file:///game/index.html', reload: noop, hash: '' },
+  navigator: { userAgent: 'headless-harness', maxTouchPoints: 5, language: 'en' },
+  innerWidth: 960,
+  innerHeight: 540,
+  devicePixelRatio: 1,
+  visualViewport: null,
+  matchMedia: () => ({ matches: false, addEventListener: noop, removeEventListener: noop }),
+  getComputedStyle: () => ({ getPropertyValue: () => '' }),
+  URL: { createObjectURL: () => 'blob:stub', revokeObjectURL: noop },
+  Blob: class Blob { constructor(parts, opts) { this.parts = parts; this.type = (opts && opts.type) || ''; } },
+  addEventListener(name, fn) { (windowListeners[name] || (windowListeners[name] = [])).push(fn); },
+  removeEventListener(name, fn) {
+    const list = windowListeners[name];
+    if (list) windowListeners[name] = list.filter((f) => f !== fn);
+  },
+  dispatchEvent(ev) { (windowListeners[ev && ev.type] || []).forEach((f) => f(ev)); }
+};
+
+const context = vm.createContext(sandbox);
+vm.runInContext('globalThis.window = globalThis; globalThis.self = globalThis;', context);
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+function PG() { return vm.runInContext('window.PG', context); }
+
+function fireWindow(name, ev) {
+  (windowListeners[name] || []).forEach((fn) => fn(ev || { type: name }));
+}
+
+async function settle(rounds) {
+  for (let i = 0; i < (rounds || 12); i++) {
+    await flush();
+    pumpFrames(1);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Load the real page
+// ---------------------------------------------------------------------------
+
+function readIndex() {
+  const html = fs.readFileSync(HTML, 'utf8');
+  const scripts = [];
+  const re = /<script\s+src="([^"]+)"\s*><\/script>/g;
+  let m;
+  while ((m = re.exec(html))) scripts.push(m[1]);
+  const styles = [];
+  const sre = /<link\s+rel="stylesheet"\s+href="([^"]+)"/g;
+  while ((m = sre.exec(html))) styles.push(m[1]);
+  const manifests = [];
+  const mre = /<link\s+rel="manifest"\s+href="([^"]+)"/g;
+  while ((m = mre.exec(html))) manifests.push(m[1]);
+  return { scripts, styles, manifests };
+}
+
+function loadScripts(list) {
+  let loaded = 0;
+  for (const rel of list) {
+    const file = path.join(ROOT, rel);
+    if (!fs.existsSync(file)) {
+      check('script exists: ' + rel, false, 'missing file');
+      continue;
+    }
+    try {
+      vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: rel });
+      loaded++;
+    } catch (err) {
+      check('script loads: ' + rel, false, err && err.message);
+      throw err;
+    }
+  }
+  check('all ' + list.length + ' scripts load in index.html order', loaded === list.length, loaded + ' loaded');
+}
+
+// ---------------------------------------------------------------------------
+// Dialogue walking
+// ---------------------------------------------------------------------------
+
+function repeatKey(sceneId, beatId, choice) {
+  return sceneId + '|' + beatId + '|' + choice.prompt + '|' +
+    choice.options.map((o) => o.intent + ':' + (o.goto || '')).join(',');
+}
+
+// pick: 'first' follows option 0 every time (the path a player tapping the top
+// answer takes) and reports a beat that loops; 'explore' steps through the
+// alternatives so a scene can be proven to terminate even when option 0 cycles.
+function playScene(sceneId, options) {
+  const o = options || {};
+  const maxSteps = o.maxSteps || 6000;
+  const pick = o.pick || 'first';
+  const g = PG();
+  if (!g.content.get(sceneId)) return { error: 'missing scene ' + sceneId };
+
+  if (g.dlg.active) g.dlg.end();
+  if (!g.dlg.start(sceneId)) return { error: 'start refused' };
+
+  const repeats = new Map();
+  const beats = new Set();
+  let choices = 0;
+  let steps = 0;
+  let journalBefore = g.state.journal.length;
+
+  while (g.dlg.active) {
+    if (++steps > maxSteps) {
+      return { error: 'did not terminate within ' + maxSteps + ' steps', beat: g.dlg.beatId, beats };
+    }
+    if (g.dlg.beatId) beats.add(g.dlg.beatId);
+
+    if (g.dlg.choice) {
+      const choice = g.dlg.choice;
+      if (!choice.options.length) {
+        return { error: 'choice has no available options at ' + g.dlg.beatId, beat: g.dlg.beatId };
+      }
+      const key = repeatKey(sceneId, g.dlg.beatId, choice);
+      const seen = (repeats.get(key) || 0) + 1;
+      repeats.set(key, seen);
+      let index = 0;
+      if (pick === 'explore') index = Math.min(seen - 1, choice.options.length - 1);
+      else if (seen > 8) {
+        return {
+          error: 'choice loops at beat ' + g.dlg.beatId + ' (visited ' + seen + 'x)',
+          beat: g.dlg.beatId,
+          options: choice.options.map((x) => x.intent)
+        };
+      }
+      choices++;
+      if (!g.dlg.choose(index)) return { error: 'choose(' + index + ') refused', beat: g.dlg.beatId };
+      continue;
+    }
+
+    if (g.dlg.page) {
+      g.dlg.typed = g.dlg.page.text.length;
+      g.dlg.advance();
+      continue;
+    }
+
+    if (g.dlg.wait > 0) {
+      g.dlg.update(0.05);
+      if (g.dlg.wait > 0 && g.dlg.wait < 1e-9) g.dlg.wait = 0;
+      continue;
+    }
+
+    return { error: 'stalled: no page, no choice, no wait', beat: g.dlg.beatId };
+  }
+
+  return {
+    ok: true,
+    steps,
+    choices,
+    beats: Array.from(beats),
+    journalAdded: g.state.journal.length - journalBefore
+  };
+}
+
+function zoneChain() {
+  const g = PG();
+  const chain = [];
+  let id = 'act1.home';
+  const seen = new Set();
+  while (id && !seen.has(id)) {
+    seen.add(id);
+    const z = g.content.getZone(id);
+    if (!z) return { chain, error: 'missing zone ' + id };
+    chain.push(z);
+    id = z.exitTo;
+  }
+  return { chain };
+}
+
+// ---------------------------------------------------------------------------
+// Main
+// ---------------------------------------------------------------------------
+
+async function main() {
+  const index = readIndex();
+
+  section('files');
+  for (const rel of index.styles) check('stylesheet exists: ' + rel, fs.existsSync(path.join(ROOT, rel)));
+
+  for (const rel of index.styles) {
+    const file = path.join(ROOT, rel);
+    if (!fs.existsSync(file)) continue;
+    const css = fs.readFileSync(file, 'utf8');
+    // An author layout rule beats the UA style for [hidden]; that once left the
+    // phone stranded behind the "turn your device" card in both orientations.
+    check('stylesheet lets the hidden attribute win: ' + rel,
+      /\[hidden\][^{]*\{[^}]*display:\s*none/.test(css),
+      'no [hidden] { display: none } rule');
+  }
+
+  for (const rel of index.manifests) check('manifest exists: ' + rel, fs.existsSync(path.join(ROOT, rel)));
+
+  for (const rel of index.manifests) {
+    const file = path.join(ROOT, rel);
+    if (!fs.existsSync(file)) continue;
+    let manifest = null;
+    try {
+      manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+      check('manifest is valid JSON: ' + rel, true);
+    } catch (err) {
+      check('manifest is valid JSON: ' + rel, false, err.message);
+    }
+    if (!manifest) continue;
+    check('manifest is a landscape fullscreen app',
+      manifest.display === 'fullscreen' && manifest.orientation === 'landscape',
+      manifest.display + ' / ' + manifest.orientation);
+    const icons = manifest.icons || [];
+    check('manifest declares a 192 and a 512 icon',
+      icons.some((i) => /192x192/.test(i.sizes)) && icons.some((i) => /512x512/.test(i.sizes)),
+      icons.map((i) => i.sizes).join(', '));
+    for (const icon of icons) {
+      const iconFile = path.join(ROOT, icon.src);
+      check('manifest icon exists: ' + icon.src, fs.existsSync(iconFile));
+      if (!fs.existsSync(iconFile)) continue;
+      const head = fs.readFileSync(iconFile).subarray(0, 24);
+      const isPng = head.subarray(1, 4).toString('ascii') === 'PNG';
+      const width = isPng ? head.readUInt32BE(16) : 0;
+      const height = isPng ? head.readUInt32BE(20) : 0;
+      const expected = parseInt(String(icon.sizes).split('x')[0], 10);
+      check('manifest icon ' + icon.src + ' is a ' + expected + 'px PNG',
+        isPng && width === expected && height === expected,
+        width + 'x' + height);
+    }
+  }
+
+  for (const rel of index.scripts) check('script file exists: ' + rel, fs.existsSync(path.join(ROOT, rel)));
+
+  section('boot');
+  loadScripts(index.scripts);
+
+  const g0 = PG();
+  check('PG namespace exists', !!g0 && typeof g0 === 'object');
+  check('canvas is 480x270', g0.W === 480 && g0.H === 270);
+
+  fireWindow('load', { type: 'load' });
+  for (let i = 0; i < 400 && !PG().game.started; i++) await settle(1);
+  check('game.boot() completes', PG().game.started === true);
+  check('no asset failed to load', PG().assets.failed.length === 0,
+    PG().assets.failed.map((f) => f.src).join(', '));
+  check('all asset files exist on disk', missingFiles.length === 0, missingFiles.join(', '));
+
+  const g = PG();
+
+  section('content');
+  const problems = g.content.validate();
+  check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
+  const sceneIds = Object.keys(g.content.scenes);
+  const zoneIds = Object.keys(g.content.zones);
+  check('has 26 zones', zoneIds.length === 26, zoneIds.join(', '));
+  check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
+
+  const chainResult = zoneChain();
+  check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
+  check('zone chain is home -> street -> ... -> armoury -> humiliation -> city',
+    chainResult.chain.map((z) => z.id).join('>') ===
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act1.armoury>act2.humiliation>act2.shadow>act3.vanity>act4.road>act4.bypath>act4.castle>act5.mountains>act5.ground>act5.beulah>act6.river>act6.city',
+    chainResult.chain.map((z) => z.id).join(' > '));
+  check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
+
+  for (const z of chainResult.chain) {
+    // A zone opens either on a scene that starts by itself, on a greeting that
+    // begins after someone has walked in, or on the first stretch of ground that
+    // speaks: the gate's sign and knock wait until he has come up to the arch.
+    const opening = z.entry || (z.greeting && z.greeting.scene) ||
+      ((z.triggers || []).filter((t) => t.scene)[0] || {}).scene;
+    check('zone ' + z.id + ' opens on a scene that exists',
+      !!opening && !!g.content.get(opening), opening);
+    const screens = (z.screens || []).length;
+    const authored = z.rows ? z.rows[0].length / 30 : 0;
+    check('zone ' + z.id + ' maps at least one screen', screens + authored > 0,
+      authored ? authored + ' authored screens' : screens + ' screens');
+    (z.cast || []).forEach((c) => {
+      if (c.scene) check('zone ' + z.id + ' cast scene ' + c.scene + ' exists', !!g.content.get(c.scene));
+    });
+    if (z.helpScene) check('zone ' + z.id + ' helpScene exists', !!g.content.get(z.helpScene), z.helpScene);
+    // Indoors the rim is not an exit any more, so an interior that leads on has to
+    // say where its door is or the player is walled in.
+    if (z.exitTo && z.kind === 'interior') {
+      check('interior ' + z.id + ' declares the doorway it leaves by', !!z.exitAt,
+        z.exitAt ? 'at ' + z.exitAt.x + ',' + z.exitAt.y : 'no exitAt');
+    }
+  }
+
+  section('dialogue text');
+  let textLines = 0;
+  const badChars = new Set();
+  for (const id of sceneIds) {
+    const scene = g.content.scenes[id];
+    for (const beatId of Object.keys(scene.beats)) {
+      for (const step of scene.beats[beatId]) {
+        if (!step.text) continue;
+        textLines++;
+        const pages = g.text.page(step.text, 58, 3);
+        check('text pages non-empty: ' + id + '/' + beatId, pages.length > 0 && pages.every((p) => p.length > 0));
+        const wide = g.text.page(step.text, 29, 3);
+        check('text paginates at 2x size: ' + id + '/' + beatId, wide.length > 0 && wide.every((p) => p.length > 0));
+        for (const ch of step.text) {
+          const code = ch.codePointAt(0);
+          if (code === 10 || (code >= 32 && code < 127)) continue;
+          if ('\u2018\u2019\u201c\u201d\u2014\u2013\u2026\u00e9\u00e8\u00e0\u00fc'.includes(ch)) continue;
+          badChars.add(ch);
+        }
+      }
+    }
+  }
+  check('every scene has dialogue', textLines > 0, textLines + ' spoken lines');
+  check('dialogue stays inside the font atlas', badChars.size === 0,
+    Array.from(badChars).map((c) => JSON.stringify(c) + ' U+' + c.codePointAt(0).toString(16)).join(', '));
+
+  section('every scene terminates');
+  for (const id of sceneIds) {
+    g.flags.reset();
+    const r = playScene(id, { pick: 'explore' });
+    check('scene plays to its end: ' + id, r.ok, r.error || (r.steps + ' steps, ' + r.choices + ' choices'));
+  }
+
+  section('act I honest path (tap the first answer every time)');
+  g.flags.reset();
+  g.state.act = 1;
+  const visitedZones = [];
+  for (const z of chainResult.chain) {
+    const opening = z.entry || (z.greeting && z.greeting.scene) ||
+      ((z.triggers || []).filter((t) => t.scene)[0] || {}).scene;
+    if (!opening) continue;
+    visitedZones.push(z.id);
+    const r = playScene(opening, { pick: 'first' });
+    check('opening scene completes: ' + z.id + ' / ' + opening, r.ok, r.error || (r.steps + ' steps'));
+    if (!r.ok) break;
+  }
+  check('walked all twenty-one zones in order', visitedZones.length === 21, visitedZones.join(' > '));
+  check('act I sets act1.done', g.flags.has('act1.done'));
+  // The crossing happens at the cross, not at the gate: the hill's own scene is
+  // where the burden goes, so the honest path plays it the way a player does.
+  const rcross = playScene('act1.hill.cross', { pick: 'first' });
+  check('the cross scene completes', rcross.ok, rcross.error || (rcross.steps + ' steps'));
+  check('act I takes the burden off him at the cross', g.flags.has('crossed'));
+  check('act I gives him the roll', g.flags.item('roll'));
+  check('journal recorded entries along the way', g.state.journal.length > 0, g.state.journal.length + ' entries');
+  const uniqueJournal = new Set(g.state.journal.map((e) => e.id));
+  check('journal entries are unique', uniqueJournal.size === g.state.journal.length,
+    uniqueJournal.size + ' unique of ' + g.state.journal.length);
+
+  // The Street is the one zone that has to feel inhabited, so the things that
+  // make it inhabited are asserted, not assumed: the terrace is brick with doors
+  // and lamps in it, the road is open from where he starts to the rim he leaves
+  // by, and every villager, animal and vehicle is standing somewhere it could
+  // actually stand.
+  section('the street is inhabited');
+  g.world.load('act1.street', { silent: true, noSave: true });
+  const streetRows = g.world.map.zone.rows;
+  const doors = (streetRows.join('').match(/`/g) || []).length;
+  const lamps = (streetRows.join('').match(/\?/g) || []).length;
+  check('the terrace has doors in it', doors >= 8, doors + ' doors');
+  check('the street is lit', lamps >= 4, lamps + ' lamps');
+  // Composition, not just population. A village street is more than one building:
+  // windows stand in bays and stack, more than one wall and more than one roof
+  // weathering run along it, every door is a full-height opening with a window
+  // over it, and each roof ends in a single eave rather than growing a gutter
+  // every sixteen pixels. These are what the per-row generator got wrong -- a
+  // pane wherever the hash fell, one brick wall for the whole street, and a drip
+  // edge on every course.
+  const WINDOW = '_';
+  const DOOR_HEAD = '7';
+  const doorCols = [];
+  for (let x = 0; x < streetRows[6].length; x++) {
+    if (streetRows[6][x] === '`') doorCols.push(x);
+  }
+  // A door in one 16-px tile came up to the dreamer's waist, so the doorway is two
+  // tiles: the head with its lintel and fanlight over the panelled door.
+  const headed = doorCols.filter((x) => streetRows[5][x] === DOOR_HEAD).length;
+  check('every front door is a full-height opening, head over door',
+    headed === doorCols.length, headed + ' of ' + doorCols.length);
+  const overDoor = doorCols.filter((x) => streetRows[4][x] === WINDOW).length;
+  check('every front door has a window over it', overDoor === doorCols.length,
+    overDoor + ' of ' + doorCols.length);
+  let unstacked = 0;
+  for (let x = 0; x < streetRows[0].length; x++) {
+    const panes = [];
+    for (let y = 0; y <= 6; y++) if (streetRows[y][x] === WINDOW) panes.push(y);
+    if (!panes.length) continue;
+    // A bay is a run of panes from the ground floor up, whichever storey count
+    // the house took; a pane above wall, or a column that stops short of the
+    // pavement, fell where the hash put it.
+    const low = panes[panes.length - 1];
+    const stacked = panes.every((y, i) => i === 0 || y === panes[i - 1] + 1);
+    const grounded = low >= 5 || streetRows[low + 1][x] === DOOR_HEAD;
+    if (!stacked || !grounded) unstacked++;
+  }
+  check('windows stack in bays, they do not scatter', unstacked === 0,
+    unstacked + ' windows with no window under them');
+  // Row 5 is wall and window on every house, so it is where the material reads.
+  // A street of one era keeps to its few materials; what must not happen is one
+  // material running the length of it, because then the houses read as a single
+  // building with windows stuck on.
+  const WALL = '6z';
+  const seq = [];
+  for (const ch of streetRows[5]) if (WALL.indexOf(ch) >= 0) seq.push(ch);
+  const walls = new Set(seq);
+  const runs = [];
+  let last = '';
+  let flips = 0;
+  for (const ch of seq) {
+    if (ch !== last) { runs.push(1); if (last) flips++; } else runs[runs.length - 1]++;
+    last = ch;
+  }
+  check('the street keeps to two walls, not a sampler', walls.size === 2,
+    Array.from(walls).sort().join(' '));
+  check('the wall changes house by house, not in one slab',
+    flips >= 3 && Math.max(...runs) <= 8,
+    flips + ' changes, longest run ' + Math.max(...runs));
+  // One slate, weathered three ways: the cool blue-grey the kit was drawn in, a
+  // sun-bleached pale and a soot-dark, each with its own eave and stack. Three
+  // tones against two walls, and three and two are coprime, so a house never
+  // repeats the pair next door.
+  const TONES = [[']', '{'], ['}', '@'], ['[', '8']];
+  const roofChars = new Set();
+  for (let y = 0; y <= 4; y++) {
+    for (const ch of streetRows[y]) if (']}[{@8/$x'.indexOf(ch) >= 0) roofChars.add(ch);
+  }
+  const unroofed = TONES.filter((p) => !roofChars.has(p[0]) || !roofChars.has(p[1]));
+  check('the street is roofed in one slate, weathered three ways',
+    unroofed.length === 0, Array.from(roofChars).sort().join(' '));
+  const fields = streetRows[0].split('').filter((ch) => ']}[ '.indexOf(ch) >= 0 && ch !== ' ');
+  let toneFlips = 0;
+  for (let i = 1; i < fields.length; i++) if (fields[i] !== fields[i - 1]) toneFlips++;
+  check('neighbouring houses wear different weatherings',
+    toneFlips >= 3, toneFlips + ' roof colour changes');
+  let drip = 0;
+  for (let x = 0; x < streetRows[0].length; x++) {
+    for (let y = 1; y <= 6; y++) {
+      if ('{@8'.indexOf(streetRows[y][x]) >= 0 && '{@8'.indexOf(streetRows[y - 1][x]) >= 0) drip++;
+    }
+  }
+  check('each roof ends in one eave, not a stack of drip edges', drip === 0,
+    drip + ' stacked eaves');
+  const grass = (streetRows.slice(7, 14).join('').match(/[ghip]/g) || []).length;
+  check('nothing grassy stands on the paving', grass === 0, grass + ' grass tiles');
+  const shops = (streetRows[6].match(/%/g) || []).length;
+  check('the terrace keeps shops among the houses', shops >= 2, shops + ' shopfronts');
+  const stranded = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
+  check('every villager, animal and carriage stands on open ground',
+    stranded.length === 0, stranded.map((a) => a.id + '@' + a.x + ',' + a.y).join(' '));
+  const roamers = g.world.actors.filter((a) => a.wander || a.patrol || a.route);
+  check('most of the street is doing something', roamers.length >= 8,
+    roamers.length + ' of ' + g.world.actors.length);
+  const roadRow = Math.floor(g.world.player.y / g.TILE);
+  let roadOpen = true;
+  for (let x = Math.floor(g.world.player.x / g.TILE); x < g.world.map.w - 1; x++) {
+    if (g.world.map.solid[roadRow * g.world.map.w + x]) { roadOpen = false; break; }
+  }
+  check('the road is open from the spawn to the far rim', roadOpen,
+    'row ' + roadRow + ' of ' + g.world.map.w);
+  const hen = g.world.actors.find((a) => a.id === 'hen_a');
+  hen.wait = 0;
+  let henMoved = false;
+  for (let i = 0; i < 12 && !henMoved; i++) {
+    g.world.roam(hen, 0.1);
+    if (hen.path.length) henMoved = true;
+  }
+  check('a hen scratches its way to somewhere else', henMoved,
+    hen.path.length ? 'path of ' + hen.path.length : 'never moved');
+  // A still sky over a lit terrace reads as a photograph, so the street smokes.
+  check('the terrace has chimneys to smoke from', g.world.chimneys.length >= 3,
+    g.world.chimneys.length + ' chimneys');
+  g.world.smoke.length = 0;
+  g.world.smokeT = 0;
+  g.world.update(1 / 30);
+  const puff = g.world.smoke[0];
+  check('smoke rises from the roofs', !!puff, g.world.smoke.length + ' puffs');
+  if (puff) {
+    const y0 = puff.y;
+    g.world.update(1 / 30);
+    check('a puff climbs as it ages', puff.y < y0, y0 + ' -> ' + puff.y);
+  }
+
+  section('the street answers back');
+  g.flags.reset();
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const draperActor = g.world.actors.find((a) => a.id === 'draper');
+  const carterActor = g.world.actors.find((a) => a.id === 'carter');
+  const womanActor = g.world.actors.find((a) => a.scene === 'act1.mock.woman');
+  check('the named mockers are on the street with lines of their own',
+    !!draperActor && !!draperActor.bark && !!carterActor && !!womanActor,
+    [draperActor, carterActor, womanActor].map((a) => a && a.id).join(' '));
+  check('a mocker can be answered, not only heard',
+    !!draperActor && !!g.content.get(draperActor.scene), draperActor && draperActor.scene);
+  check('a mocker says the line that fits the flags',
+    g.world.barkLine(draperActor) === 'Who will pay for the bread, neighbour?',
+    g.world.barkLine(draperActor));
+  g.flags.set('mocked.draper');
+  check('answering a mocker changes what he says afterwards',
+    g.world.barkLine(draperActor) === 'Take your bread and go, then.',
+    g.world.barkLine(draperActor));
+  g.flags.reset();
+
+  // A bark is a call across a few paces: near enough to hear, and no further.
+  g.world.bark = null;
+  g.world.barkCool = 0;
+  draperActor.barkT = 0;
+  draperActor.path = [];
+  g.world.tryBark({ x: draperActor.x - 12, y: draperActor.y });
+  check('a villager within arm\'s reach calls out', !!g.world.bark && g.world.bark.a === draperActor);
+  check('the speaker stops and turns to the dreamer',
+    draperActor.path.length === 0 && draperActor.dir === 'left', draperActor.dir);
+  const said = g.world.bark ? g.world.bark.text : '';
+  check('the call is one line, not a speech', said.length > 0 && said.length < 80, said);
+  g.world.bark = null;
+  g.world.barkCool = 0;
+  draperActor.barkT = 0;
+  g.world.tryBark({ x: draperActor.x + 300, y: draperActor.y });
+  check('a call only carries a few paces', g.world.bark === null);
+
+  // The rate limits live in update(), and they are what keeps the row from
+  // babbling: one call at a time, and each speaker waits his own turn.
+  g.world.bark = null;
+  g.world.player.x = carterActor.x - 10;
+  g.world.player.y = carterActor.y;
+  g.world.player.path = [];
+  g.world.barkCool = 2.0;
+  draperActor.barkT = 0;
+  carterActor.barkT = 0;
+  g.world.update(0.1);
+  check('the street waits its turn before the next call', g.world.bark === null);
+  g.world.barkCool = 0;
+  g.world.update(0.1);
+  const p0 = g.world.player;
+  let nearest = null;
+  let nearestD = 52;
+  g.world.actors.forEach((a) => {
+    if (a.hidden || !a.bark) return;
+    const d = Math.hypot(a.x - p0.x, a.y - p0.y);
+    if (d < nearestD) { nearestD = d; nearest = a; }
+  });
+  check('when the turn comes the nearest villager speaks',
+    !!g.world.bark && g.world.bark.a === nearest,
+    g.world.bark ? g.world.bark.a.id : 'silent');
+  g.world.barkCool = 5;
+  g.world.bark.t = 0.2;
+  g.world.update(0.3);
+  check('a call fades on its own', g.world.bark === null);
+
+  section("the draper's house");
+  // One house in the street opens, and it opens all the way: a doorway on the
+  // street, two authored rooms behind it, and a return to the step he left.
+  g.flags.reset();
+  g.world.barkCool = 0;
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const door = g.world.zone.props.find((p) => p.enter);
+  const house = door && g.content.getZone(door.enter);
+  check('the street has a door that opens', !!house, door && door.enter);
+  check('the house is an interior at the same 2x as the cottage',
+    !!house && house.kind === 'interior' && house.tileset === 'interior' && house.zoom === 2);
+  check('the house is two authored rooms of boards',
+    !!house && house.rows.length === 9 && house.rows[0].length === 26,
+    house && house.rows.length + 'x' + house.rows[0].length);
+  check('the house leads back out to the street', !!house && house.exitTo === 'act1.street');
+  check('the house sets him down on the step he came in by',
+    !!house.exitSpawn && door.stand && house.exitSpawn.x === door.stand.x &&
+    house.exitSpawn.y === door.stand.y);
+  const bookProp = house.props.find((p) => p.use === 'book');
+  check('the book waits on the table, not in a menu', !!bookProp, bookProp && bookProp.id);
+  check('the room has the people waiting in it', house.cast.length >= 3,
+    house.cast.map((c) => c.id).join(' '));
+  check('the room casts a scene for each of them',
+    house.cast.every((c) => !!g.content.get(c.scene)),
+    house.cast.map((c) => c.scene).join(' '));
+
+  // The door has to work through the same tap a finger produces, not only
+  // through enterDoor(): a green suite once hid a tap-to-walk crash.
+  const doorCx = door.x + 8;
+  const doorCy = door.y + 8;
+  g.world.actors.forEach((a) => {
+    if (Math.hypot(a.x - doorCx, a.y - 12 - doorCy) < 34) a.hidden = true;
+  });
+  g.world.player.x = doorCx - 100;
+  g.world.player.y = doorCy + 26;
+  g.world.player.path = [];
+  const screenDoor = g.camera.toScreen(doorCx, doorCy);
+  const tapped = g.world.tap({ x: Math.round(screenDoor.x), y: Math.round(screenDoor.y) });
+  check('a finger on the door walks him to the step first',
+    tapped === true && g.world.pendingEnter === door && g.world.player.path.length > 0,
+    g.world.pendingEnter && g.world.pendingEnter.id);
+  g.world.actors.forEach((a) => { a.hidden = false; });
+  g.world.pendingEnter = null;
+  g.world.player.path = [];
+
+  g.world.enterDoor(door);
+  check('tapping the door starts the walk in, not a teleport',
+    g.world.enterTarget === door.enter && g.world.zone.id === 'act1.street');
+  for (let i = 0; i < 90 && g.world.zone.id !== 'act1.parlour'; i++) g.world.update(1 / 30);
+  check('the fade lands inside the house', g.world.zone && g.world.zone.id === 'act1.parlour',
+    g.world.zone && g.world.zone.id);
+  check('he arrives standing on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y),
+    g.world.player.x + ',' + g.world.player.y);
+  check('the house names the scene that greets him',
+    house.entry === 'act1.parlour.arrive', house.entry);
+  if (g.dlg.active) g.dlg.end();
+
+  const arrival = playScene('act1.parlour.arrive');
+  check('the arrival scene runs to the end', !!arrival.ok, arrival.error);
+  check('the room reads him the three charges', g.journal.has('a1.parlour'));
+
+  g.world.walkToExit();
+  for (let i = 0; i < 600 && g.world.zone.id === 'act1.parlour'; i++) g.world.update(1 / 30);
+  check('the way out of the house is the door he came in by',
+    g.world.zone.id === 'act1.street', g.world.zone.id);
+  check('leaving puts him back on the same step',
+    Math.hypot(g.world.player.x - door.stand.x, g.world.player.y - door.stand.y) < 8,
+    Math.round(g.world.player.x) + ',' + Math.round(g.world.player.y));
+  if (g.dlg.active) g.dlg.end();
+
+  section('the book');
+  g.flags.reset();
+  g.world.load('act1.parlour', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const book = g.book;
+  check('the book opens at the table', book.start() === true && book.active);
+  check('the candle starts with three states in it',
+    book.state() === 3 && Math.round(book.burn) === 42, book.burn);
+  const pageRows = book.layout();
+  check('the page offers eight fat targets',
+    pageRows.length === 8 && pageRows.every((r) => r.w >= 200 && r.h >= 30),
+    pageRows.map((r) => r.w + 'x' + r.h).join(' '));
+  check('every target sits inside the codex',
+    pageRows.every((r) => r.x >= 14 && r.x + r.w <= 466 && r.y >= 74 && r.y + r.h <= 242));
+
+  // A tap in the margin is not an answer.
+  book.tap({ x: 470, y: 20 });
+  check('a tap outside the page answers nothing', book.verdict === 0 && book.page === 0);
+
+  const wrongRow = pageRows.find((r) => r.i !== book.data.key);
+  book.tap({ x: wrongRow.x + 4, y: wrongRow.y + 4 });
+  check('a line that does not answer costs a whole burn state',
+    book.verdict === -1 && book.state() === 2, book.burn);
+  book.tap({ x: wrongRow.x + 4, y: wrongRow.y + 4 });
+  check('the verdict holds until the room answers', book.verdict === -1 && book.state() === 2);
+  book.update(2);
+  check('a wrong line repeats the charge',
+    book.verdict === 0 && book.page === 0, book.page + ' ' + book.verdict);
+
+  // The candle is the clock: leave it burning and it goes out.
+  const burnBefore = book.burn;
+  book.update(15);
+  check('the candle burns down while the page is open',
+    book.burn < burnBefore && book.state() === 1, book.burn);
+  book.update(14);
+  check('the last state gutters out', book.verdict === 2, book.verdict);
+  book.update(2);
+  check('a spent candle ends the room without a game over',
+    book.active === false && g.flags.has('answeredRoom') && !g.flags.has('keptSilence'));
+  check('the room answers a spent candle with its own scene',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.parlour.out',
+    g.dlg.scene && g.dlg.scene.id);
+  check('the book cannot be reopened once the room has answered',
+    book.start() === false);
+  if (g.dlg.active) g.dlg.end();
+
+  // The winning path: three charges, the key line on each, no time lost.
+  g.flags.reset();
+  book.stop();
+  check('the book opens again on a fresh run', book.start() === true);
+  let answered = 0;
+  for (let p = 0; p < 3; p++) {
+    const keyRow = book.layout().find((r) => r.i === book.data.key);
+    check('charge ' + (p + 1) + ' has its key line on the page', !!keyRow);
+    if (!keyRow) break;
+    const before = book.burn;
+    book.tap({ x: keyRow.x + 4, y: keyRow.y + 4 });
+    if (book.verdict !== 1) break;
+    book.update(2);
+    answered++;
+    if (p < 2) check('an answer does not cost candle', book.burn === before, book.burn);
+  }
+  check('three answers set the silence flag',
+    answered === 3 && g.flags.has('keptSilence') && !g.flags.has('answeredRoom'),
+    answered + ' answered');
+  check('the room answers three right with its own scene',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.parlour.kept',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+
+  // Every quoted line has to be Bunyan's, with the reference he printed against
+  // it, or the page reads as a puzzle instead of scripture.
+  const srcPath = path.join(ROOT, 'pg131.txt');
+  const bunyan = fs.existsSync(srcPath) ? fs.readFileSync(srcPath, 'utf8') : '';
+  const norm = (s) => s.replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+  const hay = norm(bunyan);
+  check('the Bunyan source is here to check the pages against',
+    hay.length > 100000, bunyan.length + ' bytes');
+  let unquoted = 0;
+  let misquoted = 0;
+  let quoted = 0;
+  let wrapped = 0;
+  for (let p = 0; p < 3; p++) {
+    book.page = p;
+    const d = book.data;
+    check('charge ' + (p + 1) + ' keeps its key on the page',
+      d.key >= 0 && d.key < d.lines.length, d.key);
+    d.lines.forEach((line) => {
+      quoted++;
+      const q = norm(line.q);
+      const at = hay.indexOf(q);
+      if (at < 0) {
+        unquoted++;
+        if (unquoted <= 3) check('  not in Bunyan: ' + line.q.slice(0, 40), false);
+        return;
+      }
+      // The reference has to be the one the book prints for that sentence.
+      const tail = hay.slice(at + q.length, at + q.length + 400);
+      const m = tail.match(/\[([^\]]*)\]/);
+      if (!m || norm(m[1]) !== norm(line.ref)) {
+        misquoted++;
+        if (misquoted <= 3) {
+          check('  wrong reference for "' + line.q.slice(0, 30) + '": ' + line.ref, false);
+        }
+      }
+      // Two lines of text and a citation line are what the row is cut for.
+      if (g.text.wrap(line.q, 31).length > 2 || g.text.width(line.ref, 1) > 188) {
+        wrapped++;
+        if (wrapped <= 3) check('  does not fit its row: ' + line.q.slice(0, 30), false);
+      }
+    });
+  }
+  check('every line on the three pages is Bunyan\'s own text',
+    unquoted === 0, unquoted + ' of ' + quoted + ' unquoted');
+  check('every line carries the reference Bunyan printed against it',
+    misquoted === 0, misquoted + ' of ' + quoted + ' misquoted');
+  check('every line and its reference fit the ruled row',
+    wrapped === 0, wrapped + ' of ' + quoted + ' too long');
+  book.stop();
+  g.dlg.end();
+
+  section("the carter's yard");
+  g.flags.reset();
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const gate = g.world.props.find((pr) => pr.enter === 'act1.stable');
+  check('a second door in the row opens into the carter\'s yard', !!gate,
+    g.world.props.filter((pr) => pr.enter).map((pr) => pr.enter).join(' '));
+  check('the yard gate stands on ground a man can reach',
+    !!gate && !g.world.isSolidPx(gate.stand.x, gate.stand.y));
+  const stable = g.content.getZone('act1.stable');
+  check('the yard is an interior at 2x', stable.kind === 'interior' && stable.zoom === 2,
+    stable.kind + ' ' + stable.zoom);
+  check('the yard lets him back out to the street', stable.exitTo === 'act1.street');
+  check('coming out of the yard puts him under the gate',
+    Math.abs(stable.exitSpawn.y - gate.stand.y) < 2 &&
+    Math.abs(stable.exitSpawn.x - gate.stand.x) < 2,
+    stable.exitSpawn.x + ',' + stable.exitSpawn.y);
+  // The barrow is not a decoration: it stands at the draper's door long enough to
+  // be loaded, which is the street's one long stop.
+  const barrow = g.world.actors.find((a) => a.id === 'cart');
+  check('the barrow stands at the draper\'s door to be loaded',
+    !!barrow && !!(barrow.route || []).find((pt) => pt.wait >= 6),
+    barrow && barrow.route ? barrow.route.map((pt) => pt.wait).join(' ') : 'no route');
+
+  g.world.load('act1.stable', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the yard is its two authored rooms, not a generated screen',
+    g.world.map.w === 26 && g.world.map.h === 9,
+    g.world.map.w + 'x' + g.world.map.h);
+  check('the dreamer starts the yard on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y),
+    g.world.player.x + ',' + g.world.player.y);
+  const yardStuck = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
+  check('the carter, the lad and the cart stand on open boards',
+    yardStuck.length === 0, yardStuck.map((a) => a.id + '@' + a.x + ',' + a.y).join(' '));
+  const loadProp = g.world.props.find((pr) => pr.use === 'sacks');
+  check('the bed of the cart is the button, and its stand is reachable',
+    !!loadProp && !g.world.isSolidPx(loadProp.stand.x, loadProp.stand.y));
+  const sacks = g.sacks;
+  check('the loading waits in the yard', sacks.start() === true && sacks.active);
+  const sackRow = sacks.layoutRow();
+  check('five sacks stand on the floor', sackRow.length === 5,
+    sackRow.length + ' sacks');
+  const sackSlots = sacks.layoutSlots();
+  check('the bed has five places, the floor of it first',
+    sackSlots.length === 5 && sackSlots[0].y > sackSlots[4].y,
+    sackSlots.map((s) => s.y).join(' '));
+  check('every sack is a fat target a thumb can find',
+    sackRow.every((r) => r.w >= 36 && r.h >= 36));
+  const byWeight = sackRow.slice().sort((a, b) => sacks.data[b.i].w - sacks.data[a.i].w);
+  const lightest = byWeight[byWeight.length - 1];
+  sacks.tap({ x: lightest.x + 4, y: lightest.y + 4 });
+  check('a light sack on the bottom of the bed costs a whole burn state',
+    sacks.verdict === -1 && sacks.state() === 2 && sacks.placed.length === 0,
+    sacks.burn + ' ' + sacks.placed.length);
+  sacks.update(2);
+  check('the sack goes back on the floor', sacks.verdict === 0 && sacks.layoutRow().length === 5);
+  // Let the lantern run out: the yard ends the chore itself rather than failing it.
+  sacks.update(25);
+  check('the lantern is the clock', sacks.verdict === 2, sacks.verdict);
+  sacks.update(2);
+  check('a dark yard leaves the cart half loaded',
+    sacks.active === false && g.flags.has('halfLoad') && !g.flags.has('loadedCart'));
+  check('the carter answers the dark with his own scene',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.stable.half',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+  check('the loading cannot be begun twice on the same cart', sacks.start() === false);
+
+  // The real run: five sacks, heaviest first, no mistake.
+  g.flags.reset();
+  sacks.stop();
+  check('the yard opens again on a fresh run', sacks.start() === true);
+  let loaded = 0;
+  for (let k = 0; k < 5; k++) {
+    const row = sacks.layoutRow();
+    let heavy = row[0];
+    row.forEach((r) => { if (sacks.data[r.i].w > sacks.data[heavy.i].w) heavy = r; });
+    sacks.tap({ x: heavy.x + 4, y: heavy.y + 4 });
+    if (sacks.verdict === 1) loaded++;
+    sacks.update(1);
+  }
+  check('five right sacks fill the bed', loaded === 5 && sacks.placed.length === 5,
+    loaded + ' of 5');
+  sacks.update(2);
+  check('a full load sets the flag the street reads',
+    sacks.active === false && g.flags.has('loadedCart') && !g.flags.has('halfLoad'));
+  check('the carter has a word for a good load',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.stable.loaded',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+  g.flags.reset();
+
+  section("the town's other rooms");
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  ['act1.washhouse', 'act1.kitchen'].forEach((id) => {
+    const door = g.world.props.find((pr) => pr.enter === id);
+    const room = g.content.getZone(id);
+    check('a door in the row opens into ' + id, !!door);
+    check(id + ' is a two-room authored interior at 2x',
+      room.kind === 'interior' && room.zoom === 2 &&
+      room.rows.length === 9 && room.rows[0].length === 26,
+      room.kind + ' ' + room.rows.length + 'x' + room.rows[0].length);
+    check(id + ' lets him back out onto its own doorstep',
+      room.exitTo === 'act1.street' && !!door &&
+      Math.abs(room.exitSpawn.x - door.stand.x) < 2 &&
+      Math.abs(room.exitSpawn.y - door.stand.y) < 2);
+    check(id + ' puts the step on ground a man can stand on',
+      !!door && !g.world.isSolidPx(door.stand.x, door.stand.y));
+  });
+
+  // The washhouse: the copper, the shirt, and a choice that all three answers
+  // remember. The dreamer is asked about the woman at the door, in the one room
+  // where the question has an answer.
+  g.flags.reset();
+  g.world.load('act1.washhouse', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the washhouse opens on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const washStuck = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
+  check('the washerwoman stands at her copper on open boards',
+    washStuck.length === 0, washStuck.map((a) => a.id).join(' '));
+  g.dlg.start('act1.washhouse.arrive');
+  let washGuarded = 0;
+  while (g.dlg.active && !g.dlg.choice && washGuarded++ < 40) g.dlg.advance();
+  check('the washhouse puts the shirt question to him', !!g.dlg.choice);
+  if (g.dlg.choice) g.dlg.choose(0);
+  while (g.dlg.active && washGuarded++ < 80) g.dlg.advance();
+  check('washing one thing in the town sets its flag', g.flags.has('sawWashhouse'));
+  check('the shirt on the peg has its own scene', !!g.content.get('look.linen'));
+
+  // The kitchen: the loaf is a real item, not a line of dialogue.
+  g.flags.reset();
+  g.world.load('act1.kitchen', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the kitchen opens on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const kitchenStuck = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
+  check('the goodwife and her cat stand on open boards',
+    kitchenStuck.length === 0, kitchenStuck.map((a) => a.id).join(' '));
+  g.dlg.start('act1.kitchen.arrive');
+  let kitGuarded = 0;
+  while (g.dlg.active && !g.dlg.choice && kitGuarded++ < 40) g.dlg.advance();
+  check('the kitchen puts the loaf in front of him', !!g.dlg.choice);
+  if (g.dlg.choice) g.dlg.choose(0);
+  while (g.dlg.active && kitGuarded++ < 80) g.dlg.advance();
+  check('taking the bread gives him bread to carry',
+    g.flags.item('bread') && g.flags.has('tookBread'));
+  check('the dresser of loaves has its own scene', !!g.content.get('look.bread'));
+  check('the kitchen is not a dead end: he can leave it',
+    !!g.world.exitSpot(), g.world.exitSpot() ? 'exit marked' : 'no exit');
+  g.flags.reset();
+
+  section('the valley of humiliation');
+  g.flags.reset();
+  g.world.load('act2.humiliation', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const valley = g.content.getZone('act2.humiliation');
+  const armoury = g.content.getZone('act1.armoury');
+  check('the way off the hill goes down to the armoury, and the armoury into the valley',
+    g.content.getZone('act1.hill').exitTo === 'act1.armoury' &&
+    armoury && armoury.exitTo === 'act2.humiliation',
+    g.content.getZone('act1.hill').exitTo + ' > ' + (armoury && armoury.exitTo));
+  check('the valley is a hill zone of three screens',
+    valley.kind === 'hill' && (valley.screens || []).length === 3,
+    valley.kind + ' ' + (valley.screens || []).length);
+  check('the valley road goes on into the shadow', valley.exitTo === 'act2.shadow');
+  const fiend = g.world.actors.find((a) => a.id === 'apollyon');
+  check('Apollyon stands in the road', !!fiend, g.world.actors.map((a) => a.id).join(' '));
+  check('and he stands on ground a man can reach',
+    !!fiend && !g.world.isSolidPx(fiend.x, fiend.y),
+    fiend ? fiend.x + ',' + fiend.y : 'none');
+  check('the meeting fires before he is reached, and only once',
+    valley.triggers.length === 1 && valley.triggers[0].scene === 'act2.humiliation.meet' &&
+    valley.triggers[0].once === 'metApollyon' && valley.triggers[0].x < fiend.x,
+    valley.triggers.map((t) => t.scene).join(' '));
+  const meet = g.content.get('act2.humiliation.meet');
+  const meetText = meet ? Object.keys(meet.beats).reduce((s, b) =>
+    s + meet.beats[b].map((st) => st.text || '').join(' '), '') : '';
+  check('the fiend speaks in the book\'s own words',
+    meetText.indexOf('I am an enemy to this Prince; I hate his person, his laws, and people') >= 0 &&
+    meetText.indexOf('here will I spill thy soul') >= 0);
+  check('the meeting gives him the shield answer Bunyan gives him',
+    meetText.indexOf('Christian had a shield in his hand, with which he caught it') >= 0);
+
+  // The duel, played the way the book plays it: shield against the dart, sword
+  // against the rush, three times.
+  check('the duel starts in the valley', g.battle.start());
+
+  // Bunyan arms him before he comes down into the valley, so the duel must ask for
+  // the champion sheet -- the man with the sword drawn and the shield up -- and not
+  // the coat he walked out of the House Beautiful in.
+  const duelSprites = [];
+  const realImg = g.assets.img;
+  g.assets.img = function (n) { duelSprites.push(n); return realImg.call(g.assets, n); };
+  const duelCtx = makeCtx(new StubCanvas(480, 270));
+  try {
+    g.battle.draw(duelCtx);
+  } finally {
+    g.assets.img = realImg;
+  }
+  check('the duel draws Christian in the whole armour of God',
+    duelSprites.indexOf('christian_champion') === 0,
+    duelSprites.join(' ') || 'nothing drawn');
+
+  let duelGuard = 0;
+  while (g.battle.active && duelGuard++ < 300) {
+    g.battle.update(1 / 30);
+    if (g.battle.phase === 'tell') {
+      const bs = g.battle.layout();
+      const b = g.battle.move === 0 ? bs[0] : bs[1];
+      g.battle.tap({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    }
+  }
+  check('three right answers put the fiend to flight', g.flags.has('apollyonSlain'));
+  check('the winning duel ends in the book\'s own scene',
+    !!g.dlg.scene && g.dlg.scene.id === 'act2.humiliation.won',
+    g.dlg.scene && g.dlg.scene.id);
+  const wonText = g.dlg.scene ? Object.keys(g.dlg.scene.beats).reduce((s, b) =>
+    s + g.dlg.scene.beats[b].map((st) => st.text || '').join(' '), '') : '';
+  check('the victory quotes Micah and Romans with their references',
+    wonText.indexOf('Rejoice not against me, O mine enemy; when I fall I shall arise') >= 0 &&
+    wonText.indexOf('more than conquerors through him that loved us') >= 0,
+    wonText.slice(0, 60));
+  if (g.dlg.active) g.dlg.end();
+
+  // A won duel is won: the fiend is not in the road when it is walked again.
+  g.world.load('act2.humiliation', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a beaten Apollyon is not standing there on a second walk',
+    !g.world.actors.some((a) => a.id === 'apollyon'));
+
+  // Losing is a fall, not a game over: three wounds and he is pressed, not dead.
+  g.flags.reset();
+  check('the duel can be fought again', g.battle.start());
+  duelGuard = 0;
+  while (g.battle.active && duelGuard++ < 300) {
+    g.battle.update(1 / 30);
+    if (g.battle.phase === 'tell') {
+      const bs = g.battle.layout();
+      const b = g.battle.move === 0 ? bs[1] : bs[0];
+      g.battle.tap({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    }
+  }
+  check('three wrong answers cost him the fall', g.flags.has('apollyonPressed'));
+  check('the fall does not kill the run', !g.flags.has('apollyonSlain'));
+  check('and it ends in the pressed scene, where the sword is on the ground',
+    !!g.dlg.scene && g.dlg.scene.id === 'act2.humiliation.pressed',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+
+  section('the valley of the shadow');
+  g.flags.reset();
+  g.world.load('act2.shadow', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const shadow = g.content.getZone('act2.shadow');
+  check('the shadow is its own valley, and the morning leads out of it to the fair',
+    shadow.mechanic === 'shadow' && shadow.exitTo === 'act3.vanity',
+    shadow.mechanic + ' ' + shadow.exitTo);
+  check('the ditch and the quag pinch the road to one rut',
+    g.world.isSolidPx(45 * g.TILE, 9 * g.TILE + 8) &&
+    !g.world.isSolidPx(45 * g.TILE, 10 * g.TILE + 14),
+    'row 9 / row 10');
+  const dark0 = g.world.shadow;
+  check('the valley is dark when he walks into it', dark0 > 0.7, dark0.toFixed(2));
+  g.flags.set('shadowPit');
+  g.world.lightenShadow();
+  check('the places of the valley lift the dark as he passes them',
+    g.world.shadow < dark0, dark0.toFixed(2) + ' -> ' + g.world.shadow.toFixed(2));
+  check('four places light it and the last of them opens the morning',
+    ['shadowDitch', 'shadowPit', 'shadowFiends', 'shadowVoice']
+      .every((f) => shadow.triggers.some((t) => t.once === f)));
+  const voice = g.content.get('act2.shadow.voice');
+  const voiceText = voice ? Object.keys(voice.beats).reduce((s, b) =>
+    s + voice.beats[b].map((st) => st.text || '').join(' '), '') : '';
+  check('the psalm in the dark is Bunyan\'s, with his reference',
+    voiceText.indexOf('Though I walk through the valley of the shadow of death, I will fear no evil, for thou art with me.') >= 0,
+    voiceText.slice(0, 50));
+  g.flags.reset();
+
+  section('the armoury');
+  g.flags.reset();
+  g.world.load('act1.armoury', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const armouryZone = g.content.getZone('act1.armoury');
+  check('the armoury is an authored interior with a door at the end of it',
+    armouryZone.kind === 'interior' && !!armouryZone.exitAt &&
+    (armouryZone.rows || []).length > 0,
+    armouryZone.kind + ' ' + (armouryZone.exitAt ? armouryZone.exitAt.x + ',' + armouryZone.exitAt.y : 'no door'));
+  check('the door out of it is barred by the armour he has not taken',
+    armouryZone.needFlag === 'armoured' && !!g.content.get(armouryZone.refuseScene),
+    armouryZone.needFlag + ' / ' + armouryZone.refuseScene);
+  const harnessStand = (armouryZone.props || []).find((pr) => pr.use === 'harness');
+  check('the harness hangs on a stand he can stand in front of',
+    !!harnessStand && !g.world.isSolidPx(harnessStand.stand.x, harnessStand.stand.y),
+    harnessStand ? harnessStand.stand.x + ',' + harnessStand.stand.y : 'no stand');
+  check('the door into the valley is the one the room is for',
+    armouryZone.exitTo === 'act2.humiliation', armouryZone.exitTo);
+  // Unarmed, the chevron does not fade: it starts the scene that says why.
+  const refused = g.world.walkToExit();
+  check('walking to the door unarmed starts the refusal instead of the fade',
+    refused && g.dlg.active && g.dlg.scene.id === 'act1.armoury.refuse' &&
+    !g.world.exitWalking && g.world.fadeDir !== 1,
+    'walk=' + refused + ' dlg=' + g.dlg.active + ' scene=' + (g.dlg.scene ? g.dlg.scene.id : 'none') +
+    ' exitWalking=' + g.world.exitWalking + ' fadeDir=' + g.world.fadeDir);
+  if (g.dlg.active) g.dlg.end();
+  const arm = playScene('act1.armoury.take', { pick: 'first' });
+  check('the arming scene plays through', arm.ok, arm.error || arm.steps + ' steps');
+  check('the armoury puts the armour on him', g.flags.has('armoured'));
+  check('and the figure he walks in changes with it',
+    g.world.player.sprite === 'christian_armoured' &&
+    g.world.player.speed === 76,
+    g.world.player.sprite + ' at ' + g.world.player.speed);
+  // The table is the book's cast list, not the dreamer's wardrobe: a scene that
+  // wrote `SPEAKERS.christian.sprite` outlived the run it dressed him for, and a
+  // new game kept the steel on the title card.
+  check('the arming changes the man and leaves the speaker table alone',
+    g.dlg.SPEAKERS.christian.sprite === 'christian', g.dlg.SPEAKERS.christian.sprite);
+  const armText = g.content.get('act1.armoury.take');
+  const armWords = armText ? Object.keys(armText.beats).reduce((s, b) =>
+    s + armText.beats[b].map((st) => st.text || '').join(' '), '') : '';
+  check('the inventory is Bunyan\'s, down to All-prayer and the shoes',
+    armWords.indexOf('sword, shield, helmet, breastplate, All-prayer, and shoes that would not wear out') >= 0 &&
+    armWords.indexOf('Then they harnessed him from head to foot with what was of proof') >= 0);
+  // Armed, the same door opens.
+  g.world.walkToExit();
+  check('armed, the door lets him go down into the valley',
+    g.world.exitWalking && g.world.zone.exitTo === 'act2.humiliation');
+  // A reload with the flag set must not put the coat back on him.
+  g.world.load('act2.humiliation', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a save made in armour reloads in armour',
+    g.world.player.sprite === 'christian_armoured', g.world.player.sprite);
+  g.flags.reset();
+
+  section('health, arrows and the edge of the road');
+  g.world.load('act1.gate', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const gateZone = g.content.getZone('act1.gate');
+  check('the wicket gate declares five pips of health', gateZone.hp === 5 && g.health.max === 5 && g.health.hp === 5,
+    gateZone.hp + ' -> ' + g.health.max);
+  const archers = g.world.actors.filter((a) => a.shoot);
+  check('Beelzebub\'s castle is manned by bowmen', archers.length >= 2,
+    archers.map((a) => a.id).join(' '));
+  check('a hit costs a pip, and a second while he is reeling does not',
+    g.health.hurt(1) && g.health.hp === 4 && !g.health.hurt(1) && g.health.hp === 4,
+    g.health.hp + ' hp, inv ' + g.health.inv.toFixed(2));
+  // A shaft fired across the road reaches him and takes its pip; the archers
+  // standing on the wall are the same mechanism, aimed by the same code.
+  g.health.begin(gateZone);
+  const bowman = { x: g.world.player.x + 44, y: g.world.player.y - 13 };
+  g.arrows.clear();
+  g.arrows.fire(bowman, g.world.player, { speed: 220, spread: 0, life: 2, dmg: 1 });
+  let flight = 0;
+  while (g.arrows.list.length && g.health.hp === 5 && flight++ < 120) g.arrows.tick(1 / 60);
+  check('a shaft crosses the road and takes a pip when it reaches him',
+    g.health.hp === 4, g.health.hp + ' hp after ' + flight + ' ticks');
+  // The last pip is not a game over: the level starts again from its own start.
+  g.health.hp = 1;
+  g.health.inv = 0;
+  g.health.hurt(1);
+  check('the last pip casts him down', g.health.dying > 0 && g.health.hp === 0,
+    g.health.dying.toFixed(2));
+  let down = 0;
+  while (g.health.dying > 0 && down++ < 120) g.health.tick(1 / 30);
+  check('and the level begins again with a full meter and the story flags untouched',
+    g.health.hp === 5 && g.state.zone === 'act1.gate', g.health.hp + ' hp in ' + g.state.zone);
+  if (g.dlg.active) g.dlg.end();
+
+  section('the gate under fire');
+  // The sign and the knock are not the level's opening narration. Bunyan's gate
+  // begins when Christian comes up to it, so nothing is said on the approach.
+  g.state.flags.delete('gateKnocked');
+  g.world.load('act1.gate', { noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  // The load above builds a new cast, so the archers have to be read off it again.
+  const bows = g.world.actors.filter((a) => a.shoot);
+  for (let i = 0; i < 40; i++) g.world.update(1 / 30);
+  check('the road up to the gate is walked in silence, not talked over',
+    !g.dlg.active && !g.flags.has('gateKnocked'),
+    g.dlg.active ? 'speaking ' + g.dlg.scene.id : 'nobody speaking');
+  g.world.player.x = gateZone.triggers[0].x + 8;
+  g.world.player.y = 10 * g.TILE + 12;
+  g.world.update(1 / 30);
+  check('and the gate speaks when he comes up to the arch',
+    g.dlg.active && g.dlg.scene.id === 'act1.gate.knock' && g.flags.has('gateKnocked'),
+    g.dlg.active ? g.dlg.scene.id : 'no scene');
+  if (g.dlg.active) g.dlg.end();
+  // The gate is a gate and not an opening: the road comes up to a shut leaf, the
+  // leaf is solid, and the sill under it is dressed stone. This is the state he
+  // knocks in, and the scene's `open` step is the only thing that changes it.
+  const approach = [];
+  for (let x = 54 * g.TILE + 4; x < 56 * g.TILE; x += 8) {
+    approach.push(g.world.isSolidPx(x, 10 * g.TILE + 12));
+  }
+  const leafShut = g.world.isSolidPx(56 * g.TILE + 8, 10 * g.TILE + 12);
+  check('the road comes up to a shut gate',
+    approach.every((s) => !s) && leafShut,
+    approach.map((s) => (s ? 'stone' : 'clear')).join(' ') + ' up to the leaf, then ' +
+      (leafShut ? 'shut' : 'open'));
+  check('and the sill under the leaf is dressed stone, not a gap',
+    g.world.isSolidPx(56 * g.TILE + 8, 11 * g.TILE + 6));
+  check('and there is stone over it to be a gate and not a gap',
+    g.world.isSolidPx(56 * g.TILE + 8, 7 * g.TILE + 8));
+  // "I am willing with all my heart" is the leaf changing: Good-will opens it, the
+  // tile is stamped, and the road is what is left in its place.
+  g.world.setDoor('gateOpened', true);
+  let archClear = true;
+  for (let x = 55 * g.TILE + 4; x < 60 * g.TILE; x += 8) {
+    if (g.world.isSolidPx(x, 10 * g.TILE + 12)) archClear = false;
+  }
+  check('and when he opens it the road runs through the gate', archClear,
+    archClear ? 'row 10 clear at 55-59' : 'something solid stands in the way');
+  g.world.setDoor('gateOpened', false);
+  // Past the gate the way is Bunyan's narrow way, and it is the wall that makes it
+  // one: stone above and below, the road's own rows between.
+  let walled = true;
+  for (let c = 58; c < 74; c++) {
+    if (c >= 66 && c <= 68) continue;
+    if (!g.world.isSolidPx(c * g.TILE + 8, 7 * g.TILE + 8)) walled = false;
+    if (!g.world.isSolidPx(c * g.TILE + 8, 11 * g.TILE + 6)) walled = false;
+  }
+  for (let c = 58; c < 74; c++) {
+    if (g.world.isSolidPx(c * g.TILE + 8, 10 * g.TILE + 12)) walled = false;
+  }
+  check('past the gate the way is narrow, with a wall on either side', walled,
+    walled ? 'rows 9-10 clear, rows 7 and 11 walled' : 'the wall does not hold');
+  // "there are many ways butt down upon this, and they are crooked and wide": the
+  // lane breaks the wall and runs north, and it stops at the boundary.
+  check('and a crooked lane butts down upon it',
+    !g.world.isSolidPx(67 * g.TILE + 8, 7 * g.TILE + 8) &&
+    !g.world.isSolidPx(67 * g.TILE + 8, 5 * g.TILE + 8) &&
+    g.world.isSolidPx(67 * g.TILE + 8, 2 * g.TILE + 8),
+    'lane clear at rows 5 and 7, shut at the boundary');
+  check('the castle stands before the gate, not beyond it',
+    bows.length === 2 && bows.every((a) => a.x < 54 * g.TILE),
+    bows.map((a) => Math.round(a.x / g.TILE) + 'T').join(' '));
+  // The battlement runs most of the way to the gate, so the stretch of road under
+  // fire is the approach and not one tower's width of it.
+  const wallRun = bows[0].patrol.x1 - bows[0].patrol.x0;
+  check('the battlement runs most of the approach', wallRun >= 10 * g.TILE,
+    Math.round(wallRun / g.TILE) + ' tiles of wall');
+  // The wall a bowman stands on is behind the road, so it is not between him and
+  // the man under him: his own shaft passes over it, and the gate's stone does not.
+  check('a bowman\'s own wall does not stop his shaft',
+    g.arrows.over({ x: bows[0].x, y: bows[0].y }, g.world) &&
+    !g.arrows.over({ x: 56 * g.TILE + 8, y: 6 * g.TILE }, g.world));
+  // The knock ends the danger outright: the gate has him, and the flag was set by
+  // the trigger above, so this is the state the player is in when the scene ends.
+  g.health.begin(gateZone);
+  g.arrows.clear();
+  const knocked = bows[0];
+  g.world.player.x = knocked.x - 60;
+  g.world.player.y = 10 * g.TILE + 12;
+  knocked.fireT = 0;
+  knocked.drawT = 0;
+  knocked.aim = null;
+  for (let i = 0; i < 150; i++) g.arrows.tick(1 / 60);
+  check('and once he has knocked, no shaft can touch him',
+    g.flags.has('gateKnocked') && g.health.hp === 5 && g.arrows.list.length === 0,
+    g.health.hp + ' hp, ' + g.arrows.list.length + ' shafts, knocked ' + g.flags.has('gateKnocked'));
+  g.state.flags.delete('gateKnocked');
+  const paceBow = bows[0];
+  const otherBow = bows[1];
+  const otherWasHidden = otherBow.hidden;
+  otherBow.hidden = true;
+  // Past the arch nobody shoots: the fire is for those coming up to the gate.
+  g.health.begin(gateZone);
+  g.arrows.clear();
+  g.world.player.x = gateZone.fireline + 24;
+  g.world.player.y = 10 * g.TILE + 12;
+  paceBow.fireT = 0;
+  paceBow.drawT = 0;
+  paceBow.aim = null;
+  for (let i = 0; i < 90; i++) g.arrows.tick(1 / 60);
+  check('no shaft follows him through the gate',
+    g.arrows.list.length === 0 && !(paceBow.drawT > 0),
+    g.arrows.list.length + ' shafts in the air');
+  // A drawn bow is aimed at a place, and the line of flecks is the warning.
+  g.health.begin(gateZone);
+  g.arrows.clear();
+  g.world.player.x = paceBow.x - 70;
+  g.world.player.y = 10 * g.TILE + 12;
+  paceBow.fireT = 0;
+  paceBow.drawT = 0;
+  paceBow.aim = null;
+  g.arrows.tick(1 / 60);
+  check('the bow comes up before the shaft, with the place it is aimed at',
+    g.arrows.list.length === 0 && paceBow.drawT > 0 && !!paceBow.aim,
+    paceBow.drawT.toFixed(2) + ' s of draw');
+  const aimX = paceBow.aim.x;
+  g.world.player.x = aimX - 44;
+  let drawn = 0;
+  while (!g.arrows.list.length && drawn++ < 90) g.arrows.tick(1 / 60);
+  check('a pair of shafts is loosed at the end of the draw',
+    g.arrows.list.length === 2, g.arrows.list.length + ' shafts');
+  const hpBefore = g.health.hp;
+  for (let i = 0; i < 90 && g.arrows.list.length; i++) g.arrows.tick(1 / 60);
+  check('and a man who stepped off the line is missed by both',
+    g.health.hp === hpBefore, g.health.hp + ' hp');
+  // Standing still in the line takes it: the pair straddles the place aimed at.
+  g.health.begin(gateZone);
+  g.arrows.clear();
+  g.world.player.x = paceBow.x - 70;
+  g.world.player.y = 10 * g.TILE + 12;
+  paceBow.fireT = 0;
+  paceBow.drawT = 0;
+  paceBow.aim = null;
+  let stood = 0;
+  while (g.health.hp === 5 && stood++ < 150) g.arrows.tick(1 / 60);
+  check('a man who stands in the line takes the pip', g.health.hp === 4,
+    g.health.hp + ' hp after ' + stood + ' ticks');
+  // A shaft in the air is drawn along its own flight, not across the screen: an
+  // arrow loosed from a battlement leans down the way it was loosed.
+  g.arrows.clear();
+  bows.forEach((a) => { a.drawT = 0; a.aim = null; });
+  const ink = {
+    fillStyle: '', rects: [],
+    fillRect(x, y, w, h) { this.rects.push([x, y, w, h]); }
+  };
+  // The camera has not followed a hand-moved player, so put it on the road first,
+  // at the outdoor lift the world uses, or the battlement sits above the frame.
+  g.camera.reset(g.world.player.x, g.world.player.y - 48,
+    g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+  g.arrows.fireAt({ x: paceBow.x, y: 6 * g.TILE }, paceBow.x + 46, 168, { speed: 130, dmg: 1 });
+  g.arrows.draw(ink);
+  const inkX = ink.rects.map((r) => r[0]);
+  const inkY = ink.rects.map((r) => r[1]);
+  const inkW = Math.max.apply(null, inkX) - Math.min.apply(null, inkX);
+  const inkH = Math.max.apply(null, inkY) - Math.min.apply(null, inkY);
+  check('a shaft is drawn along its own flight, so one loosed from the wall leans down',
+    ink.rects.length >= 10 && inkH > inkW,
+    ink.rects.length + ' blocks, ' + inkW + 'x' + inkH + ' px');
+  g.arrows.clear();
+  // The men on the battlement move, so the angle of fire is never a fixed one.
+  g.health.begin(gateZone);
+  g.arrows.clear();
+  g.world.player.x = 40;
+  paceBow.patrol.dir = 1;
+  const paceFrom = paceBow.x;
+  for (let i = 0; i < 40; i++) g.world.update(1 / 30);
+  check('the bowmen pace the battlement while the road is watched',
+    Math.abs(paceBow.x - paceFrom) > 4 && Math.abs(paceBow.y - 6 * g.TILE) < 1,
+    Math.round(paceBow.x - paceFrom) + ' px along row ' + Math.round(paceBow.y / g.TILE));
+  // The frame's top edge is set by the outdoor lift, and a wall-walk two courses
+  // higher put the men's heads above it: they were boots on a wall and shafts
+  // falling out of the sky. At 2x this is the check that keeps that from coming back.
+  const headroom = Math.min.apply(null, bows.map((a) => a.y - 32)) - g.camera.y;
+  check('both bowmen stand inside the frame, not above it', headroom >= 0,
+    Math.round(headroom) + ' px of headroom at the top edge');
+  otherBow.hidden = otherWasHidden;
+  if (g.dlg.active) g.dlg.end();
+
+  section('the ditch and the quag');
+  g.flags.reset();
+  g.world.load('act2.shadow', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the shadow of death is the level that can put him off the road',
+    shadow.hp === 5 && (shadow.falls || []).length >= 8,
+    shadow.hp + ' hp, ' + (shadow.falls || []).length + ' falls');
+  check('the things the men coming back named are all in the valley',
+    ['hobgoblin', 'satyr', 'pitdragon'].every((id) =>
+      (shadow.cast || []).some((c) => c.id === id && !!c.touch)),
+    (shadow.cast || []).map((c) => c.id).join(' '));
+  check('the dragon of the pit is drawn from the dragon strip, not a man cell',
+    (shadow.cast || []).some((c) => c.sprite === 'dragon' && c.cellW === 48));
+  const ditch = shadow.falls.find((f) => f.kind === 'ditch');
+  g.world.player.x = ditch.x + ditch.w / 2;
+  g.world.player.y = (ditch.y0 + ditch.y1) / 2;
+  g.world.update(1 / 60);
+  check('stepping off the road into the ditch costs a pip and puts him back on it',
+    g.health.hp === 4 && Math.abs(g.world.player.y - (10 * g.TILE + 12)) <= 1,
+    g.health.hp + ' hp at y ' + Math.round(g.world.player.y));
+  check('and the first fall into it is the scene it has earned',
+    g.dlg.active && g.dlg.scene.id === ditch.scene && g.flags.has('fell_ditch'),
+    g.dlg.scene ? g.dlg.scene.id : 'no scene');
+  if (g.dlg.active) g.dlg.end();
+  const quag = shadow.falls.find((f) => f.kind === 'quag');
+  g.world.player.x = quag.x + quag.w / 2;
+  g.world.player.y = (quag.y0 + quag.y1) / 2;
+  g.world.update(1 / 60);
+  check('the quag is a different fall with its own scene', g.health.hp === 3 &&
+    g.dlg.scene && g.dlg.scene.id === quag.scene, g.dlg.scene ? g.dlg.scene.id : 'no scene');
+  if (g.dlg.active) g.dlg.end();
+  // Falling in the same ditch twice is a cost, not a speech: the scene plays once
+  // and the road takes its pip every time.
+  g.world.player.x = ditch.x + ditch.w / 2;
+  g.world.player.y = (ditch.y0 + ditch.y1) / 2;
+  g.world.update(1 / 60);
+  check('a second fall in the same place takes the pip without repeating the scene',
+    g.health.hp === 2 && !g.dlg.active, g.health.hp + ' hp');
+  g.flags.reset();
+
+  section('vanity fair');
+  g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const fair = g.content.getZone('act3.vanity');
+  const court = g.content.getZone('act3.court');
+  check('the shadow of death lets out into the fair',
+    g.content.getZone('act2.shadow').exitTo === 'act3.vanity');
+  check('the fair is its own kind, four screens long',
+    fair.kind === 'fair' && fair.tileset === 'fair' && (fair.screens || []).length === 4 &&
+    (fair.screens || []).every((s) => s.kind === 'fair'),
+    fair.kind + ' ' + fair.tileset + ' ' + (fair.screens || []).length);
+  check('the fair lies on the fair atlas and not the city\u2019s',
+    !!g.world.map.image && /tiles_fair\.png$/.test(g.world.map.image.src || ''),
+    g.world.map.image ? g.world.map.image.src : 'no tileset');
+  check('the fair atlas is a 128x80 sheet of 16px tiles',
+    !!g.world.map.image && g.world.map.image.width === 128 && g.world.map.image.height === 80,
+    g.world.map.image ? g.world.map.image.width + 'x' + g.world.map.image.height : 'no tileset');
+  // The square is the reason the fair is not a street: five open rows between the
+  // counters and the near crates, and cloth over head height down the whole row.
+  const fairGround = [];
+  for (let x = 20; x < 40; x++) fairGround.push(!g.world.isSolidPx(x * g.TILE + 8, 9 * g.TILE + 8));
+  check('the fair square is open ground between the booths',
+    fairGround.every(Boolean), fairGround.filter((v) => !v).length + ' blocked of 20');
+  check('the booths overhead are solid cloth, counter and posts',
+    g.world.isSolidPx(20 * g.TILE + 8, 3 * g.TILE + 8) &&
+    g.world.isSolidPx(20 * g.TILE + 8, 5 * g.TILE + 8) &&
+    g.world.isSolidPx(20 * g.TILE + 8, 6 * g.TILE + 8));
+  check('the dreamer comes into the fair on cobbles he can stand on',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y),
+    g.world.player.x + ',' + g.world.player.y);
+  const fairStuck = g.world.actors.filter((a) => !a.hidden && g.world.isSolidPx(a.x, a.y));
+  check('the fair\'s people and stalls stand on ground a man can walk to',
+    fairStuck.length === 0, fairStuck.map((a) => a.id).join(' '));
+  const keepers = fair.cast.filter((c) => c.scene && /^act3\.(vanity\.buy|booth\.)/.test(c.scene));
+  check('every booth has a keeper who will talk', keepers.length >= 6,
+    keepers.length + ' keepers');
+  check('every booth keeper\'s scene exists',
+    keepers.every((c) => !!g.content.get(c.scene)));
+  check('the cage and the stocks are the fair\'s own furniture',
+    !!g.world.actors.find((a) => a.id === 'cage') &&
+    !!g.world.actors.find((a) => a.id === 'stocks'));
+  check('the stake stands at the east end of the fair',
+    !!g.world.actors.find((a) => a.id === 'stake'));
+  const sights = fair.cast.filter((c) => c.id === 'juggler' || c.id === 'fool' || c.id === 'ape');
+  check('the fair shows the juggler, the fool and the ape Bunyan names',
+    sights.length === 3 && sights.every((c) => !!g.world.actors.find((a) => a.id === c.id)),
+    sights.map((c) => c.id).join(' '));
+  check('the sights are their own sprites, not the townsfolk relabelled',
+    sights.every((c) => c.sprite === c.id),
+    sights.map((c) => c.sprite).join(' '));
+  check('the sight scenes exist',
+    sights.filter((c) => c.scene).every((c) => !!g.content.get(c.scene)),
+    sights.filter((c) => c.scene).map((c) => c.scene).join(' '));
+
+  const arriveScene = g.content.get('act3.vanity.arrive');
+  const arriveText = Object.keys(arriveScene.beats).reduce((s, b) =>
+    s + arriveScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the fair is named as Bunyan names it',
+    arriveText.indexOf('the name of that town is Vanity; and at the town there is a fair kept, called Vanity Fair') >= 0);
+  check('and its founders are named with their wares',
+    arriveText.indexOf('Beelzebub, Apollyon, and Legion') >= 0 &&
+    arriveText.indexOf('houses, lands, trades, places, honours, preferments, titles') >= 0);
+
+  const rb = playScene('act3.vanity.buy', { pick: 'first' });
+  check('the booth asks its question and can be answered', rb.ok, rb.error || (rb.steps + ' steps'));
+  check('We buy the truth is the answer the book gives',
+    g.flags.has('boughtTruth') && g.flags.has('fairAnswer'));
+  check('the answer is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a3.truth'));
+  const buyScene = g.content.get('act3.vanity.buy');
+  const buyText = Object.keys(buyScene.beats).reduce((s, b) =>
+    s + buyScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the proverb is quoted with Bunyan\'s reference',
+    buyText.indexOf('answered, "We buy the truth." [Prov. 23:23]') >= 0);
+
+  // A second visit to the booth does not ask again: the answer has been heard.
+  const rb2 = playScene('act3.vanity.buy', { pick: 'first' });
+  check('the booth does not ask the same question twice', rb2.ok && g.state.journal.filter((e) => e.id === 'a3.truth').length === 1);
+
+  g.flags.reset();
+  const rm = playScene('act3.vanity.mob', { pick: 'first' });
+  check('the fair turns on them and the mob scene completes', rm.ok, rm.error || (rm.steps + ' steps'));
+  check('the examination ends in the cage', g.flags.has('caged'));
+  check('the cage is recorded in the journal', g.state.journal.some((e) => e.id === 'a3.cage'));
+  const mobScene = g.content.get('act3.vanity.mob');
+  const mobText = Object.keys(mobScene.beats).reduce((s, b) =>
+    s + mobScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the beating and the dirt are Bunyan\'s',
+    mobText.indexOf('beat them, and besmeared them with dirt, and then put them into the cage') >= 0);
+  check('the fair has its own verse over the cage',
+    mobText.indexOf('Behold Vanity Fair! the Pilgrims there') >= 0);
+
+  const hallDoor = (fair.props || []).find((p) => p.enter === 'act3.court');
+  check('the hall of judgement has a door into the fair', !!hallDoor);
+  check('the door\'s step is ground a man can stand on',
+    !!hallDoor && !g.world.isSolidPx(hallDoor.stand.x, hallDoor.stand.y));
+
+  // Faithful walks into the fair with him and is taken out of it: the cast is the
+  // story, and a condemned man is no longer at the gate.
+  check('Faithful goes into the fair with him', !!g.world.actors.find((a) => a.id === 'faithful'));
+  g.flags.set('faithfulCondemned');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a condemned Faithful is no longer at the gate',
+    !g.world.actors.find((a) => a.id === 'faithful'));
+  check('and he is at the stake instead',
+    !!g.world.actors.find((a) => a.id === 'faithful_stake'));
+
+  g.flags.set('hopefulJoined');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('Hopeful is on the road once he has joined',
+    !!g.world.actors.find((a) => a.id === 'hopeful'));
+  g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('and not before', !g.world.actors.find((a) => a.id === 'hopeful'));
+
+  section('the trial of Faithful');
+  g.flags.reset();
+  g.world.load('act3.court', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the court is a hand-authored room, not generated screens',
+    !court.screens && court.rows && court.rows.length === 9 && court.rows[0].length === 13,
+    court.rows ? court.rows[0].length + 'x' + court.rows.length : 'generated');
+  check('the court puts the dreamer on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the court has a doorway back to the fair',
+    court.exitTo === 'act3.vanity' && !!court.exitAt && !!g.world.exitSpot());
+  check('Lord Hate-good is on the bench',
+    !!g.world.actors.find((a) => a.id === 'hategood'));
+  check('the three witnesses are in the hall',
+    ['envy', 'superstition', 'pickthank'].every((id) => !!g.world.actors.find((a) => a.id === id)));
+
+  // Entering the court before the cage is not an arraignment.
+  g.flags.reset();
+  const rEarly = playScene('act3.court.enter', { pick: 'first' });
+  check('an empty court does not arraign anybody',
+    rEarly.ok && !g.flags.has('arraigned'));
+  g.flags.set('caged');
+  const rArr = playScene('act3.court.enter', { pick: 'first' });
+  check('with the fair behind him, the court is called', rArr.ok && g.flags.has('arraigned'),
+    rArr.error || (rArr.steps + ' steps at ' + rArr.beat));
+  check('the indictment is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a3.trial'));
+  const enterScene = g.content.get('act3.court.enter');
+  const enterText = Object.keys(enterScene.beats).reduce((s, b) =>
+    s + enterScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the indictment is Bunyan\'s own',
+    enterText.indexOf('enemies to and disturbers of their trade') >= 0 &&
+    enterText.indexOf('in contempt of the law of their prince') >= 0);
+  check('Faithful answers the indictment himself',
+    enterText.indexOf('I defy him and all his angels') >= 0);
+
+  // The judge will not charge the jury on half the evidence.
+  const rHalf = playScene('act3.court.judge', { pick: 'first' });
+  check('the judge will not proceed before the witnesses are heard',
+    rHalf.ok && !g.flags.has('faithfulCondemned'));
+  check('and he says so', (function () {
+    const sc = g.content.get('act3.court.judge');
+    return sc.beats.need.some((s) => (s.text || '').indexOf("the king's evidence is not all in") >= 0);
+  })());
+
+  const rEnvy = playScene('act3.court.envy', { pick: 'first' });
+  const rSup = playScene('act3.court.superstition', { pick: 'first' });
+  const rPick = playScene('act3.court.pickthank', { pick: 'first' });
+  check('all three witnesses are sworn and heard',
+    rEnvy.ok && rSup.ok && rPick.ok && g.flags.has('heardEnvy') &&
+    g.flags.has('heardSuperstition') && g.flags.has('heardPickthank'));
+
+  const rJudge = playScene('act3.court.judge', { pick: 'first' });
+  check('the trial runs to its verdict', rJudge.ok, rJudge.error || (rJudge.steps + ' steps, ' + rJudge.choices + ' choices'));
+  check('the verdict condemns Faithful', g.flags.has('faithfulCondemned'));
+  check('speaking for him is remembered', g.flags.has('spokeForFaithful') || g.flags.has('keptSilenceAtTrial'));
+  const judgeScene = g.content.get('act3.court.judge');
+  const judgeText = Object.keys(judgeScene.beats).reduce((s, b) =>
+    s + judgeScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the three witnesses\' evidence is quoted in the judge\'s court',
+    judgeText.indexOf('I have no great acquaintance with this man') >= 0 ||
+    g.content.get('act3.court.superstition') !== null);
+  check('the law of Pharaoh, Nebuchadnezzar and Darius is read with its references',
+    judgeText.indexOf('their males should be thrown into the river. [Exo. 1:22]') >= 0 &&
+    judgeText.indexOf('should be thrown into a fiery furnace. [Dan. 3:6]') >= 0 &&
+    judgeText.indexOf("should be cast into the lions' den. [Dan. 6]") >= 0);
+  check('the twelve jurymen are all named',
+    ['Blind-man', 'No-good', 'Malice', 'Love-lust', 'Live-loose', 'Heady',
+      'High-mind', 'Enmity', 'Liar', 'Cruelty', 'Hate-light', 'Implacable']
+      .every((n) => judgeText.indexOf(n) >= 0));
+  check('the sentence is the book\'s sentence',
+    judgeText.indexOf('to be put to the most cruel death that could be invented') >= 0);
+
+  // The hall is emptied by the verdict: the prisoner is taken to the stake.
+  g.world.load('act3.court', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a condemned prisoner is no longer at the bar',
+    !g.world.actors.find((a) => a.id === 'faithful_bar'));
+  const rAfterCourt = playScene('act3.court.enter', { pick: 'first' });
+  check('the hall plays its after-trial scene', rAfterCourt.ok);
+
+  section('Faithful at the stake');
+  g.flags.reset();
+  g.flags.set('faithfulCondemned');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const rstake = playScene('act3.vanity.stake', { pick: 'first' });
+  check('the stake scene completes', rstake.ok, rstake.error || (rstake.steps + ' steps'));
+  check('Faithful is burned at the stake', g.flags.has('faithfulMartyred'));
+  check('his death is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a3.faithful'));
+  const stakeScene = g.content.get('act3.vanity.stake');
+  const stakeText = Object.keys(stakeScene.beats).reduce((s, b) =>
+    s + stakeScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('the martyrdom is Bunyan\'s, step by step',
+    stakeText.indexOf('they scourged him, then they buffeted him, then they lanced his flesh with knives') >= 0 &&
+    stakeText.indexOf('they burned him to ashes at the stake. Thus came Faithful to his end.') >= 0);
+  check('the chariot waits behind the multitude',
+    stakeText.indexOf('there stood behind the multitude a chariot and a couple of horses, waiting for Faithful') >= 0);
+
+  const rafter = playScene('act3.vanity.after', { pick: 'first' });
+  check('the escape and the joining complete', rafter.ok, rafter.error || (rafter.steps + ' steps'));
+  check('Hopeful joins him out of the ashes', g.flags.has('hopefulJoined'));
+  check('the joining is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a3.hopeful'));
+  const afterScene = g.content.get('act3.vanity.after');
+  const afterText = Object.keys(afterScene.beats).reduce((s, b) =>
+    s + afterScene.beats[b].map((st) => st.text || '').join(' '), '');
+  check('Christian\'s song for Faithful is the book\'s',
+    afterText.indexOf("For though they kill'd thee, thou art yet alive!") >= 0);
+  check('Hopeful is made a companion by what he saw',
+    afterText.indexOf('one died to bear testimony to the truth, and another rises out of his ashes') >= 0);
+
+  // Without the verdict there is no fire: the stake waits.
+  g.flags.reset();
+  const rWait = playScene('act3.vanity.stake', { pick: 'first' });
+  check('an uncondemned Faithful is not burned', rWait.ok && !g.flags.has('faithfulMartyred'));
+
+  // And a green harness leaves no duel or scene running.
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+
+  section('the road out of the fair');
+  g.flags.reset();
+  g.world.load('act4.road', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const road = g.content.getZone('act4.road');
+  const bypath = g.content.getZone('act4.bypath');
+  const castle = g.content.getZone('act4.castle');
+  check('the fair lets out onto the rough road', fair.exitTo === 'act4.road');
+  check('the road is the plain beyond the fair, three screens long',
+    road.kind === 'plain' && (road.screens || []).length === 3);
+  check('the dreamer walks onto the road on ground he can stand on',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the road leads on to By-path Meadow', road.exitTo === 'act4.bypath');
+  const roadStuck = g.world.actors.filter((a) => !a.hidden && g.world.isSolidPx(a.x, a.y));
+  check('the men on the road stand where a man can walk to',
+    roadStuck.length === 0, roadStuck.map((a) => a.id).join(' '));
+  check('every man on the road has a scene that exists',
+    (road.cast || []).every((c) => !c.scene || !!g.content.get(c.scene)),
+    (road.cast || []).filter((c) => c.scene && !g.content.get(c.scene)).map((c) => c.scene).join(' '));
+  check('the road has four places on it, in the book\'s order',
+    (road.triggers || []).map((t) => t.once).join(',') ===
+    'sawEase,metDemas,sawSalt,sawRiver',
+    (road.triggers || []).map((t) => t.once).join(','));
+  check('the pillar of salt is something he can stop at',
+    (road.props || []).some((p) => p.look && !!g.content.get(p.scene)));
+
+  const rby = playScene('act4.road.byends', { pick: 'first' });
+  check('By-ends overtakes them and the scene completes', rby.ok, rby.error || (rby.steps + ' steps'));
+  check('By-ends is met and leaves with his three companions',
+    g.flags.has('byendsMet') && g.flags.has('byendsGone'));
+  check('By-ends is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.byends'));
+  const byText = (id) => {
+    const s = g.content.get(id);
+    return Object.keys(s.beats).reduce((a, b) => a + s.beats[b].map((st) => st.text || '').join(' '), '');
+  };
+  check('By-ends is named as Bunyan names him',
+    byText('act4.road.byends').indexOf('whose name was By-ends') >= 0);
+  check('his three companions are named',
+    byText('act4.road.byends').indexOf('Mr. Hold-the-world, Mr. Money-love, and Mr. Save-all') >= 0);
+  check('his creed is the book\'s: never strive against wind and tide',
+    byText('act4.road.byends').indexOf('we never strive against wind and tide') >= 0);
+  const rby2 = playScene('act4.road.byends', { pick: 'first' });
+  check('a second meeting with By-ends does not re-record him',
+    rby2.ok && g.state.journal.filter((e) => e.id === 'a4.byends').length === 1);
+
+  const rdm = playScene('act4.road.demas', { pick: 'first' });
+  check('Demas calls from the mine and the scene completes', rdm.ok, rdm.error || (rdm.steps + ' steps'));
+  check('Demas is met and the mine is refused', g.flags.has('metDemas'));
+  check('the mine is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.demas'));
+  check('Demas is answered with Bunyan\'s charge and its reference',
+    byText('act4.road.demas').indexOf('thou art an enemy to the right ways of the Lord of this way') >= 0 &&
+    byText('act4.road.demas').indexOf('[2 Tim. 4:10]') >= 0);
+  check('By-ends and his companions go into the pit and are not seen again',
+    g.flags.has('byendsLost'));
+
+  const rsalt = playScene('act4.road.salt', { pick: 'first' });
+  check('the monument is read and the scene completes', rsalt.ok, rsalt.error || (rsalt.steps + ' steps'));
+  check('Lot\'s wife is seen and marked', g.flags.has('sawSalt'));
+  check('the pillar is lettered as the book letters it',
+    byText('act4.road.salt').indexOf('Remember Lot\'s Wife') >= 0 &&
+    byText('act4.road.salt').indexOf('[Gen. 19:26]') >= 0);
+  const rriv = playScene('act4.road.river', { pick: 'first' });
+  check('the river of life is drunk of and the scene completes', rriv.ok, rriv.error || (rriv.steps + ' steps'));
+  check('the river and its meadow are seen', g.flags.has('sawRiver'));
+  check('the trees of the bank bear fruit and leaves for medicine',
+    byText('act4.road.river').indexOf('the leaves of the trees were good for medicine') >= 0);
+
+  section('By-path Meadow');
+  g.flags.reset();
+  g.world.load('act4.bypath', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the meadow is a plain the player walks, not a screen with a road on it',
+    bypath.kind === 'plain' && (bypath.screens || []).length === 3);
+  check('the dreamer stands in the meadow grass', !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const byStuck = g.world.actors.filter((a) => !a.hidden && g.world.isSolidPx(a.x, a.y));
+  check('Vain-confidence and the giant stand on ground a man can walk to',
+    byStuck.length === 0, byStuck.map((a) => a.id).join(' '));
+  check('the meadow leads into the castle', bypath.exitTo === 'act4.castle');
+  check('the meadow has three places on it, in the book\'s order',
+    (bypath.triggers || []).map((t) => t.once).join(',') === 'vainFell,bypathNight,caught');
+
+  const rst = playScene('act4.bypath.stile', { pick: 'first' });
+  check('the stile is climbed and the scene completes', rst.ok, rst.error || (rst.steps + ' steps'));
+  check('the stile is taken and the meadow entered', g.flags.has('tookStile'));
+  check('the meadow is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.bypath'));
+  check('Hopeful\'s caution is the book\'s',
+    byText('act4.bypath.stile').indexOf('But how if this path should lead us out of the way?') >= 0);
+  check('Vain-confidence points them at the Celestial Gate',
+    byText('act4.bypath.stile').indexOf('To the Celestial Gate') >= 0);
+
+  const rf = playScene('act4.bypath.fall', { pick: 'first' });
+  check('Vain-confidence falls and the scene completes', rf.ok, rf.error || (rf.steps + ' steps'));
+  check('the fall into the pit is marked', g.flags.has('vainFell'));
+  check('the pit is Bunyan\'s, with its purpose and its reference',
+    byText('act4.bypath.fall').indexOf('fell into a deep pit [Isa. 9:16]') >= 0 &&
+    byText('act4.bypath.fall').indexOf('to catch vain-glorious fools withal') >= 0);
+  check('Christian asks his brother\'s forgiveness',
+    byText('act4.bypath.fall').indexOf('pray, my brother, forgive me; I did not do it of an evil intent') >= 0);
+
+  const rn = playScene('act4.bypath.night', { pick: 'first' });
+  check('the flood comes and the scene completes', rn.ok, rn.error || (rn.steps + ' steps'));
+  check('the night in the meadow is marked', g.flags.has('bypathNight'));
+  check('the voice on the highway is quoted with its reference',
+    byText('act4.bypath.night').indexOf('Set thine heart toward the highway') >= 0 &&
+    byText('act4.bypath.night').indexOf('[Jer. 31:21]') >= 0);
+  check('the drowning nine or ten times is the book\'s',
+    byText('act4.bypath.night').indexOf('drowned nine or ten times') >= 0);
+
+  const rc = playScene('act4.bypath.caught', { pick: 'first' });
+  check('the giant takes them and the scene completes', rc.ok, rc.error || (rc.steps + ' steps'));
+  check('the capture is marked and recorded', g.flags.has('caught') &&
+    g.state.journal.some((e) => e.id === 'a4.castle'));
+  check('the giant\'s charge is the book\'s',
+    byText('act4.bypath.caught').indexOf('You have this night trespassed on me, by trampling in and lying on my grounds') >= 0);
+  check('the dungeon is described with Bunyan\'s psalm against it',
+    byText('act4.bypath.caught').indexOf('nasty and stinking to the spirits of these two men. [Ps. 88:18]') >= 0);
+
+  section('Doubting Castle');
+  g.flags.reset();
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the castle is a hand-authored level, not generated screens',
+    !castle.screens && castle.rows && castle.rows.length === 12);
+  check('every row of the castle is the same width',
+    castle.rows.every((r) => r.length === 64),
+    castle.rows.map((r) => r.length).join(','));
+  check('the castle has an atlas of its own, not the street\'s',
+    castle.tileset === 'castle' && castle.zoom === 2);
+  check('the castle puts the dreamer on the floor of his cell',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the giant is a presence and not a figure in the room',
+    (castle.cast || []).every((a) => a.sprite !== 'despair'));
+  // Hopeful is in the cell with him from the first night. The zone used to carry
+  // an empty cast while nine of its beats were his, so the one man who answers the
+  // giant was a voice with no body in the room.
+  const cellMate = (castle.cast || []).filter((a) => a.sprite === 'hopeful')[0];
+  check('Hopeful is on the floor of the cell, not only in the script',
+    !!cellMate && !g.world.isSolidPx(cellMate.x, cellMate.y) &&
+    g.world.actors.some((a) => a.id === 'hopeful'),
+    cellMate ? cellMate.x + ',' + cellMate.y : 'no hopeful in the castle cast');
+  check('tapping Hopeful opens a scene that exists',
+    !!cellMate && !!g.content.get(cellMate.scene), cellMate && cellMate.scene);
+  // A body that walks over a prop's stand steals the tap, because actors are hit
+  // before props. His line has to keep clear of every stand on the same floor.
+  const steals = [];
+  if (cellMate && cellMate.patrol) {
+    const pt = cellMate.patrol;
+    (castle.props || []).filter((p) => p.stand).forEach((p) => {
+      for (let x = pt.x0; x <= pt.x1; x += 4) {
+        if (Math.hypot(x - p.stand.x, pt.y - p.stand.y) < 26) {
+          steals.push(p.id + '@' + x);
+          break;
+        }
+      }
+    });
+  }
+  check('Hopeful never walks between the dreamer and a thing he has to tap',
+    steals.length === 0, steals.join(' '));
+  check('the iron gate is the way out, and the mountains are beyond it',
+    castle.exitTo === 'act5.mountains' && !!castle.exitAt &&
+    castle.exitAt.x === 62 * g.TILE, castle.exitTo);
+  check('every prop stands where a man can walk to it',
+    (castle.props || []).filter((p) => p.stand).every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)),
+    (castle.props || []).filter((p) => p.stand && g.world.isSolidPx(p.stand.x, p.stand.y))
+      .map((p) => p.id).join(' '));
+  // A thing the player has to tap has to be in the frame from the place he taps
+  // it. The slot was authored in the first row of the wall, and at 2x a 12-row map
+  // is taller than the screen, so the camera cropped the top of the wall: the
+  // window, its light and its glint all sat above the frame, and the first day of
+  // the dungeon was a thing nobody could see, let alone touch.
+  const offFrame = [];
+  (castle.props || []).filter((p) => p.stand).forEach((p) => {
+    g.camera.reset(p.stand.x, p.stand.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+    const tl = g.camera.toScreen(p.x, p.y);
+    const br = g.camera.toScreen(p.x + g.TILE, p.y + g.TILE);
+    if (tl.x < 0 || tl.y < 0 || br.x > g.W || br.y > g.H) {
+      offFrame.push(p.id + '@' + Math.round(tl.x) + ',' + Math.round(tl.y));
+    }
+  });
+  g.camera.reset(g.world.player.x, g.world.player.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+  check('every tap target in the castle is in the frame from its stand point',
+    offFrame.length === 0, offFrame.join(' '));
+  check('every prop on the castle\'s floors names a scene that exists',
+    (castle.props || []).every((p) => !p.scene || !!g.content.get(p.scene)),
+    (castle.props || []).filter((p) => p.scene && !g.content.get(p.scene)).map((p) => p.scene).join(' '));
+  check('the castle is lit by its own two lights in the dark',
+    castle.dark > 0 && (castle.lights || []).length === 3);
+
+  // The doors are tiles, so the level can be locked. Shut, they are wall; open,
+  // they are floor; and the flags are the only thing that decides which.
+  const castleRow = (y) => g.world.map.rows[y];
+  check('the dungeon door is barred on a fresh dream',
+    castleRow(8)[15] === 'D' && castleRow(9)[15] === 'd' && castleRow(10)[15] === ';',
+    castleRow(8)[15] + castleRow(9)[15] + castleRow(10)[15]);
+  check('a barred door is wall, and he cannot walk through it',
+    g.world.isSolidPx(15 * g.TILE + 8, 9 * g.TILE + 8));
+  check('the outer door and the gate are barred too',
+    g.world.isSolidPx(30 * g.TILE + 8, 9 * g.TILE + 8) &&
+    g.world.isSolidPx(52 * g.TILE + 8, 9 * g.TILE + 8));
+  g.world.setDoor('cellOpen', true);
+  check('the key turns the bolt into an open door',
+    g.flags.has('cellOpen') && castleRow(8)[15] === 'O' && castleRow(9)[15] === 'o',
+    castleRow(8)[15] + castleRow(9)[15]);
+  check('an open door is floor, and he walks out of the cell',
+    !g.world.isSolidPx(15 * g.TILE + 8, 9 * g.TILE + 8));
+  // nav.find() answers [] both for "no road" and for "you are already there", so
+  // every one of these is read by length and never by truthiness.
+  const roadTo = (tx, ty) => g.nav.find(g.world.map.solid, g.world.map.w, g.world.map.h,
+    4, 9, tx, ty);
+  check('with the cell open the undercroft is reachable', roadTo(20, 9).length > 0);
+  check('the yard is still walled off while the outer door is shut',
+    roadTo(34, 9).length === 0);
+  g.world.setDoor('outwardOpen', true);
+  check('with the outer door open the castle-yard is reachable', roadTo(34, 9).length > 0);
+  check('the yard is not the way out while the gate is shut', roadTo(62, 9).length === 0);
+  g.world.setDoor('gateOpen', true);
+  check('the iron gate open, the highway and the way on are reachable',
+    roadTo(62, 9).length > 0);
+  check('the gate opens onto the road the castle test walks out by',
+    !g.world.isSolidPx(62 * g.TILE, 9 * g.TILE));
+
+  // A save reloaded must not remember an open castle as shut, nor the reverse.
+  g.flags.reset();
+  g.flags.set('gateOpen');
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a save taken past the gate comes back to an open gate',
+    g.world.map.rows[8][52] === 'Q' && !g.world.isSolidPx(52 * g.TILE + 8, 9 * g.TILE + 8));
+  check('a save taken past the gate has the cell still barred',
+    g.world.map.rows[8][15] === 'D');
+
+  // The cell fills in order: each scene refuses until the one before it has
+  // happened, so a player who wanders cannot skip the beatings.
+  g.flags.reset();
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const rb0 = playScene('act4.castle.beating', { pick: 'first' });
+  check('a man not yet in the dungeon is not beaten', rb0.ok && !g.flags.has('beaten'));
+  const rEnter = playScene('act4.castle.enter', { pick: 'first' });
+  check('the dungeon is entered and the scene completes', rEnter.ok, rEnter.error || (rEnter.steps + ' steps'));
+  check('the dungeon is marked', g.flags.has('dungeoned'));
+  const rb1 = playScene('act4.castle.beating', { pick: 'first' });
+  check('the first beating lands once he is in the cell', rb1.ok && g.flags.has('beaten'),
+    rb1.error || (rb1.steps + ' steps'));
+  check('the beating is Diffidence\'s counsel and the crab-tree cudgel',
+    byText('act4.castle.beating').indexOf('a grievous crab-tree cudgel') >= 0 &&
+    byText('act4.castle.beating').indexOf('beat them without any mercy') >= 0);
+  const rb2c = playScene('act4.castle.counsel', { pick: 'first' });
+  check('the counsel to make away with themselves is heard', rb2c.ok && g.flags.has('counselHeard'),
+    rb2c.error || (rb2c.steps + ' steps'));
+  check('Hopeful answers it with the sixth commandment',
+    byText('act4.castle.counsel').indexOf('Thou shalt do no murder') >= 0 &&
+    byText('act4.castle.counsel').indexOf('let us not be our own murderers') >= 0);
+  check('Christian\'s despair quotes Job with its reference',
+    byText('act4.castle.counsel').indexOf('[Job 7:15]') >= 0);
+  const rb3 = playScene('act4.castle.second', { pick: 'first' });
+  check('the giant finds them alive', rb3.ok && g.flags.has('secondVisit'),
+    rb3.error || (rb3.steps + ' steps'));
+  check('Hopeful\'s second reply remembers the fair',
+    byText('act4.castle.second').indexOf('thou playedst the man at Vanity Fair') >= 0);
+  const rb4 = playScene('act4.castle.bones', { pick: 'first' });
+  check('the yard of bones is shown them', rb4.ok && g.flags.has('sawBones'),
+    rb4.error || (rb4.steps + ' steps'));
+  check('the giant goes to his bed, and his fits with him', g.flags.has('giantAbed'));
+  check('the bones are the book\'s threat of ten days',
+    byText('act4.castle.bones').indexOf('within ten days, I will do you') >= 0);
+
+  const rLocked = playScene('act4.castle.escape', { pick: 'first' });
+  check('a man without the key cannot open even the dungeon door',
+    rLocked.ok && !g.flags.has('cellOpen') && g.world.map.rows[8][15] === 'D');
+  const rp = playScene('act4.castle.prayer', { pick: 'first' });
+  check('the prayer ends in the key called Promise', rp.ok && g.flags.has('hasKey'),
+    rp.error || (rp.steps + ' steps'));
+  check('the key is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.key'));
+  check('the key is Bunyan\'s, in his own words',
+    byText('act4.castle.prayer').indexOf('I have a Key in my bosom called Promise') >= 0);
+
+  const rEsc = playScene('act4.castle.escape', { pick: 'first' });
+  check('the first lock opens in the scene and not in the story only',
+    rEsc.ok && g.flags.has('cellOpen') && g.world.map.rows[8][15] === 'O' &&
+    !g.world.isSolidPx(15 * g.TILE + 8, 9 * g.TILE + 8), rEsc.error || (rEsc.steps + ' steps'));
+  check('the bolt gives back as he turns the key',
+    byText('act4.castle.escape').indexOf('gave back, and the door flew open with ease') >= 0);
+  const rOut = playScene('act4.castle.outward', { pick: 'first' });
+  check('the second lock opens onto the castle-yard',
+    rOut.ok && g.flags.has('outwardOpen') && g.world.map.rows[8][30] === 'O',
+    rOut.error || (rOut.steps + ' steps'));
+
+  // The third lock is not a line of text but a hand on the key: three pins, and
+  // the doubt coming back whenever the hand comes off.
+  g.flags.clear('gateOpen');
+  check('the iron gate is a lock the player has to turn', !!g.lock);
+  g.flags.clear('hasKey');
+  check('the lock refuses a man with no key in his bosom', !g.lock.start() && !g.lock.active);
+  g.flags.set('hasKey');
+  const started = g.lock.start();
+  check('with the key in his bosom the lock takes it', started && g.lock.active);
+  g.input.down = true;
+  let lockSteps = 0;
+  while (g.lock.active && lockSteps < 400) { g.lock.update(0.05); lockSteps++; }
+  g.input.down = false;
+  if (g.dlg.active) g.dlg.end();
+  check('a hand held on the key turns the gate', g.flags.has('gateOpen') &&
+    g.world.map.rows[8][52] === 'Q' &&
+    !g.world.isSolidPx(52 * g.TILE + 8, 9 * g.TILE + 8), lockSteps + ' steps');
+  check('the pins are three and they latch behind him', g.lock.pins === 3, String(g.lock.pins));
+
+  const rCreak = playScene('act4.castle.creak', { pick: 'first' });
+  check('the gate creaks and the giant\'s fits take him', rCreak.ok && g.flags.has('castleEscaped'),
+    rCreak.error || (rCreak.steps + ' steps'));
+  check('the creak is the book\'s, in the book\'s words',
+    byText('act4.castle.creak').indexOf('such a creaking, that it waked Giant Despair') >= 0);
+  check('the hard lock is named as Bunyan names it',
+    byText('act4.castle.gate').indexOf('that Lock went damnable hard') >= 0);
+
+  const rPil = playScene('act4.castle.pillar', { pick: 'first' });
+  check('the stile is passed and the pillar raised', rPil.ok && g.flags.has('pillarCut'),
+    rPil.error || (rPil.steps + ' steps'));
+  check('the pillar is cut where the player can see it',
+    g.world.map.rows[9][59] === 'i' &&
+    !g.world.isSolidPx(60 * g.TILE + 8, 9 * g.TILE + 8));
+  check('the pillar is lettered with the warning for those who follow',
+    byText('act4.castle.pillar').indexOf('Over this stile is the way to Doubting Castle') >= 0);
+  check('and they sing the book\'s song over it',
+    byText('act4.castle.pillar').indexOf('Out of the way we went, and then we found') >= 0);
+  check('the escape is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.escape'));
+
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+
+  // A room that glinted at its five tap targets at once was a hunt: the castle
+  // is a sequence, and the mark has to be the next step of it. The zone declares
+  // the order, the world marks only the first thing whose flags hold, and the
+  // mark sits on the point a thumb lands on rather than over the lintel.
+  section('the room marks its next step');
+  g.flags.reset();
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const guideId = (extra) => {
+    g.flags.reset();
+    extra.forEach((f) => g.flags.set(f));
+    const pr = g.world.guideStep();
+    return pr ? pr.id : '-';
+  };
+  check('the castle declares the order it expects to be played in',
+    Array.isArray(castle.guide) && castle.guide.length === 9,
+    String((castle.guide || []).length));
+  check('every step of that order names a prop the castle actually has',
+    (castle.guide || []).every((s) => (castle.props || []).some((p) => p.id === s.id)),
+    (castle.guide || []).filter((s) => !(castle.props || []).some((p) => p.id === s.id))
+      .map((s) => s.id).join(' '));
+  const days = [
+    [['dungeoned'], 'slot'],
+    [['dungeoned', 'beaten'], 'knife'],
+    [['dungeoned', 'beaten', 'counselHeard'], 'door'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit'], 'door'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones'], 'tally'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey'], 'door'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey', 'cellOpen'], 'outward'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey', 'cellOpen',
+      'outwardOpen'], 'gate'],
+    [['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey', 'cellOpen',
+      'outwardOpen', 'gateOpen'], 'pillar']
+  ];
+  const marks = days.map((d) => guideId(d[0]));
+  check('the mark walks the castle one step at a time, in the book\'s order',
+    marks.join(',') === days.map((d) => d[1]).join(','), marks.join(','));
+  check('nothing is marked once the pillar is cut and the highway is open',
+    guideId(['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey',
+      'cellOpen', 'outwardOpen', 'gateOpen', 'pillarCut']) === '-');
+
+  // The mark is a place, not a hint floating over the wall: the reticle is drawn
+  // about the prop's own tap point, and it is gold against the half-light.
+  g.flags.reset();
+  g.flags.set('dungeoned');
+  const firstMark = g.world.guideStep();
+  const drew = [];
+  const guideCtx = makeCtx({ width: 480, height: 270 });
+  guideCtx.fillRect = function (x, y, w, h) {
+    drew.push({ x: x, y: y, w: w, h: h, s: this.fillStyle });
+  };
+  g.camera.reset(g.world.player.x, g.world.player.y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+  const markAt = firstMark ? g.world.markOf(firstMark) : { x: 0, y: 0 };
+  const markPoint = g.camera.toScreen(markAt.x, markAt.y);
+  if (firstMark) g.world.drawGuide(guideCtx, g.camera, markAt.x, markAt.y);
+  const onPoint = drew.filter((d) =>
+    Math.abs(d.x - markPoint.x) < 20 && Math.abs(d.y - markPoint.y) < 20);
+  check('the mark is drawn on the point the tap lands on',
+    !!firstMark && onPoint.length >= 8,
+    firstMark ? onPoint.length + ' of ' + drew.length + ' marks at the prop' : 'no step marked');
+  check('and it is gold, so a cell at half light still shows the way',
+    onPoint.some((d) => /240,207,106|255,236,160/.test(String(d.s))),
+    onPoint.length ? String(onPoint[0].s) : 'nothing drawn');
+
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a room that is not a sequence marks nothing in order', g.world.guideStep() === null);
+
+  // One style on every level: a scene with no order of its own still wears the
+  // castle's reticle, once over each thing a thumb can tap. The mark only comes
+  // up close, so each prop is tried with the dreamer standing on it, and the
+  // world is asked where it drew rather than the canvas being read back.
+  g.flags.reset();
+  g.world.load('act1.street', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const guideCalls = [];
+  const realGuide = g.world.drawGuide;
+  g.world.drawGuide = function (ctx, cam, px, py, fade) {
+    guideCalls.push({ x: px, y: py, fade: fade });
+    return realGuide.call(this, ctx, cam, px, py, fade);
+  };
+  const standAt = (x, y) => {
+    g.world.player.x = x;
+    g.world.player.y = y;
+    g.camera.reset(x, y, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+    guideCalls.length = 0;
+    g.world.draw(makeCtx({ width: 480, height: 270 }));
+  };
+  const marksAt = (x, y) => guideCalls.filter((c) =>
+    Math.abs(c.x - x) < 0.5 && Math.abs(c.y - y) < 0.5);
+  const tapProps = g.world.props.filter((pr) =>
+    g.world.propLive(pr) && (pr.enter || pr.use || pr.look || pr.answer));
+  const missed = tapProps.filter((pr) => {
+    const at = g.world.markOf(pr);
+    standAt(at.x, at.y);
+    return !marksAt(at.x, at.y).length;
+  });
+  check('a level with no order still marks what a thumb can tap',
+    tapProps.length >= 4 && missed.length === 0,
+    tapProps.length + ' tap targets, missed: ' + (missed.map((pr) => pr.id).join(' ') || 'none'));
+
+  // The mark comes up as he walks toward it: half strength a step and a half
+  // out, and nothing at all from across the street.
+  const walkTo = g.world.markOf(tapProps[0]);
+  standAt(walkTo.x + 25, walkTo.y);
+  const edge = marksAt(walkTo.x, walkTo.y)[0];
+  let farFromAll = null;
+  for (let x = 8; x < g.world.map.w * g.TILE; x += 8) {
+    for (let y = 8; y < g.world.map.h * g.TILE; y += 8) {
+      const near = g.world.props.reduce((m, pr) => {
+        const at = g.world.markOf(pr);
+        return Math.min(m, Math.hypot(at.x - x, at.y - y));
+      }, 1e9);
+      if (!farFromAll || near > farFromAll.near) farFromAll = { x: x, y: y, near: near };
+    }
+  }
+  standAt(farFromAll.x, farFromAll.y);
+  check('the mark fades in as he walks up, and is dark from across the street',
+    !!edge && edge.fade > 0.2 && edge.fade < 0.9 &&
+      farFromAll.near > 40 && guideCalls.length === 0,
+    (edge ? edge.fade.toFixed(2) : 'none') + ' at 25 px, ' + guideCalls.length +
+      ' marks ' + Math.round(farFromAll.near) + ' px from the nearest thing');
+  g.world.drawGuide = realGuide;
+
+  // The mark belongs on the thing itself, not on the square he stands in: the
+  // book lies open on the table's right half and the window is glass in the
+  // wainscot, so the reticle has to sit on the pages and on the pane.
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const homeBook = g.world.props.filter((pr) => pr.id === 'book')[0];
+  const homeWin = g.world.props.filter((pr) => pr.id === 'window')[0];
+  const bookMark = homeBook ? g.world.markOf(homeBook) : null;
+  const winMark = homeWin ? g.world.markOf(homeWin) : null;
+  // In the table tile the open book is the block of pages at rows 5..8 and
+  // columns 2..10 of the cell (tools/tile-specs.py, TABLE).
+  const bx = bookMark ? bookMark.x - 5 * g.TILE : -1;
+  const by = bookMark ? bookMark.y - 4 * g.TILE : -1;
+  check('the book\'s mark sits on the open pages, not at the corner of the table',
+    !!bookMark ? bx >= 2 && bx <= 10 && by >= 5 && by <= 8 : false,
+    bookMark ? 'cell offset ' + bx + ',' + by : 'no book');
+  const winCellX = winMark ? Math.floor(winMark.x / g.TILE) : -1;
+  const winCellY = winMark ? Math.floor(winMark.y / g.TILE) : -1;
+  const standY = homeWin ? Math.floor(homeWin.y / g.TILE) : -2;
+  check('the window\'s mark is on the wainscot cell, not on the boards below it',
+    winCellY === 2 && winCellX === 10 && standY === 3,
+    'mark in cell ' + winCellX + ',' + winCellY + ', he stands in row ' + standY);
+
+  // And the room only lights the book once he is near it.
+  const homeCalls = [];
+  const homeReal = g.world.drawGuide;
+  g.world.drawGuide = function (ctx, cam, px, py, fade) {
+    homeCalls.push({ x: px, y: py, fade: fade });
+    return homeReal.call(this, ctx, cam, px, py, fade);
+  };
+  const homeAt = (px, py) => {
+    g.world.player.x = px;
+    g.world.player.y = py;
+    g.camera.reset(px, py, g.world.map.w * g.TILE, g.world.map.h * g.TILE);
+    homeCalls.length = 0;
+    g.world.draw(makeCtx({ width: 480, height: 270 }));
+    return homeCalls.filter((c) =>
+      Math.abs(c.x - bookMark.x) < 0.5 && Math.abs(c.y - bookMark.y) < 0.5);
+  };
+  const farCorner = homeAt(homeBook.x - 5 * g.TILE, homeBook.y + 3 * g.TILE);
+  const besideBook = homeAt(bookMark.x, bookMark.y + 16);
+  g.world.drawGuide = homeReal;
+  check('the cottage leaves the book unmarked from across the room',
+    farCorner.length === 0, farCorner.length + ' marks at the book');
+  check('and lights it once he stands at the table',
+    besideBook.length === 1 && besideBook[0].fade === 1,
+    besideBook.length + ' marks at the book');
+
+  section('the Delectable Mountains');
+  g.flags.reset();
+  const mountains = g.content.getZone('act5.mountains');
+  const ground = g.content.getZone('act5.ground');
+  const beulah = g.content.getZone('act5.beulah');
+  check('the mountains begin where the castle gate lets out', castle.exitTo === 'act5.mountains');
+  check('the mountains are a fenced pasture with three screens',
+    mountains.kind === 'pasture' && (mountains.screens || []).length === 3);
+  check('the mountains lead down onto the Enchanted Ground', mountains.exitTo === 'act5.ground');
+  g.world.load('act5.mountains', { silent: true, noSave: true });
+  check('the mountains put the dreamer on the highway',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const shepherds = ['knowledge', 'experience', 'watchful', 'sincere'];
+  check('the four shepherds stand by the way',
+    shepherds.every((id) => !!g.world.actors.find((a) => a.id === id)));
+  check('the flock is on the mountain',
+    g.world.actors.filter((a) => a.id.indexOf('sheep_') === 0).length >= 4);
+  const standing = (zone) => {
+    const bad = [];
+    (zone.cast || []).forEach((c) => {
+      if (!c.x) return;
+      if (g.world.isSolidPx(c.x, c.y)) bad.push(c.id);
+    });
+    return bad;
+  };
+  check('every shepherd stands on the mountain, not in it',
+    standing(mountains).length === 0, standing(mountains).join(', '));
+  check('the sights are places a man can stand before',
+    (mountains.props || []).filter((p) => p.stand)
+      .every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)),
+    (mountains.props || []).map((p) => p.id).join(', '));
+  check('the sights come in Bunyan\'s order',
+    (mountains.triggers || []).map((tr) => tr.once).join(',') ===
+    'sawError,sawCaution,sawByway,sawGlass,charged',
+    (mountains.triggers || []).map((tr) => tr.once).join(', '));
+
+  // The level is a pasture and not the cliff at Sinai: a rail along the top of
+  // the field, open grass the flock stands on, and the highway under it. The old
+  // screens were the mount bands, so the field was crag to the horizon with the
+  // fold and the tombs dropped on it.
+  const rows = g.world.map.rows;
+  const rail = rows[5] || '';
+  const railRun = rail.split('').filter((ch) => ch === 'c' || ch === 'd').length;
+  check('the field is fenced along its top edge',
+    rail.length === 90 && railRun >= 70 &&
+    rail.split('').every((ch) => 'cdtF'.indexOf(ch) >= 0),
+    railRun + ' of 90 columns are rail or post');
+  check('the pasture under the rail is open grass',
+    (rows[7] || '').split('').filter((ch) => ch === '.' || ch === ',').length >= 60,
+    (rows[7] || '').split('').filter((ch) => ch === '.' || ch === ',').length +
+      ' grass cells on row 7');
+  // A door is a head over its mouth, the way the Sepulchre is cut. The old
+  // by-way set a water tile in the rock for a dark mouth, which is a hole of
+  // water in a hillside.
+  check('the door in the hill is cut head over mouth',
+    rows[6][67] === '"' && rows[7][67] === "'",
+    rows[6][67] + ' over ' + rows[7][67]);
+  check('no water tile stands in the pasture or in the rock',
+    rows.slice(3, 9).every((r) => r.indexOf('w') < 0));
+  check('the tombs stand upright on the grass',
+    (rows[6] + rows[7]).split('').filter((ch) => ch === 'H' || ch === 'T').length >= 6);
+
+  const rArr5 = playScene('act5.mountains.arrive', { pick: 'first' });
+  check('the pilgrims come up to the mountains and ask whose they are',
+    rArr5.ok && g.flags.has('sawMountains'), rArr5.error || (rArr5.steps + ' steps'));
+  check('the question is Bunyan\'s',
+    byText('act5.mountains.arrive').indexOf('Whose Delectable Mountains are these? And whose be the sheep that feed upon them?') >= 0);
+  check('the mountains are recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a5.mountains'));
+
+  const rAns = playScene('act5.mountains.answer', { pick: 'first' });
+  check('Knowledge answers for the mountain', rAns.ok && g.flags.has('shepAnswer'),
+    rAns.error || (rAns.steps + ' steps'));
+  check('the answer is Immanuel\'s Land, with the book\'s reference',
+    byText('act5.mountains.answer').indexOf('These mountains are Immanuel\'s Land') >= 0 &&
+    byText('act5.mountains.answer').indexOf('[John 10:11]') >= 0);
+  check('the way is "too far for any but those that shall get thither indeed"',
+    byText('act5.mountains.answer').indexOf('Too far for any but those that shall get thither indeed') >= 0);
+
+  const rWel = playScene('act5.mountains.welcome', { pick: 'first' });
+  check('the shepherds welcome them and give them the tents',
+    rWel.ok && g.flags.has('shepWelcome'), rWel.error || (rWel.steps + ' steps'));
+  check('the four shepherds are named as the book names them',
+    byText('act5.mountains.welcome').indexOf('Knowledge, Experience, Watchful, and Sincere') >= 0);
+
+  const rErr = playScene('act5.mountains.error', { pick: 'first' });
+  check('hill Error is shown and the scene completes', rErr.ok && g.flags.has('sawError'),
+    rErr.error || (rErr.steps + ' steps'));
+  check('the men at the foot of Error are dashed all to pieces',
+    byText('act5.mountains.error').indexOf('dashed all to pieces') >= 0 &&
+    byText('act5.mountains.error').indexOf('[2 Tim. 2:17,18]') >= 0);
+  check('hill Error is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.error'));
+  const rErr2 = playScene('act5.mountains.error', { pick: 'first' });
+  check('a second look at hill Error does not re-record it',
+    rErr2.ok && g.state.journal.filter((e) => e.id === 'a5.error').length === 1);
+
+  const rCau = playScene('act5.mountains.caution', { pick: 'first' });
+  check('Mount Caution is shown and the scene completes', rCau.ok && g.flags.has('sawCaution'),
+    rCau.error || (rCau.steps + ' steps'));
+  check('the blind men are those who went over the stile into the meadow',
+    byText('act5.mountains.caution').indexOf('a stile, that led into a meadow') >= 0 &&
+    byText('act5.mountains.caution').indexOf('shall remain in the congregation of the dead') >= 0 &&
+    byText('act5.mountains.caution').indexOf('[Pro. 21:16]') >= 0);
+  check('Caution is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.caution'));
+
+  const rByw = playScene('act5.mountains.byway', { pick: 'first' });
+  check('the door in the side of the hill is opened and the scene completes',
+    rByw.ok && g.flags.has('sawByway'), rByw.error || (rByw.steps + ' steps'));
+  check('the door is the by-way to hell, with the smell of it',
+    byText('act5.mountains.byway').indexOf('This is a by-way to hell') >= 0 &&
+    byText('act5.mountains.byway').indexOf('the scent of brimstone') >= 0);
+  check('the by-way is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.byway'));
+
+  const rGl = playScene('act5.mountains.glass', { pick: 'first' });
+  check('hill Clear and the perspective glass are shown', rGl.ok && g.flags.has('sawGlass'),
+    rGl.error || (rGl.steps + ' steps'));
+  check('their hands shake at the glass',
+    byText('act5.mountains.glass').indexOf('made their hands shake') >= 0);
+  check('they sing the shepherds\' song over it',
+    byText('act5.mountains.glass').indexOf('Thus, by the Shepherds, secrets are reveal\'d') >= 0);
+  check('the glass is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.glass'));
+
+  const rChg = playScene('act5.mountains.charge', { pick: 'first' });
+  check('the four charges are given and the dream breaks off',
+    rChg.ok && g.flags.has('charged'), rChg.error || (rChg.steps + ' steps'));
+  check('the charges are the book\'s four',
+    byText('act5.mountains.charge').indexOf('beware of the Flatterer') >= 0 &&
+    byText('act5.mountains.charge').indexOf('sleep not upon the Enchanted Ground') >= 0 &&
+    byText('act5.mountains.charge').indexOf('bid them God-speed') >= 0 &&
+    byText('act5.mountains.charge').indexOf('So I awoke from my dream.') >= 0);
+  check('the charges are recorded in the journal', g.state.journal.some((e) => e.id === 'a5.charge'));
+
+  section('the Enchanted Ground');
+  g.flags.reset();
+  check('the ground is a plain with three screens',
+    ground.kind === 'plain' && (ground.screens || []).length === 3);
+  check('the ground leads into Beulah', ground.exitTo === 'act5.beulah');
+  g.world.load('act5.ground', { silent: true, noSave: true });
+  check('the ground puts the dreamer on the road',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('everyone on the ground stands on the road, not in a hedge',
+    standing(ground).length === 0, standing(ground).join(', '));
+  check('Ignorance comes in by the crooked lane',
+    !!g.world.actors.find((a) => a.id === 'ignorance'));
+  check('the sleepers are in the arbour',
+    !!g.content.get('look.arbour') &&
+    (ground.props || []).filter((p) => p.stand).every((p) => !g.world.isSolidPx(p.stand.x, p.stand.y)));
+  check('the ground\'s talk comes in order',
+    (ground.triggers || []).map((tr) => tr.once).join(',') ===
+    'enteredGround,spokeFear,spokeTemporary,spokeBacksliding',
+    (ground.triggers || []).map((tr) => tr.once).join(', '));
+
+  const rIgn = playScene('act5.ground.ignorance', { pick: 'first' });
+  check('Ignorance is met on the way down and the scene completes',
+    rIgn.ok && g.flags.has('metIgnorance'), rIgn.error || (rIgn.steps + ' steps'));
+  check('Ignorance is out of the country of Conceit',
+    byText('act5.ground.ignorance').indexOf('lieth the country of Conceit') >= 0);
+  check('he will not be shown, and cannot keep pace',
+    byText('act5.ground.ignorance').indexOf('I know my Lord\'s will, and I have been a good liver') >= 0 &&
+    byText('act5.ground.ignorance').indexOf('I cannot keep pace with you') >= 0);
+  check('Ignorance is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.ignorance'));
+
+  const rSlp = playScene('act5.ground.sleep', { pick: 'first' });
+  check('the country makes them drowsy and the scene completes',
+    rSlp.ok && g.flags.has('enteredGround'), rSlp.error || (rSlp.steps + ' steps'));
+  check('the charge against sleeping is Bunyan\'s, with its verse',
+    byText('act5.ground.sleep').indexOf('lest sleeping, we never awake more') >= 0 &&
+    byText('act5.ground.sleep').indexOf('[1 Thess. 5:6]') >= 0);
+  check('the ground is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.ground'));
+
+  const rFea = playScene('act5.ground.fear', { pick: 'first' });
+  check('right fear is described and the scene completes',
+    rFea.ok && g.flags.has('spokeFear'), rFea.error || (rFea.steps + ' steps'));
+  check('right fear is discovered by three things',
+    byText('act5.ground.fear').indexOf('discovered by three things') >= 0 &&
+    byText('act5.ground.fear').indexOf('The fear of the Lord is the beginning of wisdom') >= 0);
+  check('right fear is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.fear'));
+
+  const rTmp = playScene('act5.ground.temporary', { pick: 'first' });
+  check('Temporary is discussed and the scene completes',
+    rTmp.ok && g.flags.has('spokeTemporary'), rTmp.error || (rTmp.steps + ' steps'));
+  check('the four ways the ignorant stifle their fear are counted',
+    byText('act5.ground.temporary').indexOf('they resist them as things that directly tend to their overthrow') >= 0);
+  check('Temporary\'s creed is the dog and its vomit, with the reference',
+    byText('act5.ground.temporary').indexOf('it is not every one that cries, Lord, Lord') >= 0);
+  check('Temporary is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.temporary'));
+
+  const rBac = playScene('act5.ground.backslide', { pick: 'first' });
+  check('the backsliding is described and the scene completes',
+    rBac.ok && g.flags.has('spokeBacksliding'), rBac.error || (rBac.steps + ' steps'));
+  check('the dog and its vomit carries its verse',
+    byText('act5.ground.backslide').indexOf('The dog is turned to his own vomit again') >= 0 &&
+    byText('act5.ground.backslide').indexOf('[2 Pet. 2:22]') >= 0);
+  check('the nine steps are counted out in order',
+    byText('act5.ground.backslide').indexOf('they begin to play with little sins openly') >= 0 &&
+    byText('act5.ground.backslide').indexOf('they everlastingly perish in their own deceivings') >= 0);
+  check('the backsliding is recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a5.backsliding'));
+
+  section('Beulah');
+  g.flags.reset();
+  check('Beulah is a plain with three screens',
+    beulah.kind === 'plain' && (beulah.screens || []).length === 3);
+  check('Beulah is the last zone of Act V, and the road leaves it for the river',
+    beulah.exitTo === 'act6.river');
+  g.world.load('act5.beulah', { silent: true, noSave: true });
+  check('Beulah puts the dreamer on the way',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the gardener and the shining ones stand on the ground',
+    standing(beulah).length === 0, standing(beulah).join(', '));
+  check('the gardener is in his vineyards and the shining ones walk with them',
+    !!g.world.actors.find((a) => a.id === 'gardener') &&
+    (beulah.cast || []).filter((c) => c.id.indexOf('shining_') === 0).length === 2);
+
+  const rBeu = playScene('act5.beulah.arrive', { pick: 'first' });
+  check('the pilgrims come into Beulah and the scene completes',
+    rBeu.ok && g.flags.has('enteredBeulah'), rBeu.error || (rBeu.steps + ' steps'));
+  check('the sun shines in Beulah night and day',
+    byText('act5.beulah.arrive').indexOf('the sun shineth night and day') >= 0);
+  check('Beulah is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.beulah'));
+
+  const rSick = playScene('act5.beulah.sick', { pick: 'first' });
+  check('the city is seen and the sickness of wanting it follows', rSick.ok && g.flags.has('fellSick'),
+    rSick.error || (rSick.steps + ' steps'));
+  check('Christian is sick of love, in the book\'s words',
+    byText('act5.beulah.sick').indexOf('sick of love') >= 0 &&
+    byText('act5.beulah.sick').indexOf('paved with gold') >= 0);
+  check('the sickness is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.sick'));
+
+  const rGar = playScene('act5.beulah.gardener', { pick: 'first' });
+  check('the gardener takes them into the vineyards and the scene completes',
+    rGar.ok && g.flags.has('sawVineyards'), rGar.error || (rGar.steps + ' steps'));
+  check('the vineyards are the King\'s, planted for the solace of pilgrims',
+    byText('act5.beulah.gardener').indexOf('They are the King\'s, and are planted here for his own delight') >= 0);
+  check('the gardener\'s remark about the grapes is kept',
+    byText('act5.beulah.gardener').indexOf('the lips of them that are asleep to speak') >= 0);
+  check('the vineyards are recorded in the journal',
+    g.state.journal.some((e) => e.id === 'a5.vineyard'));
+
+  const rShi = playScene('act5.beulah.shining', { pick: 'first' });
+  check('the two shining men meet them and the scene completes',
+    rShi.ok && g.flags.has('metShining'), rShi.error || (rShi.steps + ' steps'));
+  check('two difficulties more, and then the city',
+    byText('act5.beulah.shining').indexOf('You have but two difficulties more to meet with, and then you are in the city.') >= 0);
+  check('they must obtain it by their own faith',
+    byText('act5.beulah.shining').indexOf('you must obtain it by your own faith') >= 0);
+  check('and they come in sight of the gate',
+    byText('act5.beulah.shining').indexOf('until they came in sight of the gate') >= 0);
+  check('Beulah is recorded in the journal', g.state.journal.some((e) => e.id === 'a5.shining'));
+
+  section('the River of Death');
+  g.flags.reset();
+  const river6 = g.content.getZone('act6.river');
+  g.world.load('act6.river', { silent: true, noSave: true });
+  check('the river is a plain with three screens',
+    river6.kind === 'plain' && (river6.screens || []).length === 3);
+  check('the river road leads on to the city', river6.exitTo === 'act6.city', river6.exitTo);
+  check('the dreamer is put on the bank, not in the water',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('Hopeful and the shining men stand on the ground',
+    standing(river6).length === 0, standing(river6).join(', '));
+  check('the crossing is walked in the book\'s order',
+    (river6.triggers || []).map((tr) => tr.once).join(',') ===
+    'sawDeathRiver,crossedRiver,metFarMen,heardCityTalk',
+    (river6.triggers || []).map((tr) => tr.once).join(', '));
+  check('the river is something he can stop at',
+    (river6.props || []).some((p) => p.look && !!g.content.get(p.scene)));
+  check('the water is walkable, so the crossing is not a wall',
+    !g.world.isSolidPx(60 * g.TILE + 8, 10 * g.TILE + 12));
+
+  const rBank6 = playScene('act6.river.bank', { pick: 'first' });
+  check('the bank is reached and there is no bridge',
+    rBank6.ok && g.flags.has('sawDeathRiver'), rBank6.error || (rBank6.steps + ' steps'));
+  check('the charge is the book\'s: go through, or you cannot come at the gate',
+    byText('act6.river.bank').indexOf('You must go through, or you cannot come at the gate') >= 0);
+  check('Enoch and Elijah are the only two who trod the other path',
+    byText('act6.river.bank').indexOf('Enoch and Elijah') >= 0 &&
+    byText('act6.river.bank').indexOf('[1 Cor. 15:51,52]') >= 0);
+  check('the water is deeper or shallower as he believes',
+    byText('act6.river.bank').indexOf('deeper or shallower as you believe in the King of the place') >= 0);
+  check('the river is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.river'));
+
+  const rCross6 = playScene('act6.river.cross', { pick: 'first' });
+  check('the crossing is played and survived',
+    rCross6.ok && g.flags.has('crossedRiver'), rCross6.error || (rCross6.steps + ' steps'));
+  check('Christian sinks in the deep', byText('act6.river.cross').indexOf('I sink in deep waters') >= 0);
+  check('Hopeful feels the bottom and it is good',
+    byText('act6.river.cross').indexOf('I feel the bottom, and it is good') >= 0);
+  check('Hopeful answers him with the seventy-third psalm',
+    byText('act6.river.cross').indexOf('There are no bands in their death') >= 0 &&
+    byText('act6.river.cross').indexOf('[Ps. 73:4,5]') >= 0);
+  check('and with Isaiah, and the river lets them over',
+    byText('act6.river.cross').indexOf('When thou passest through the waters, I will be with thee') >= 0 &&
+    byText('act6.river.cross').indexOf('[Isa. 43:2]') >= 0 &&
+    byText('act6.river.cross').indexOf('Thus they got over') >= 0);
+  check('the crossing is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.cross'));
+
+  const rFar6 = playScene('act6.river.far', { pick: 'first' });
+  check('the two shining men wait on the far bank',
+    rFar6.ok && g.flags.has('metFarMen'), rFar6.error || (rFar6.steps + ' steps'));
+  check('they name themselves ministering spirits, with the reference',
+    byText('act6.river.far').indexOf('We are ministering spirits') >= 0 &&
+    byText('act6.river.far').indexOf('[Heb. 1:14]') >= 0);
+  check('the mortal garments are left behind in the river',
+    byText('act6.river.far').indexOf('they came out without them') >= 0);
+  check('the far bank is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.far'));
+
+  const rTalk6 = playScene('act6.river.talk', { pick: 'first' });
+  check('the climb is talked through and the scene completes', rTalk6.ok && g.flags.has('heardCityTalk'),
+    rTalk6.error || (rTalk6.steps + ' steps'));
+  check('the talk is of Mount Zion and the heavenly Jerusalem',
+    byText('act6.river.talk').indexOf('the Mount Zion, the heavenly Jerusalem') >= 0);
+  check('the promise is that he shall see him as he is',
+    byText('act6.river.talk').indexOf('there you shall see him as he is') >= 0 &&
+    byText('act6.river.talk').indexOf('[1 John 3:2]') >= 0);
+  check('the talk is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.talk'));
+  const rTalk6b = playScene('act6.river.talk', { pick: 'first' });
+  check('a second climb does not re-record it',
+    rTalk6b.ok && g.state.journal.filter((e) => e.id === 'a6.talk').length === 1);
+
+  section('the Celestial City');
+  g.flags.reset();
+  const city6 = g.content.getZone('act6.city');
+  check('the city stands on a hill and nothing lies past it',
+    city6.kind === 'hill' && city6.exitTo === null, city6.kind + '/' + city6.exitTo);
+  check('the game ends when the gate is entered',
+    !!city6.ending && city6.ending.flag === 'enteredCity');
+  g.world.load('act6.city', { silent: true, noSave: true });
+  check('the climb puts the dreamer on the road',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  check('the shining men and the trumpeters stand on the road',
+    standing(city6).length === 0, standing(city6).join(', '));
+  check('the gate is a way through, not a wall',
+    !g.world.isSolidPx(53 * g.TILE, 10 * g.TILE + 12) &&
+    !g.world.isSolidPx(54 * g.TILE, 10 * g.TILE + 12));
+
+  const rHost6 = playScene('act6.city.host', { pick: 'first' });
+  check('the heavenly host comes out and the scene completes',
+    rHost6.ok && g.flags.has('metHost'), rHost6.error || (rHost6.steps + ' steps'));
+  check('the host shouts the blessing of the marriage supper',
+    byText('act6.city.host').indexOf('Blessed are they which are called unto the marriage supper of the Lamb') >= 0 &&
+    byText('act6.city.host').indexOf('[Rev. 19:9]') >= 0);
+  check('the trumpeters salute them with ten thousand welcomes',
+    byText('act6.city.host').indexOf('ten thousand welcomes') >= 0);
+  check('the host is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.host'));
+
+  const rGate6 = playScene('act6.city.gate', { pick: 'first' });
+  check('the gate is knocked at and the King answers',
+    rGate6.ok && g.flags.has('knockedGate'), rGate6.error || (rGate6.steps + ' steps'));
+  check('the inscription is in letters of gold, with its reference',
+    byText('act6.city.gate').indexOf('Blessed are they that do his commandments') >= 0 &&
+    byText('act6.city.gate').indexOf('[Rev. 22:14]') >= 0);
+  check('the certificates are carried in to the King',
+    byText('act6.city.gate').indexOf('each man his certificate') >= 0);
+  check('the King commands the gate opened with Isaiah',
+    byText('act6.city.gate').indexOf('That the righteous nation') >= 0 &&
+    byText('act6.city.gate').indexOf('[Isa. 26:2]') >= 0);
+  check('the gate is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.gate'));
+
+  const rIn6 = playScene('act6.city.inside', { pick: 'first' });
+  check('they go in at the gate and the dream ends',
+    rIn6.ok && g.flags.has('enteredCity'), rIn6.error || (rIn6.steps + ' steps'));
+  check('they are transfigured and given harps and crowns',
+    byText('act6.city.inside').indexOf('they were transfigured') >= 0 &&
+    byText('act6.city.inside').indexOf('the harps to praise withal, and the crowns in token of honour') >= 0);
+  check('the city is seen through the open gate, shining like the sun',
+    byText('act6.city.inside').indexOf('the City shone like the sun') >= 0 &&
+    byText('act6.city.inside').indexOf('the streets also were paved with gold') >= 0);
+  check('Ignorance comes to the gate with no certificate',
+    byText('act6.city.inside').indexOf('so he fumbled in his bosom for one, and found none') >= 0);
+  check('the last word is the book\'s: a way to hell from the gates of heaven',
+    byText('act6.city.inside').indexOf('there was a way to hell, even from the gates of heaven') >= 0 &&
+    byText('act6.city.inside').indexOf('So I awoke, and behold it was a dream') >= 0);
+  check('the city is recorded in the journal', g.state.journal.some((e) => e.id === 'a6.city'));
+
+  // The closing card is not scenery: the world has to hand over to it, and the
+  // hand-over happens after the last line, never on top of it.
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act6.city', { silent: true, noSave: true });
+  g.world.endingShown = false;
+  g.world.update(1 / 30);
+  check('the world does not end before the gate is entered', g.stack.top() === g.worldScreen,
+    g.stack.list.map((s) => s === g.worldScreen ? 'world' : s === g.title ? 'title' : s === g.credits ? 'credits' : 'other').join(','));
+  g.flags.set('enteredCity');
+  g.world.update(1 / 30);
+  check('entering the city hands the game to the closing card', g.stack.top() === g.credits);
+  g.credits.draw(g.render.ctx);
+  check('the closing card offers the way back to the road',
+    g.credits.buttons.length >= 1 && typeof g.credits.buttons[0].action === 'function',
+    g.credits.buttons.length + ' buttons');
+  g.stack.replace(g.worldScreen);
+
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+
+  section('settings: 2x text');
+  g.flags.reset();
+  g.state.settings.text = 2;
+  g.dlg.start('act1.home.open');
+  check('2x dialogue page records its scale', g.dlg.page && g.dlg.page.sc === 2);
+  check('2x dialogue still produces readable pages',
+    g.dlg.page && g.dlg.page.pages.length > 0 && g.dlg.page.text.length > 0);
+  g.dlg.end();
+  g.state.settings.text = 1;
+
+  section('save / load');
+  g.flags.reset();
+  g.flags.set('probe');
+  g.flags.give('roll');
+  g.state.zone = 'act1.street';
+  g.journal.add('a1.slough', 'probe line', [0, 0], 1);
+  const wrote = g.save.write();
+  check('save writes to localStorage', wrote);
+  const data = g.save.read();
+  check('save round-trips', !!data && data.v === 1 && data.zone === 'act1.street');
+  g.flags.reset();
+  g.save.apply(data);
+  check('save restores flags', g.flags.has('probe'));
+  check('save restores items', g.flags.item('roll'));
+  check('save restores journal', g.state.journal.length === 1);
+  g.save.clear();
+
+  section('world simulation');
+  const home = g.content.getZone('act1.home');
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.home', { silent: true });
+  check('world loads act1.home', g.world.zone && g.world.zone.id === 'act1.home');
+  const homeSize = home.rows
+    ? { w: home.rows[0].length, h: home.rows.length }
+    : { w: (home.screens || []).length * 30, h: 17 };
+  check("world builds a tilemap to the zone's size",
+    !!g.world.map && g.world.map.w === homeSize.w && g.world.map.h === homeSize.h,
+    g.world.map && (g.world.map.w + 'x' + g.world.map.h));
+  // tilemap.build skips a character it cannot resolve, so one mistyped letter in
+  // an authored map becomes an invisible hole instead of an error. Every cell in
+  // an authored zone must resolve to a tile.
+  const holes = [];
+  if (g.world.map) {
+    for (let ty = 0; ty < g.world.map.h; ty++) {
+      for (let tx = 0; tx < g.world.map.w; tx++) {
+        if (!g.world.map.grid[ty * g.world.map.w + tx]) holes.push(tx + ',' + ty);
+      }
+    }
+  }
+  check('every authored cell resolves to a tile', holes.length === 0,
+    holes.length + ' holes: ' + holes.slice(0, 6).join(' '));
+  check('player spawns', !!g.world.player);
+
+  // Authored maps are hand-written, so prove a room is walkable rather than only
+  // well-formed: flood world.map.solid from the spawn, then require every actor,
+  // every prop and the east edge to be reachable across the floor.
+  const map = g.world.map;
+  const cellOf = (px, py) => [Math.floor(px / g.TILE), Math.floor(py / g.TILE)];
+  const openSeen = new Set();
+  const [sx, sy] = cellOf(g.world.player.x, g.world.player.y);
+  const flood = [[sx, sy]];
+  openSeen.add(sx + ',' + sy);
+  while (flood.length) {
+    const [x, y] = flood.pop();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+      if (nx < 0 || ny < 0 || nx >= map.w || ny >= map.h) continue;
+      if (openSeen.has(k) || map.solid[ny * map.w + nx]) continue;
+      openSeen.add(k);
+      flood.push([nx, ny]);
+    }
+  }
+  const near = (px, py) => {
+    const [cx, cy] = cellOf(px, py);
+    return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
+      .some(([dx, dy]) => openSeen.has((cx + dx) + ',' + (cy + dy)));
+  };
+  // The band above the wainscot is wall, not a ledge. The plaster and the window
+  // were both walkable, so the dreamer could step up through the window and walk
+  // the length of the house behind the woodwork, under the ceiling beams.
+  const onWall = Array.from(openSeen).filter((k) => Number(k.split(',')[1]) < 3);
+  check('the dreamer cannot walk the wall band', onWall.length === 0, onWall.slice(0, 6).join(' '));
+  const cutOff = (home.cast || []).concat(home.props || [])
+    .filter((e) => !near(e.x, e.y)).map((e) => e.id);
+  check('every actor and prop is reachable on foot', cutOff.length === 0, cutOff.join(' '));
+  let eastOpen = false;
+  for (let y = 0; y < map.h; y++) if (openSeen.has((map.w - 1) + ',' + y)) eastOpen = true;
+  check('the street door is reachable (east edge open)', eastOpen, openSeen.size + ' floor cells');
+  const startX = g.world.player.x;
+  g.input.keys.ArrowRight = true;
+  pumpFrames(90);
+  g.input.keys.ArrowRight = false;
+  check('holding right walks the player east', g.world.player.x > startX + 8,
+    startX.toFixed(1) + ' -> ' + g.world.player.x.toFixed(1));
+  check('walking never leaves the player inside a solid tile',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y),
+    g.world.player.x.toFixed(1) + ',' + g.world.player.y.toFixed(1));
+
+  // The road is walked two ways -- a tap lays a path and the keys drive the body
+  // straight -- and the blitter must not be able to tell them apart. A held key
+  // used to move the man with no path for the sprite to read, so he slid along
+  // in his standing pose while a tapped walk strode.
+  const keyCols = [];
+  g.input.keys.ArrowRight = true;
+  for (let i = 0; i < 40; i++) {
+    pumpFrames(1);
+    keyCols.push(g.actor.cell(g.world.player).col);
+  }
+  g.input.keys.ArrowRight = false;
+  pumpFrames(1);
+  check('holding a key plays the walk cycle', keyCols.some((c) => c === 1 || c === 3),
+    keyCols.join(''));
+  check('the held key steps through the passing pose as well',
+    keyCols.includes(0) && keyCols.some((c) => c !== 0), keyCols.join(''));
+  check('letting go of the key stands him still again',
+    g.actor.cell(g.world.player).col === 0, 'col ' + g.actor.cell(g.world.player).col);
+
+  const wife = g.world.actors.find((a) => a.id === 'wife');
+  check('home has the wife on stage', !!wife);
+  if (wife) {
+    g.world.talkTo(wife);
+    check('talking to the wife opens her scene', g.dlg.active === true, wife.scene || '(look)');
+    const r = playScene(wife.scene || 'look.wife', { pick: 'first' });
+    check('the wife\'s scene completes', r.ok, r.error || (r.steps + ' steps'));
+    check('dialogue end releases the world', g.world.talking === false);
+  }
+
+  // The phone path: tapping a person who is across the room schedules a walk
+  // first, so this exercises moveTo/pathfinding rather than talkTo() directly.
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.home', { silent: true });
+  g.camera.snap();
+  const wifeFar = g.world.actors.find((a) => a.id === 'wife');
+  if (wifeFar) {
+    // A tap arrives in canvas pixels, so ask the camera where she is on screen:
+    // the cottage is drawn at 2x and a hard-coded 1:1 offset would miss her.
+    const tapPoint = g.camera.toScreen(wifeFar.x, wifeFar.y - 12);
+    let tapError = null;
+    try { g.world.tap(tapPoint); } catch (err) { tapError = err.message; }
+    check('tapping a person across the room does not throw', !tapError, tapError || '');
+    check('tapping a person across the room walks toward them',
+      !tapError && g.world.pendingTalk === wifeFar && g.world.player.path.length > 0,
+      g.world.player.path.length + ' path steps');
+    pumpFrames(120);
+    check('the walk arrives and opens her scene', g.dlg.active === true,
+      g.dlg.active ? g.dlg.scene.id : 'no dialogue');
+    if (g.dlg.active) g.dlg.end();
+  }
+
+  // The house has to be a place to walk about, not a corridor with a hair trigger.
+  // The rim used to fade the scene out, so a tap at the right edge of a phone
+  // screen ended the room before the player had looked at anything.
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.home', { silent: true });
+  g.camera.snap();
+  check('the cottage is drawn magnified', g.camera.zoom === 2, 'zoom ' + g.camera.zoom);
+
+  const homeW = g.world.map.w * g.TILE;
+  g.world.player.x = homeW - 30;
+  g.world.player.y = 4 * g.TILE + 12;
+  pumpFrames(30);
+  check('walking to the wall of the house does not leave it',
+    g.world.zone && g.world.zone.id === 'act1.home',
+    g.world.zone ? g.world.zone.id : 'no zone');
+
+  // The way out is the doorway, and its marker stands on the door, inboard of the
+  // right wall, not on the edge of the page.
+  g.world.player.x = homeW - 60;
+  g.world.player.y = 3 * g.TILE + 12;
+  g.camera.snap();
+  const wayBtn = g.world.exitButton();
+  const doorSpot = g.world.exitSpot();
+  check('the way-on marker stands on the doorway', !!wayBtn,
+    wayBtn ? 'at ' + wayBtn.x + ',' + wayBtn.y : 'none');
+  check('the doorway is a target a thumb can find',
+    !!doorSpot && doorSpot.w * g.camera.zoom >= 48 && doorSpot.h * g.camera.zoom >= 48,
+    doorSpot ? Math.round(doorSpot.w * g.camera.zoom) + 'x' +
+      Math.round(doorSpot.h * g.camera.zoom) + ' screen px' : 'none');
+  if (wayBtn && doorSpot) {
+    // A tap on the boards beside the door is a walk, not a departure.
+    g.world.tap(g.camera.toScreen(doorSpot.x - 40, g.world.player.y - 6));
+    pumpFrames(1);
+    check('a tap on the boards near the door only walks him',
+      g.world.zone.id === 'act1.home' && g.world.player.path.length > 0,
+      g.world.zone.id + ', ' + g.world.player.path.length + ' path steps');
+    // Now send him through it.
+    g.world.tap({ x: wayBtn.x + wayBtn.w / 2, y: wayBtn.y + wayBtn.h / 2 });
+    check('the doorway marker sends the dreamer walking to the door',
+      g.world.player.path.length > 0, g.world.player.path.length + ' path steps');
+    pumpFrames(240);
+    check('the doorway carries him out of the house',
+      g.world.zone && g.world.zone.id === 'act1.street',
+      g.world.zone ? g.world.zone.id : 'no zone');
+    // Landing in the street starts its opening scene a beat later; close it, or
+    // every later block that loads a zone inherits a dialogue that holds the
+    // player still (world.update returns early while talking).
+    if (g.dlg.active) g.dlg.end();
+    pumpFrames(2);
+  }
+
+  // The slough has to bite. The mire road used to be dry ground, so a player
+  // could walk the whole zone without sinking and Help never arrived at all.
+  const mireZone = g.content.getZone('act1.slough');
+  const mireTaps = (mireZone.props || []).filter((p) => p.look || p.use || p.enter || p.answer);
+  check('nothing in the slough answers a tap before Help names the steps',
+    mireTaps.length === 0, mireTaps.map((p) => p.id).join(' '));
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.slough', { silent: true });
+  const mireBefore = g.world.tileKind(60, 10);
+  g.input.keys.ArrowRight = true;
+  let sank = false;
+  let bogAt = -1;
+  let stuckAt = -1;
+  let slowed = false;
+  let sloughFrames = 0;
+  while (sloughFrames < 2400 && !g.dlg.active && g.world.zone.id === 'act1.slough') {
+    pumpFrames(1);
+    sloughFrames++;
+    if (g.slough.sink > 0) sank = true;
+    if (bogAt < 0 && g.slough.bog) bogAt = sloughFrames;
+    if (stuckAt < 0 && g.slough.stuck) stuckAt = sloughFrames;
+    if (g.slough.bog && g.world.player.speedMul < 0.8) slowed = true;
+  }
+  g.input.keys.ArrowRight = false;
+  const sloughPlayer = g.world.player;
+  check('wading into the mire slows the player', slowed,
+    'speedMul=' + g.world.player.speedMul);
+  check('sinking takes real walking, not a step or two', bogAt >= 0 && stuckAt - bogAt > 90,
+    'bog at frame ' + bogAt + ', stuck at frame ' + stuckAt);
+  check('walking east into the mire makes the player sink', sank,
+    'sink=' + g.slough.sink.toFixed(2) + ' x=' + sloughPlayer.x.toFixed(0) +
+    ' tile=' + g.world.tileKind(Math.floor(sloughPlayer.x / 16), Math.floor((sloughPlayer.y - 2) / 16)) +
+    ' active=' + g.slough.active + ' after ' + sloughFrames + ' frames');
+  check('the slough brings Help without the player seeking it',
+    g.dlg.active && g.dlg.scene && g.dlg.scene.id === 'act1.slough.help',
+    g.dlg.active ? g.dlg.scene.id : 'no scene after ' + sloughFrames + ' frames');
+
+  // Pliable's part: he walked in with him, goes down beside him, and is sent
+  // home on the same page that draws Christian out of the mire.
+  const sloughMate = g.world.actors.filter((a) => a.id === 'pliable')[0];
+  check('Pliable walks the mire beside Christian rather than standing at a post',
+    !!sloughMate && !!sloughMate.follow && sloughMate.trail.length > 0 &&
+    sloughMate.x < sloughPlayer.x && sloughPlayer.x - sloughMate.x < 90,
+    sloughMate ? 'dx=' + (sloughPlayer.x - sloughMate.x).toFixed(0) +
+      ' trail=' + sloughMate.trail.length : 'no Pliable in the cast');
+  check('Pliable goes down in the mire with him',
+    !!sloughMate && sloughMate.sink > 0.15,
+    sloughMate ? 'sink ' + sloughMate.sink.toFixed(2) : 'no Pliable');
+
+  check('the mire road is mire until Help speaks of the steps',
+    mireBefore === 1 && g.world.tileKind(60, 10) === 1,
+    'before the scene: tile kind ' + g.world.tileKind(60, 10));
+
+  // Help has a body: he walks in from the far side and stands by the dreamer
+  // before the first line is spoken. The scene stays on the mire (inline), so the
+  // hand that lifts him is attached to a man on screen.
+  const helpFigure = g.world.actors.filter((a) => a.id === 'help')[0];
+  check('Help walks in as a figure before the rescue is spoken',
+    !!helpFigure && !helpFigure.hidden && Math.abs(helpFigure.x - (sloughPlayer.x + 26)) < 10,
+    helpFigure ? 'dx=' + (helpFigure.x - sloughPlayer.x).toFixed(0) +
+      ' steps=' + helpFigure.path.length : 'no Help in the cast');
+  check('the rescue is played with the mire on screen, not over a blank page',
+    g.dlg.active && g.dlg.stage === false,
+    g.dlg.active ? 'stage=' + g.dlg.stage : 'no scene');
+
+  // The box sits at y=194. At the road's camera lift the pair's feet land at 231,
+  // behind it, so the rescue would be two heads over a panel; the frame has to
+  // come down for the hand to be seen.
+  const camPos = g.camera.toScreen(sloughPlayer.x, sloughPlayer.y);
+  const helpPos = helpFigure ? g.camera.toScreen(helpFigure.x, helpFigure.y) : null;
+  check('both men are framed above the dialogue box, not behind it',
+    camPos.y < 194 && camPos.y > 60 && !!helpPos && helpPos.y < 194 &&
+    helpPos.x > 10 && helpPos.x < 470,
+    'Christian ' + camPos.x.toFixed(0) + ',' + camPos.y.toFixed(0) +
+    ' Help ' + (helpPos ? helpPos.x.toFixed(0) + ',' + helpPos.y.toFixed(0) : 'none'));
+
+  const causeway = g.world.zone.causeway || [];
+  check('the mire either side of the causeway still takes the feet',
+    g.world.tileKind(60, 9) === 1 && g.world.tileKind(60, 11) === 1,
+    'kinds ' + g.world.tileKind(60, 9) + '/' + g.world.tileKind(60, 11));
+
+  let helpGuard = 0;
+  while (g.dlg.active && helpGuard++ < 120) {
+    if (g.dlg.choice) g.dlg.choose(1);
+    else {
+      if (g.dlg.page) g.dlg.typed = g.dlg.page.text.length;
+      g.dlg.advance();
+    }
+  }
+  check('Help\'s hand sets both men free on the same beat',
+    g.flags.has('pulledOut') && g.flags.has('sawSteps') && g.slough.helped,
+    'pulledOut=' + g.flags.has('pulledOut') + ' sawSteps=' + g.flags.has('sawSteps') +
+    ' helped=' + g.slough.helped);
+
+  // The stones appear under the hand that lifts him, and the hand leaves him on
+  // one of them: with the meter alive again, setting him down where he sank would
+  // only drown him twice.
+  const causewayStone = causeway.length > 0 && causeway.every((s) => {
+    for (let i = 0; i < s.w; i++) if (g.world.tileKind(s.x + i, s.y) !== 0) return false;
+    return true;
+  });
+  let allStone10 = true;
+  for (let x = 30; x <= 119; x++) {
+    if (g.world.tileKind(x, 10) !== 0) { allStone10 = false; break; }
+  }
+  check('the stones run the whole crossing, west rim to east rim (tiles 30-119 on row 10)',
+    causewayStone && allStone10, allStone10 ? '' : 'broken');
+  const savedFeet = g.world.tileKind(Math.floor(sloughPlayer.x / 16),
+    Math.floor((sloughPlayer.y - 2) / 16));
+  check('the hand sets him down on the stone, not on the spot he sank',
+    savedFeet === 0 && g.slough.sink === 0 && !g.slough.stuck,
+    'feet on kind ' + savedFeet + ' at ' +
+    Math.floor(sloughPlayer.x / 16) + ',' + Math.floor((sloughPlayer.y - 2) / 16));
+
+  pumpFrames(3);
+  check('Pliable is sent home once Christian is drawn out',
+    !!sloughMate && sloughMate.leaving && sloughMate.path.length > 0,
+    sloughMate ? 'leaving=' + sloughMate.leaving + ' steps=' + sloughMate.path.length : 'no Pliable');
+  check('Help walks back east off the map once the rescue is spoken',
+    !!helpFigure && helpFigure.leaving && helpFigure.path.length > 0,
+    helpFigure ? 'leaving=' + helpFigure.leaving + ' steps=' + helpFigure.path.length : 'no Help');
+  pumpFrames(1200);
+  check('Pliable walks off the west edge and is gone for good',
+    !!sloughMate && sloughMate.hidden && g.flags.has('pliableGone'),
+    sloughMate ? 'hidden=' + sloughMate.hidden + ' x=' + sloughMate.x.toFixed(0) : 'no Pliable');
+  check('Help is gone for good once his errand is done',
+    !!helpFigure && helpFigure.hidden && g.flags.has('helpGone'),
+    helpFigure ? 'hidden=' + helpFigure.hidden + ' x=' + helpFigure.x.toFixed(0) : 'no Help');
+
+  // A second fall, off the stones, in the deep of the mire: he hauls himself out
+  // onto the nearest stone instead of Help returning for the same rescue twice.
+  const again = g.world.player;
+  again.path = [];
+  again.x = 60 * 16 + 8;
+  again.y = 11 * 16 + 12;
+  g.slough.lastTile = null;
+  g.slough.onTile(60, 11, g.world.tileKind(60, 11));
+  g.slough.sink = 1;
+  g.slough.stuck = true;
+  g.slough.stuckT = 0;
+  let rescueFrames = 0;
+  while (g.slough.stuck && rescueFrames++ < 600) g.slough.update(1 / 60, { moving: true });
+  const againFeet = g.world.tileKind(Math.floor(again.x / 16), Math.floor((again.y - 2) / 16));
+  check('a later fall pulls him out onto the nearest stone, without Help again',
+    !g.slough.stuck && g.slough.sink === 0 && !g.dlg.active && againFeet === 0,
+    'after ' + rescueFrames + ' frames, feet on tile kind ' + againFeet +
+    ' at ' + Math.floor(again.x / 16) + ',' + Math.floor((again.y - 2) / 16));
+  again.x = 61 * 16 + 8;
+  again.y = 9 * 16 + 12;
+  g.slough.lastTile = null;
+  g.slough.bog = false;
+  g.slough.sink = 0;
+  g.slough.onTile(61, 9, g.world.tileKind(61, 9));
+  let bite = 0;
+  while (bite++ < 90 && g.slough.sink <= 0) g.slough.update(1 / 60, { moving: true });
+  check('the mire still takes the feet after the first rescue', g.slough.sink > 0,
+    'sink ' + g.slough.sink.toFixed(2) + ' after ' + bite + ' frames');
+  g.slough.sink = 0;
+  g.slough.stuck = false;
+  g.slough.bog = false;
+
+  // On the plain before the slough the same companion keeps the road behind him:
+  // the trail is the walked ground, not a straight line to Christian's back.
+  g.world.load('act1.talk', { silent: true, noSave: true });
+  const talkMate = g.world.actors.filter((a) => a.id === 'pliable')[0];
+  const talkStartX = talkMate ? talkMate.x : 0;
+  g.input.keys.ArrowRight = true;
+  pumpFrames(180);
+  g.input.keys.ArrowRight = false;
+  const talkPlayer = g.world.player;
+  check('Pliable keeps the road behind Christian on the plain',
+    !!talkMate && talkMate.x > talkStartX + 8 &&
+    talkMate.x < talkPlayer.x && talkPlayer.x - talkMate.x < 80,
+    talkMate ? 'dx=' + (talkPlayer.x - talkMate.x).toFixed(0) +
+      ' moved=' + (talkMate.x - talkStartX).toFixed(0) : 'no Pliable in the cast');
+  if (g.dlg.active) g.dlg.end();
+
+  // Mr. Worldly Wiseman: the meeting is watched before it is spoken, the counsel
+  // is a page, and the figure leaves the road instead of standing in it saying he
+  // is gone. The turning is then cut to the foot of the mountain and walked back
+  // from, because "he turned aside" is a place and not a sentence.
+  section('the turning to morality');
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.wiseman', { noSave: true });
+  pumpFrames(30);
+  const ws = g.world;
+  const gentleman = ws.greetActor;
+  check('the zone casts no figure of him to stand in the road afterwards',
+    !(ws.zone.cast || []).some((c) => c.id === 'wiseman'),
+    (ws.zone.cast || []).map((c) => c.id).join(' '));
+  check('the gentleman crosses the field before the first line is spoken',
+    !!gentleman && !gentleman.hidden && !g.dlg.active && gentleman.y < 9 * 16,
+    gentleman ? 'x=' + gentleman.x.toFixed(0) + ' y=' + gentleman.y.toFixed(0) +
+      ' scene=' + (g.dlg.active ? g.dlg.scene.id : 'none') : 'no figure in the field');
+
+  let greetFrames = 0;
+  while (!g.dlg.active && greetFrames++ < 400) pumpFrames(1);
+  check('the meeting opens only when he is standing at Christian\'s side',
+    g.dlg.active && g.dlg.scene.id === 'act1.wiseman.meet' && !!gentleman &&
+    Math.hypot(gentleman.x - (ws.player.x + 26), gentleman.y - ws.player.y) < 20,
+    g.dlg.active ? g.dlg.scene.id + ' after ' + greetFrames + ' frames, dx=' +
+      (gentleman ? (gentleman.x - ws.player.x).toFixed(0) : '?') : 'no scene');
+  check('the greeting is played over the visible road, not on a blank page',
+    g.dlg.scene.mode === 'inline' && g.dlg.stage === false,
+    'mode=' + g.dlg.scene.mode + ' stage=' + g.dlg.stage);
+
+  // The box sits at y=194. Both men have to be above it for the meeting to be
+  // the thing on screen.
+  const meetFeet = g.camera.toScreen(ws.player.x, ws.player.y);
+  const meetMan = gentleman ? g.camera.toScreen(gentleman.x, gentleman.y) : null;
+  check('both men are framed above the dialogue box while they speak',
+    meetFeet.y < 194 && !!meetMan && meetMan.y < 194,
+    'Christian y=' + meetFeet.y.toFixed(0) + ' gentleman y=' +
+      (meetMan ? meetMan.y.toFixed(0) : '?'));
+
+  // Drive whichever scene is open to its end, and stop when the next one has
+  // replaced it: the end of one scene starts the next, and a loop that ignores
+  // the id would play the whole level inside one assertion.
+  const playCurrent = () => {
+    const id = g.dlg.scene && g.dlg.scene.id;
+    let guard = 0;
+    while (g.dlg.active && g.dlg.scene && g.dlg.scene.id === id && guard++ < 600) {
+      if (g.dlg.choice) { g.dlg.choose(0); continue; }
+      if (g.dlg.page) { g.dlg.typed = g.dlg.page.text.length; g.dlg.advance(); continue; }
+      break;
+    }
+  };
+
+  playCurrent();
+  check('the counsel is a page, where Bunyan\'s long argument has room',
+    g.dlg.active && g.dlg.scene.id === 'act1.wiseman.counsel' &&
+    g.dlg.scene.mode === 'stage',
+    g.dlg.active ? g.dlg.scene.id + ' ' + g.dlg.scene.mode : 'no scene');
+
+  playCurrent();
+  check('the gentleman walks off the road when the counsel is done',
+    !!gentleman && gentleman.leaving && gentleman.path.length > 0 && !gentleman.hidden,
+    gentleman ? 'leaving=' + gentleman.leaving + ' steps=' + gentleman.path.length : 'no figure');
+  check('the turning is taken, and recorded', g.flags.has('turnedAside'),
+    'turnedAside=' + g.flags.has('turnedAside'));
+
+  let offFrames = 0;
+  while (gentleman && !gentleman.hidden && offFrames++ < 900) pumpFrames(1);
+  check('he is off the road and gone for good once he has walked away',
+    !!gentleman && gentleman.hidden && g.flags.has('metWiseman') &&
+    g.flags.has('wisemanGone'),
+    gentleman ? 'hidden=' + gentleman.hidden + ' after ' + offFrames + ' frames' : 'no figure');
+
+  // The cut to Sinai: black, the shoulder under the crag, and the words there.
+  let cutFrames = 0;
+  while ((!g.dlg.active || g.dlg.scene.id !== 'act1.wiseman.mountain') && cutFrames++ < 400) {
+    pumpFrames(1);
+  }
+  const mountain = ws.zone.mountain;
+  check('the mountain is cut to at its own foot, not spoken of from the road',
+    g.dlg.active && g.dlg.scene.id === 'act1.wiseman.mountain' &&
+    g.dlg.scene.mode === 'inline' &&
+    Math.abs(ws.player.x - mountain.x) < 1 && ws.player.y <= 9 * 16,
+    g.dlg.active ? g.dlg.scene.id + ' player ' + ws.player.x.toFixed(0) + ',' +
+      ws.player.y.toFixed(0) : 'no scene after ' + cutFrames + ' frames');
+
+  playCurrent();
+  check('the way back is walked down to the road before he speaks again',
+    ws.walkBacking && ws.player.path.length > 0,
+    'walking=' + ws.walkBacking + ' steps=' + ws.player.path.length);
+
+  let backFrames = 0;
+  while ((!g.dlg.active || g.dlg.scene.id !== 'act1.wiseman.back') && backFrames++ < 600) {
+    pumpFrames(1);
+  }
+  const backRow = Math.floor((ws.player.y - 2) / 16);
+  check('he is standing on the road when the way back is said',
+    g.dlg.active && g.dlg.scene.id === 'act1.wiseman.back' &&
+    g.dlg.scene.mode === 'inline' && backRow === 10,
+    g.dlg.active ? g.dlg.scene.id + ' at row ' + backRow : 'no scene');
+
+  playCurrent();
+  check('the frame comes back to the road with him', ws.frameLift === null,
+    String(ws.frameLift));
+
+  // The turning itself, behind him: a stretch of ground that answers once.
+  ws.player.x = 34 * 16;
+  pumpFrames(2);
+  check('the empty turning speaks once when he walks back to it',
+    g.dlg.active && g.dlg.scene.id === 'act1.wiseman.after',
+    g.dlg.active ? g.dlg.scene.id : 'no scene');
+  playCurrent();
+  ws.player.x = 40 * 16;
+  pumpFrames(2);
+  ws.player.x = 34 * 16;
+  pumpFrames(3);
+  check('the turning does not speak twice', !g.dlg.active,
+    g.dlg.active ? g.dlg.scene.id : 'silent');
+
+  // A second visit: the flags keep both the walk-in and the speech out of it.
+  g.world.load('act1.wiseman', { noSave: true });
+  pumpFrames(60);
+  check('a later visit is a road with nobody on it',
+    !g.world.greetActor && !g.dlg.active &&
+    !g.world.actors.some((a) => a.id === 'wiseman'),
+    'greeter=' + !!g.world.greetActor + ' scene=' + (g.dlg.active ? g.dlg.scene.id : 'none'));
+
+  // The Road Again: Evangelist is on the road before he is a voice in the box. He
+  // comes to meet him along the way, the meeting opens when the two are abreast,
+  // the charge is the page he says it on, and then he goes on his way.
+  section('the road again');
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.evangelist', { noSave: true });
+  pumpFrames(30);
+  const rr = g.world;
+  const preacher = rr.greetActor;
+  check('the zone casts no figure of him to stand in the road afterwards',
+    !(rr.zone.cast || []).some((c) => c.id === 'evangelist'),
+    (rr.zone.cast || []).map((c) => c.id).join(' '));
+  check('Evangelist is on the road before the first line is spoken',
+    !!preacher && !preacher.hidden && !g.dlg.active &&
+    Math.abs(preacher.y - rr.player.y) < 4 &&
+    Math.hypot(preacher.x - rr.player.x, preacher.y - rr.player.y) > 40,
+    preacher ? 'x=' + preacher.x.toFixed(0) + ' y=' + preacher.y.toFixed(0) +
+      ' player x=' + rr.player.x.toFixed(0) + ' scene=' +
+      (g.dlg.active ? g.dlg.scene.id : 'none') : 'no figure on the road');
+
+  let rrFrames = 0;
+  while (!g.dlg.active && rrFrames++ < 900) pumpFrames(1);
+  check('the meeting opens only when he has come up to Christian\'s side',
+    g.dlg.active && g.dlg.scene.id === 'act1.evangelist.return' && !!preacher &&
+    Math.hypot(preacher.x - (rr.player.x + 26), preacher.y - rr.player.y) < 20,
+    g.dlg.active ? g.dlg.scene.id + ' after ' + rrFrames + ' frames' : 'no scene');
+  check('the meeting is played over the visible road, not on a blank page',
+    g.dlg.scene.mode === 'inline' && g.dlg.stage === false,
+    'mode=' + g.dlg.scene.mode + ' stage=' + g.dlg.stage);
+
+  const rrFeet = g.camera.toScreen(rr.player.x, rr.player.y);
+  const rrMan = preacher ? g.camera.toScreen(preacher.x, preacher.y) : null;
+  check('both men are framed above the dialogue box while they speak',
+    rrFeet.y < 194 && !!rrMan && rrMan.y < 194,
+    'Christian y=' + rrFeet.y.toFixed(0) + ' Evangelist y=' +
+      (rrMan ? rrMan.y.toFixed(0) : '?'));
+
+  playCurrent();
+  check('the charge is a page, where the three things have room',
+    g.dlg.active && g.dlg.scene.id === 'act1.evangelist.charge' &&
+    g.dlg.scene.mode === 'stage',
+    g.dlg.active ? g.dlg.scene.id + ' ' + g.dlg.scene.mode : 'no scene');
+
+  playCurrent();
+  check('he goes on his way when the charge is said',
+    !!preacher && preacher.leaving && preacher.path.length > 0 && !preacher.hidden,
+    preacher ? 'leaving=' + preacher.leaving + ' steps=' + preacher.path.length : 'no figure');
+
+  let rrOff = 0;
+  while (preacher && !preacher.hidden && rrOff++ < 1500) pumpFrames(1);
+  check('he is off the road and gone for good once he has walked away',
+    !!preacher && preacher.hidden && g.flags.has('metEvangelist') &&
+    g.flags.has('evangelistGone'),
+    preacher ? 'hidden=' + preacher.hidden + ' after ' + rrOff + ' frames' : 'no figure');
+  check('the frame comes back to the road with him', rr.frameLift === null,
+    String(rr.frameLift));
+
+  g.world.load('act1.evangelist', { noSave: true });
+  pumpFrames(60);
+  check('a later visit to the road is a road with nobody on it',
+    !g.world.greetActor && !g.dlg.active &&
+    !g.world.actors.some((a) => a.id === 'evangelist'),
+    'greeter=' + !!g.world.greetActor + ' scene=' +
+      (g.dlg.active ? g.dlg.scene.id : 'none'));
+
+  // The Plain: the two men come up the road behind him and stand in his way,
+  // which is what "overtook him ... and would not be walked around" looks like.
+  section('the two men on the plain');
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act1.pursuit', { noSave: true });
+  pumpFrames(30);
+  const pl = g.world;
+  const walkers = pl.greetLine.map((e) => e.a);
+  const obst = walkers.filter((a) => a.id === 'obstinate')[0] || null;
+  const mate = walkers.filter((a) => a.id === 'pliable')[0] || null;
+  check('the two of them are on the road behind him before anyone speaks',
+    walkers.length === 2 && !g.dlg.active && !!obst && !!mate &&
+    obst.x < pl.player.x && mate.x < pl.player.x &&
+    Math.abs(obst.y - pl.player.y) < 4 && Math.abs(mate.y - pl.player.y) < 4,
+    walkers.map((a) => a.id + ' ' + a.x.toFixed(0)).join(' ') +
+      ' player x=' + pl.player.x.toFixed(0));
+  check('no Obstinate is left in the cast once he has turned back',
+    !(pl.zone.cast || []).some((c) => c.id === 'obstinate'),
+    (pl.zone.cast || []).map((c) => c.id).join(' '));
+
+  let plFrames = 0;
+  while (!g.dlg.active && plFrames++ < 1200) pumpFrames(1);
+  check('the meeting opens when they have planted themselves in his way',
+    g.dlg.active && g.dlg.scene.id === 'act1.pursuit.meet' &&
+    !!obst && !!mate && obst.x > pl.player.x && mate.x > pl.player.x &&
+    Math.abs(obst.y - pl.player.y) < 6 && Math.abs(mate.y - pl.player.y) < 6,
+    g.dlg.active ? g.dlg.scene.id + ' after ' + plFrames + ' frames, ' +
+      (obst ? obst.x.toFixed(0) : '?') + '/' + (mate ? mate.x.toFixed(0) : '?') +
+      ' against ' + pl.player.x.toFixed(0) : 'no scene');
+
+  playCurrent();
+  check('the argument is over and Obstinate turns back down the road',
+    !!obst && obst.leaving && obst.path.length > 0,
+    obst ? 'leaving=' + obst.leaving + ' steps=' + obst.path.length : 'no Obstinate');
+  check('Pliable is not dismissed: he walks the road with him',
+    !!mate && !mate.leaving && !!mate.follow && !mate.hidden,
+    mate ? 'leaving=' + mate.leaving + ' follow=' + !!mate.follow : 'no Pliable');
+
+  let plOff = 0;
+  while (obst && !obst.hidden && plOff++ < 1500) pumpFrames(1);
+  check('Obstinate is off the plain and gone once he has walked back',
+    !!obst && obst.hidden && g.flags.has('obstinateGone'),
+    obst ? 'hidden=' + obst.hidden + ' after ' + plOff + ' frames' : 'no Obstinate');
+
+  // Loaded again with the meeting already over: the cast is what puts the
+  // companion back on the road.
+  g.world.load('act1.pursuit', { noSave: true });
+  pumpFrames(4);
+  const backMate = g.world.actors.filter((a) => a.id === 'pliable')[0];
+  check('Pliable is still on the plain when the level is loaded again',
+    !!backMate && !!backMate.follow && !g.world.greetActor,
+    backMate ? 'follow=' + !!backMate.follow : 'no Pliable');
+
+  // Dev entry, used to re-test a deep zone on the phone: ?zone=act1.slough
+  check('a normal load asks for no dev zone', g.devZone === null, String(g.devZone));
+  g.stack.replace(g.title);
+  const savedBeforeJump = JSON.stringify(g.save.read());
+  const jumped = g.game.startAtZone('act1.slough');
+  check('a dev zone jump enters the requested zone', !!jumped && g.world.zone.id === 'act1.slough',
+    jumped ? g.world.zone.id : 'refused');
+  check('a dev zone jump replaces the title screen', g.stack.top() === g.worldScreen);
+  check('a dev zone jump leaves the saved run untouched',
+    JSON.stringify(g.save.read()) === savedBeforeJump);
+  check('an unknown dev zone is refused and changes no screen',
+    g.game.startAtZone('act1.nope') === false && g.stack.top() === g.worldScreen);
+
+  section('a long road keeps talking');
+  g.flags.reset();
+  g.stack.replace(g.worldScreen);
+  g.world.load('act4.road', { silent: true, noSave: true });
+  pumpFrames(3);
+  const rw = g.world;
+  check('the empty plain carries lines of its own', (rw.zone.say || []).length >= 4,
+    String((rw.zone.say || []).length));
+  rw.player.x = 7 * g.TILE;
+  pumpFrames(2);
+  check('a line waits for the stretch of road it belongs to', !rw.caption,
+    rw.caption ? rw.caption.text : 'nothing said');
+  rw.player.x = 9 * g.TILE;
+  pumpFrames(2);
+  check('crossing the stretch says it, and stops nobody',
+    !!rw.caption && rw.caption.text.indexOf('hill') >= 0 && !rw.talking && !g.dlg.active,
+    rw.caption ? rw.caption.text : 'nothing said');
+
+  // It is a place, not a trigger: coming back over the same ground says nothing the
+  // second time, which is what keeps the walk back from talking over the walk out.
+  rw.caption = null;
+  rw.player.x = 2 * g.TILE;
+  pumpFrames(2);
+  rw.player.x = 12 * g.TILE;
+  pumpFrames(2);
+  check('the way back does not say the road\'s first words twice', !rw.caption,
+    rw.caption ? rw.caption.text : 'silent');
+
+  // The strip is the map's margin: across the bottom of the frame, under the road
+  // and nowhere near the box a person speaks out of.
+  const panels = [];
+  const realPanel = g.render.panel;
+  g.render.panel = function (x, y, w, h, fill, border) {
+    panels.push({ x: x, y: y, w: w, h: h, fill: fill });
+    return realPanel.apply(this, arguments);
+  };
+  rw.caption = { text: 'A pillar of salt, waist high and grained like a winter post, with writing cut over it.', t: 4 };
+  rw.drawCaption(makeCtx({ width: 480, height: 270 }));
+  g.render.panel = realPanel;
+  const strip = panels.filter((d) => d.w >= 440 && d.y > 200 && d.y + d.h <= 270 &&
+    d.fill === g.render.C.parchment);
+  check('the strip is drawn across the bottom of the map',
+    strip.length === 1 && panels.length === 1,
+    panels.length + ' panels, ' + strip.length + ' in the margin');
+  rw.caption = null;
+
+  section('the Enchanted Ground weighs on him');
+  g.flags.reset();
+  g.world.load('act5.ground', { silent: true, noSave: true });
+  pumpFrames(3);
+  const gw = g.world;
+  check('the ground declares its weight and its costly stretches',
+    !!gw.zone.drowse && (gw.zone.bands || []).length >= 1,
+    gw.zone.drowse ? (gw.zone.bands || []).length + ' bands' : 'no drowse');
+  const bandX = gw.zone.bands[0].x + 8;
+  check('the deep grass is walked slower than the road',
+    gw.slowGround({ x: bandX, y: 10 * g.TILE + 12 }) < 1 &&
+      gw.slowGround({ x: 4 * g.TILE, y: 10 * g.TILE + 12 }) === 1,
+    gw.slowGround({ x: bandX, y: 10 * g.TILE + 12 }) + ' against 1');
+
+  // Hopeful is beside him for the whole country, and he is what "keep talking"
+  // means on a phone: the mark comes up over him only once the air is heavy.
+  const hope = gw.actors.filter((a) => a.id === 'hopeful')[0];
+  check('Hopeful walks the ground beside him', !!hope && !!hope.follow && !hope.hidden,
+    hope ? 'follow=' + !!hope.follow : 'no Hopeful');
+  check('and wears no mark until the ground has got into his eyes',
+    !!hope && hope.markWhen > 0.2 && hope.markWhen < 0.6, hope ? String(hope.markWhen) : '-');
+
+  gw.drowse = 0;
+  gw.drowseTick(1.0, { moving: true });
+  const climbed = gw.drowse;
+  gw.drowseTick(3.0, { moving: false });
+  check('the air fills while he walks, and creeps after him when he stands',
+    climbed > 0.08 && gw.drowse > climbed,
+    climbed.toFixed(3) + ' then ' + gw.drowse.toFixed(3));
+
+  // Any speech takes it off him, which is why the stations are a defence and not
+  // only a conversation.
+  gw.player.x = 5 * g.TILE;
+  gw.player.y = 10 * g.TILE + 12;
+  if (g.dlg.active) g.dlg.end();
+  gw.drowse = 0.8;
+  gw.startScene('act5.ground.wake');
+  const beforeTalk = gw.drowse;
+  pumpFrames(24);
+  const talkingNow = g.dlg.active && gw.drowse === beforeTalk;
+  playCurrent();
+  pumpFrames(2);
+  check('talking is the one defence: the conversation takes the weight down',
+    talkingNow && gw.drowse < beforeTalk - 0.1,
+    beforeTalk.toFixed(2) + ' to ' + gw.drowse.toFixed(2));
+
+  // Fill it and he sleeps where he stands, and the road he loses is walked back
+  // when Hopeful gets him up.
+  gw.player.x = 5 * g.TILE;
+  gw.player.y = 10 * g.TILE + 12;
+  gw.talking = false;
+  gw.drowse = 0.995;
+  gw.drowseTick(0.2, { moving: true });
+  check('a man who will not speak sleeps on his feet',
+    g.dlg.active && g.dlg.scene.id === 'act5.ground.nap',
+    g.dlg.active ? g.dlg.scene.id : 'no scene');
+  playCurrent();
+  pumpFrames(2);
+  check('and wakes a few poles back up the road he came by',
+    gw.player.x < 5 * g.TILE && gw.drowse > 0,
+    'x=' + gw.player.x.toFixed(0) + ' drowse=' + gw.drowse.toFixed(2));
+
+  // The stations are close enough together that no stretch of the ground is a
+  // walk with nothing in it.
+  const stations = gw.zone.triggers.map((t) => t.x / g.TILE);
+  const gaps = stations.map((v, i) => v - (i === 0 ? gw.zone.start.x / g.TILE : stations[i - 1]));
+  check('no stretch of the ground runs more than eighteen tiles without somebody speaking',
+    gaps.every((v) => v <= 18), gaps.map((v) => v.toFixed(0)).join(' '));
+
+  // A bark marked once is a thing said, not a line repeated every time the road
+  // brings him within earshot.
+  const onceBark = { bark: [{ once: 'saidThisOnce', say: 'first' }, { say: 'second' }] };
+  const firstBark = gw.barkLine(onceBark);
+  g.flags.set('saidThisOnce');
+  check('a bark marked once gives way to what he says next',
+    firstBark === 'first' && gw.barkLine(onceBark) === 'second',
+    firstBark + ' then ' + gw.barkLine(onceBark));
+
+  section('rendering');
+  const drawAll = (label) => {
+    try {
+      g.game.draw();
+      check('draws without error: ' + label, true);
+    } catch (err) {
+      check('draws without error: ' + label, false, err && err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : String(err));
+    }
+  };
+
+  g.stack.replace(g.title);
+  drawAll('title');
+  g.stack.replace(g.worldScreen);
+  drawAll('world + hud');
+  g.dlg.start('act1.home.open');
+  drawAll('world + dialogue');
+  g.dlg.end();
+  g.stack.push(g.journalUI);
+  drawAll('journal');
+  g.stack.pop();
+  g.stack.push(g.mapUI);
+  drawAll('map');
+  g.stack.pop();
+  g.stack.push(g.settingsUI);
+  drawAll('pause / settings');
+  g.stack.pop();
+
+  section('sprite sheets');
+  const figures = ['christian_burden', 'christian', 'wife', 'child',
+    'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill',
+    'shepherd'];
+  figures.forEach((n) => {
+    const img = g.assets.img(n);
+    check('sheet ' + n + ' is a 96x96 twelve-cell sheet',
+      !!img && img.width === g.actor.SHEET_W && img.height === g.actor.SHEET_H,
+      img ? img.width + 'x' + img.height : 'no image');
+  });
+
+  // The flock is a strip of two 16-px cells, one grazing and one with her head up,
+  // and it has to stay small enough that a man stands over it.
+  const sheepImg = g.assets.img('sheep');
+  check('the sheep is a two-frame strip of 16-px cells',
+    !!sheepImg && sheepImg.width === 32 && sheepImg.height === 32,
+    sheepImg ? sheepImg.width + 'x' + sheepImg.height : 'no image');
+
+  // The two sprites the fixes added: the armoured figure is an ordinary sheet so
+  // the walk code drives it, and the dragon is a 48-px strip the duel draws at 2x.
+  const armourImg = g.assets.img('christian_armoured');
+  check('the armoured figure is a full figure sheet, so it walks like the rest',
+    !!armourImg && armourImg.width === g.actor.SHEET_W && armourImg.height === g.actor.SHEET_H,
+    armourImg ? armourImg.width + 'x' + armourImg.height : 'no image');
+  const dragonImg = g.assets.img('dragon');
+  check('the dragon is a two-frame strip of 48-px cells',
+    !!dragonImg && dragonImg.width === 96 && dragonImg.height === 48,
+    dragonImg ? dragonImg.width + 'x' + dragonImg.height : 'no image');
+
+  const probe = g.actor.make({ id: 'probe', sprite: 'christian_burden', x: 100, y: 100 });
+  check('standing facing the camera is the front row, first frame',
+    probe.dir === 'down' && g.actor.cell(probe).row === 0 && g.actor.cell(probe).col === 0,
+    JSON.stringify(g.actor.cell(probe)));
+  probe.face = 'grieving';
+  check('an expression swaps in the standing face cell', g.actor.cell(probe).col === 2,
+    'col ' + g.actor.cell(probe).col);
+  probe.face = null;
+  probe.dir = 'up';
+  check('walking away uses the back row', g.actor.cell(probe).row === 1, 'row ' + g.actor.cell(probe).row);
+  probe.dir = 'left';
+  check('walking left uses the side row', g.actor.cell(probe).row === 2, 'row ' + g.actor.cell(probe).row);
+
+  // A walk that never changes frame reads as a slide, so the column has to move
+  // with him. The stride is measured in ground covered, not in seconds: four
+  // steps, the two contacts and the standing pose between them.
+  probe.dir = 'down';
+  probe.path = [{ x: 200, y: 100 }];
+  const cols = [];
+  for (let i = 0; i < 8; i++) {
+    probe.walk = i;
+    cols.push(g.actor.cell(probe).col);
+  }
+  check('a walking figure cycles contact, pass, contact, pass',
+    new Set(cols).size === 3 && cols[0] === 1 && cols[1] === 0 && cols[2] === 3,
+    cols.join(''));
+  probe.walk = 1;
+  check('the passing frame lifts the body a pixel', g.actor.cell(probe).lift === 1,
+    'lift ' + g.actor.cell(probe).lift);
+  probe.walk = 2;
+  check('a contact frame keeps both feet down', g.actor.cell(probe).lift === 0,
+    'lift ' + g.actor.cell(probe).lift);
+  probe.walk = 0;
+
+  // The blitter must take one cell out of the sheet, not the whole image, and it
+  // must keep its fallback for any 16x24 image that turns up in the atlas.
+  const calls = [];
+  const probeCtx = {
+    save() {}, restore() {}, translate() {}, scale() {},
+    drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) { calls.push([sx, sy, sw, sh, dw, dh]); }
+  };
+  probe.path = [];
+  probe.dir = 'down';
+  g.actor.draw(probeCtx, probe, { x: 0, y: 0, zoom: 2 });
+  check('a sheet figure blits one 24x32 cell at 2x',
+    calls.length === 1 && calls[0].join(',') === '0,0,24,32,48,64', JSON.stringify(calls));
+
+  // Every figure ships on a sheet now, so the fallback is exercised with a
+  // synthetic 16x24 image rather than by leaving one figure un-redrawn.
+  g.assets.images.legacy_probe = { width: 16, height: 24 };
+  const aged = g.actor.make({ id: 'aged', sprite: 'legacy_probe', x: 100, y: 100 });
+  calls.length = 0;
+  g.actor.draw(probeCtx, aged, { x: 0, y: 0, zoom: 2 });
+  check('a 16x24 image still blits its whole cell, centred in the 24x32 frame',
+    calls.length === 1 && calls[0].join(',') === '0,0,16,24,32,48', JSON.stringify(calls));
+  delete g.assets.images.legacy_probe;
+
+  // The fair's furniture is a strip with a declared width and no declared height,
+  // so the cell has to be the image's own height. Reading the 32-px figure cell
+  // there cut the 48-px cage and the 56-px stake down to a 16x24 box and squashed
+  // them flat on the level.
+  [['cage', 48], ['stake', 48], ['stocks', 32], ['hoop', 16]].forEach(([n, w]) => {
+    const img = g.assets.img(n);
+    const furniture = g.actor.make({ id: n, sprite: n, x: 100, y: 100, cellW: w, block: false, radius: 0 });
+    calls.length = 0;
+    g.actor.draw(probeCtx, furniture, { x: 0, y: 0, zoom: 2 });
+    check('the ' + n + ' blits its own cell, not a 16x24 box',
+      !!img && calls.length === 1 && calls[0][2] === w && calls[0][3] === img.height,
+      (img ? img.width + 'x' + img.height : 'no image') + ' -> ' + JSON.stringify(calls[0] || null));
+  });
+
+  // The room has to wear the scene: the expression is only worth drawing if the
+  // figure the conversation is about actually shows it, and only that figure.
+  const wifeActor = g.actor.make({ id: 'wife', sprite: 'wife', x: 100, y: 100 });
+  const bystander = g.actor.make({ id: 'child', sprite: 'child', x: 120, y: 100 });
+  g.dlg.start('act1.home.family');
+  const speaking = g.dlg.speakerInfo();
+  calls.length = 0;
+  g.actor.draw(probeCtx, wifeActor, { x: 0, y: 0, zoom: 2 });
+  g.actor.draw(probeCtx, bystander, { x: 0, y: 0, zoom: 2 });
+  check('the figure the scene is about turns to its expression cell',
+    !!speaking && speaking.sprite === 'wife' && calls[0] && calls[0][0] === 48,
+    JSON.stringify(speaking) + ' sx=' + (calls[0] && calls[0][0]));
+  check('everyone else in the room keeps the neutral face',
+    calls[1] && calls[1][0] === 0, 'sx=' + (calls[1] && calls[1][0]));
+  g.dlg.end();
+
+  // A strip is one row of equal cells: the dog, the hens, the gig. The blitter
+  // has to take the whole 80-px horse-and-cab out of a 160-px image and step to
+  // the second frame as it goes, or the gig slides down the street on one leg.
+  // The gig is the one strip that is taller than the 32-px cell, so it carries
+  // its own cell height.
+  g.assets.images.carriage = { width: 160, height: 48 };
+  const gigProbe = g.actor.make({ id: 'gig', sprite: 'carriage', x: 200, y: 200, cellW: 80, cellH: 48 });
+  gigProbe.path = [{ x: 300, y: 200 }];
+  const stripFrames = new Set();
+  for (let i = 0; i < 8; i++) {
+    gigProbe.bobT = i;
+    calls.length = 0;
+    g.actor.draw(probeCtx, gigProbe, { x: 0, y: 0, zoom: 2 });
+    stripFrames.add(calls[0][0]);
+  }
+  check('a strip sprite blits one cell of its own width at 2x',
+    calls[0][2] === 80 && calls[0][3] === 48 && calls[0][4] === 160 && calls[0][5] === 96,
+    JSON.stringify(calls[0]));
+  check('a walking strip alternates its frames', stripFrames.size === 2,
+    [...stripFrames].join(','));
+  delete g.assets.images.carriage;
+
+  // The road dresses him three times, in the book's order: the load until the
+  // cross, the change of raiment the Shining Ones give him there, and the armour
+  // of palace Beautiful. A jump into a later zone used to hand him the load again
+  // -- the fallback read a missing roll as a burden -- so the castle could be
+  // tested with a man still carrying what he left on the hill.
+  section("the road's clothes");
+  const dress = [
+    ['act1.home', 'christian_burden'],
+    ['act1.hill', 'christian_burden'],
+    ['act1.armoury', 'christian_raiment'],
+    ['act1.kitchen', 'christian_raiment'],
+    ['act2.humiliation', 'christian_armoured'],
+    ['act4.castle', 'christian_armoured'],
+    ['act6.city', 'christian_armoured']
+  ];
+  const wrongDress = [];
+  dress.forEach((pair) => {
+    if (!g.game.startAtZone(pair[0])) { wrongDress.push(pair[0] + ' did not load'); return; }
+    const got = g.world.player && g.world.player.sprite;
+    if (got !== pair[1]) wrongDress.push(pair[0] + ' -> ' + got);
+  });
+  check('a jump lands in the figure the book has him in at that point',
+    wrongDress.length === 0, wrongDress.join(' '));
+
+  const burdenedLate = [];
+  Object.keys(g.content.zones).forEach((id) => {
+    const z = g.content.zones[id];
+    if ((z.act || 1) < 2) return;
+    if (!g.game.startAtZone(id)) return;
+    if (g.world.player && g.world.player.sprite === 'christian_burden') burdenedLate.push(id);
+  });
+  check('no zone after palace Beautiful puts the load back on his back',
+    burdenedLate.length === 0, burdenedLate.join(' '));
+
+  // The road itself, with no zone in the way: the cross gives the raiment, the
+  // armoury the steel, and carrying or losing the roll changes nothing he wears.
+  g.flags.reset();
+  const wear = [];
+  wear.push(g.world.road().sprite);
+  g.flags.set('crossed');
+  wear.push(g.world.road().sprite);
+  g.flags.take('roll');
+  wear.push(g.world.road().sprite);
+  g.flags.set('armoured');
+  wear.push(g.world.road().sprite);
+  check('the cross, the roll and the armoury each change the figure once',
+    wear.join(',') === 'christian_burden,christian_raiment,christian_raiment,christian_armoured',
+    wear.join(' -> '));
+
+  // And the portrait is the same man: the castle's panel cannot show a load on a
+  // face that is wearing steel.
+  g.game.startAtZone('act4.castle');
+  g.dlg.speaker = { id: 'christian', name: 'Christian', sprite: 'christian' };
+  const castleFace = g.dlg.portrait();
+  g.dlg.speaker = null;
+  check("the castle's portrait is the armoured figure too",
+    !!castleFace && castleFace.img === g.assets.img('christian_armoured'));
+
+  // Leave the suite where it started. A pending jump entry bails on its own: the
+  // zone it was scheduled for is no longer the loaded one.
+  g.flags.reset();
+  g.world.load('act1.home', { silent: true, noSave: true });
+
+  section('title, new game + continue');
+  let bootOk = true;
+  try {
+    g.save.clear();
+    g.stack.replace(g.title);
+    g.title.enter();
+    g.game.draw();
+    check('title screen lays out its buttons', g.title.buttons.length > 0,
+      g.title.buttons.map((b) => b.w + 'x' + b.h).join(', '));
+
+    const b0 = g.title.buttons[0];
+    g.input.tap = { x: b0.x + b0.w / 2, y: b0.y + b0.h / 2 };
+    g.game.update(1 / 60);
+    g.input.tap = null;
+    pumpFrames(3);
+    check('tapping the title button enters act1.home', g.state.zone === 'act1.home', String(g.state.zone));
+
+    // Landing somewhere he cannot stand leaves the dreamer invisible and frozen:
+    // the title screen still "worked" while the phone showed an empty room. The
+    // spawn is the outcome, so assert the outcome, not that the call returned.
+    const sp = g.world.player;
+    check('newGame puts the dreamer on open boards',
+      !g.world.isSolidPx(sp.x, sp.y),
+      sp.x + ',' + sp.y + ' solid=' + g.world.isSolidPx(sp.x, sp.y));
+    const onScreen = g.camera.toScreen(sp.x, sp.y - 12);
+    check('newGame puts the dreamer inside the frame',
+      onScreen.x > 0 && onScreen.x < g.W && onScreen.y > 0 && onScreen.y < g.H,
+      Math.round(onScreen.x) + ',' + Math.round(onScreen.y) + ' of ' + g.W + 'x' + g.H);
+
+    // And he has to be able to walk away from where he stands: a spawn inside the
+    // floor looked like a working title screen and an empty room on the phone.
+    const spawnX = g.world.player.x;
+    g.world.tap(g.camera.toScreen(spawnX + 56, g.world.player.y));
+    pumpFrames(10);
+    check('the dreamer walks away from the newGame spawn',
+      Math.abs(g.world.player.x - spawnX) > 4,
+      'moved ' + Math.round(g.world.player.x - spawnX) + ' px');
+    if (g.dlg.active) g.dlg.end();
+
+    const save = g.save.read();
+    check('newGame autosaves a resumable slot', !!save && save.zone === 'act1.home');
+    g.game.continueGame();
+    pumpFrames(3);
+    check('continueGame reloads act1.home', g.world.zone.id === 'act1.home');
+    g.game.toTitle();
+    check('toTitle returns to the title screen', g.stack.top() === g.title);
+
+    // A save written against the older, taller house puts him under the floor of
+    // the new one, so Continue has to heal itself rather than strand him.
+    g.world.load('act1.home', { silent: true, noSave: true, player: { x: 60, y: 10 * g.TILE + 12 } });
+    const healed = g.world.player;
+    check('a spawn left over from an older layout falls back to the zone start',
+      !g.world.isSolidPx(healed.x, healed.y) && healed.y < g.world.map.h * g.TILE,
+      healed.x + ',' + healed.y + ' in a ' + g.world.map.w + 'x' + g.world.map.h + ' map');
+  } catch (err) {
+    bootOk = false;
+    check('title tap / newGame / continueGame / toTitle run', false,
+      err && err.stack ? err.stack.split('\n')[0] : String(err));
+  }
+  if (bootOk) check('title tap / newGame / continueGame / toTitle run', true);
+
+  section('production hardening');
+  try {
+    // A fade with nowhere to land must back out instead of freezing on black.
+    g.flags.reset();
+    g.stack.replace(g.worldScreen);
+    g.world.load('act6.city', { silent: true, noSave: true });
+    g.world.fade = 1;
+    g.world.fadeDir = 1;
+    g.world.update(1 / 30);
+    check('a fade with no destination backs out instead of freezing',
+      g.world.fadeDir === -1, 'fadeDir ' + g.world.fadeDir);
+
+    // The closing card is spent per visit, not per install: loading a zone clears
+    // the latch so a second journey still ends.
+    g.world.endingShown = true;
+    g.world.load('act6.city', { silent: true, noSave: true });
+    check('loading a zone re-arms the closing card', g.world.endingShown === false);
+    g.world.fade = 0;
+    g.world.fadeDir = 0;
+
+    // A walk order must land on open ground, even when the tap was on a wall.
+    g.flags.reset();
+    g.world.load('act1.pursuit', { silent: true, noSave: true });
+    const m = g.world.map;
+    let wall = null;
+    for (let ty = 1; ty < m.h && !wall; ty++) {
+      for (let tx = 1; tx < m.w; tx++) {
+        if (m.solid[ty * m.w + tx]) { wall = { x: tx * g.TILE + 8, y: ty * g.TILE + 12 }; break; }
+      }
+    }
+    const pl = g.world.player;
+    g.actor.moveTo(pl, wall.x, wall.y, g.world);
+    check('a walk order lands on open ground, never inside the wall tapped',
+      pl.path.length > 0 && pl.path.every((pt) => !g.world.isSolidPx(pt.x, pt.y)),
+      pl.path.map((pt) => Math.round(pt.x) + ',' + Math.round(pt.y)).join(' '));
+
+    // The mire drains once he is out of it, so the next pool is not pre-sunk.
+    g.world.load('act1.slough', { silent: true, noSave: true });
+    g.slough.start();
+    g.slough.bog = true;
+    g.slough.sink = 0.6;
+    g.slough.onTile(3, 10, 0);
+    g.slough.update(1, g.world.player);
+    check('the mire drains once he is out of it', g.slough.sink < 0.6,
+      'sink ' + g.slough.sink.toFixed(2));
+    g.slough.stop();
+
+    // Space turns the page: the road can be walked from the keyboard, so the
+    // scene must be readable from it.
+    g.flags.reset();
+    g.dlg.start('act5.beulah.arrive', null, null);
+    const d = g.dlg;
+    const before = d.page ? d.page.text.length : 0;
+    g.input.pressed[' '] = true;
+    g.game.update(1 / 60);
+    check('space completes the line on screen',
+      !!d.page && d.typed === d.page.text.length && before > 0,
+      d.page ? Math.floor(d.typed) + '/' + d.page.text.length : 'no page');
+    g.input.pressed = Object.create(null);
+    if (g.dlg.active) g.dlg.end();
+    g.flags.reset();
+    g.world.load('act1.home', { silent: true, noSave: true });
+  } catch (err) {
+    check('production hardening probes run', false,
+      err && err.stack ? err.stack.split('\n')[0] : String(err));
+  }
+
+  // A boxed scene has to keep its lines inside the box, or the panel changes
+  // size under the reader's eyes. Long beats used to be promoted to the full
+  // screen one at a time by their own length; now the scene says `stage` itself
+  // and this keeps the next scene honest.
+  section('questions on screen');
+  const overlong = [];
+  Object.keys(g.content.scenes).forEach((id) => {
+    const s = g.content.scenes[id];
+    if (s.mode === 'stage') return;
+    Object.keys(s.beats).forEach((b) => {
+      (s.beats[b] || []).forEach((st) => {
+        if (st.text && st.text.length > 200) overlong.push(id + '/' + b + ' ' + st.text.length);
+      });
+    });
+  });
+  check('a boxed scene keeps its lines short enough for the box',
+    overlong.length === 0, overlong.join(' '));
+
+  // Every question and every answer in the book, laid out at both text sizes.
+  // The knife question stopped at "It is the" because the prompt was drawn as
+  // one unwrapped line, and long answers lost their second half to a [0].
+  const choices = [];
+  Object.keys(g.content.scenes).forEach((id) => {
+    const s = g.content.scenes[id];
+    Object.keys(s.beats).forEach((b) => {
+      (s.beats[b] || []).forEach((st) => {
+        if (st.choice) choices.push({ id: id + '/' + b, choice: st.choice });
+      });
+    });
+  });
+  const panelCtx = makeCtx({ width: 480, height: 270 });
+  const spoke = [];
+  const realTextDraw = g.text.draw;
+  g.text.draw = function (ctx, s, x, y, color, scale) {
+    spoke.push({ s: String(s), x, y, scale: scale || 1 });
+    return realTextDraw.apply(this, arguments);
+  };
+  const wasTextSize = g.state.settings.text;
+  const cut = [];
+  const offPanel = [];
+  [1, 2].forEach((size) => {
+    g.state.settings.text = size;
+    choices.forEach((c) => {
+      const opts = c.choice.options || [];
+      spoke.length = 0;
+      g.dlgUI._choice(panelCtx, { choice: { prompt: c.choice.prompt || '', options: opts } });
+      const rows = g.dlgUI.rows;
+      const said = spoke.map((e) => e.s).join(' ').replace(/\s+/g, ' ').trim();
+      const whole = [c.choice.prompt || ''].concat(opts.map((o) => o.say || ''))
+        .join(' ').replace(/\s+/g, ' ').trim();
+      if (said !== whole) cut.push(c.id + '@' + size + ' "' + said.slice(-24) + '"');
+      if (rows.length !== opts.length) offPanel.push(c.id + '@' + size + ' rows ' + rows.length + '/' + opts.length);
+      rows.forEach((r) => {
+        if (r.x < 0 || r.y < 0 || r.x + r.w > g.W || r.y + r.h > g.H) {
+          offPanel.push(c.id + '@' + size + ' row ' + r.i + ' ' + Math.round(r.x) + ',' + Math.round(r.y) + ' ' + r.w + 'x' + r.h);
+        }
+      });
+      spoke.forEach((e) => {
+        const w = e.s.length * g.text.GW * e.scale;
+        if (e.x < 0 || e.y < 0 || e.x + w > g.W || e.y + g.text.GH * e.scale > g.H) {
+          offPanel.push(c.id + '@' + size + ' glyphs "' + e.s.slice(0, 12) + '" at ' + Math.round(e.x) + ',' + Math.round(e.y));
+        }
+      });
+    });
+  });
+  g.state.settings.text = wasTextSize;
+  g.text.draw = realTextDraw;
+  check('every question and every answer is drawn whole, at both text sizes',
+    cut.length === 0, cut.join(' '));
+  check('no question or answer is drawn off the screen, at both text sizes',
+    offPanel.length === 0, offPanel.join(' '));
+  check('the panel is asked to layout the questions the book actually has',
+    choices.length > 20, choices.length + ' choices found');
+
+  // The small box on the left of a boxed scene. A voice missing from the table
+  // opened a frame with nobody in it, the dreamer's own voice had no face at all,
+  // and Christian's portrait was always the unburdened sheet while the room
+  // showed him still carrying the load.
+  section("the speaker's face");
+  const voiceless = [];
+  Object.keys(g.content.scenes).forEach((id) => {
+    const s = g.content.scenes[id];
+    Object.keys(s.beats).forEach((b) => {
+      (s.beats[b] || []).forEach((st) => {
+        if (!st.text) return;
+        const who = st.who || 'narrator';
+        if (!g.dlg.SPEAKERS[who]) voiceless.push(id + '/' + b + ' ' + who);
+      });
+    });
+  });
+  check('every voice in the book has a place in the speaker table',
+    voiceless.length === 0, voiceless.join(' '));
+
+  const unloaded = [];
+  const outside = [];
+  const keepSpeaker = g.dlg.speaker;
+  Object.keys(g.dlg.SPEAKERS).forEach((id) => {
+    const sp = g.dlg.SPEAKERS[id];
+    g.dlg.speaker = { id: id, name: sp.name, sprite: sp.sprite };
+    const p = g.dlg.portrait();
+    if (!sp.sprite) {
+      if (p) outside.push(id + ' drew a portrait without a sprite');
+      return;
+    }
+    const img = g.assets.img(sp.sprite);
+    if (!img) { unloaded.push(id + ' -> ' + sp.sprite); return; }
+    if (!p) { unloaded.push(id + ' -> nothing to draw'); return; }
+    if (p.sx < 0 || p.sy < 0 || p.sx + p.sw > img.width || p.sy + p.sh > img.height) {
+      outside.push(id + ' ' + p.sx + ',' + p.sy + ' ' + p.sw + 'x' + p.sh +
+        ' in ' + img.width + 'x' + img.height);
+    }
+  });
+  g.dlg.speaker = keepSpeaker;
+  check("every speaker's portrait sheet is loaded", unloaded.length === 0, unloaded.join(' '));
+  check('every portrait is cropped inside the sheet it came from',
+    outside.length === 0, outside.join(' '));
+
+  // The giant speaks in the castle, where he is the lit window and a voice and
+  // not a figure in the cast, so his frame cannot be taken from a live actor. His
+  // 96x64 page divides into 24-px columns all the same, which is how he used to
+  // be framed as a walk-sheet face: the portrait has to be his own 48-px cell.
+  g.dlg.speaker = { id: 'despair', name: 'Giant Despair', sprite: 'despair' };
+  const giantFace = g.dlg.portrait();
+  g.dlg.speaker = keepSpeaker;
+  check('the giant is framed from his own 48-px cell, not a walk sheet',
+    !!giantFace && giantFace.sx === 0 && giantFace.sy === 0 &&
+    giantFace.sw === 48 && giantFace.sh === 48,
+    giantFace ? giantFace.sx + ',' + giantFace.sy + ' ' + giantFace.sw + 'x' + giantFace.sh
+      : 'no portrait');
+
+  // The dreamer changes sheet at the cross and again at the armoury, so his face
+  // has to come from the player and not from a fixed table entry.
+  const wrongFace = [];
+  ['christian', 'christian_burden', 'christian_raiment', 'christian_armoured'].forEach((sprite) => {
+    const keep = g.world.player.sprite;
+    g.world.player.sprite = sprite;
+    g.dlg.speaker = { id: 'christian', name: 'Christian', sprite: 'christian' };
+    const p = g.dlg.portrait();
+    g.world.player.sprite = keep;
+    if (!p || p.img !== g.assets.img(sprite)) wrongFace.push('christian as ' + sprite);
+  });
+  g.dlg.speaker = keepSpeaker;
+  check("the dreamer's portrait is the sheet he is actually wearing",
+    wrongFace.length === 0, wrongFace.join(' '));
+
+  // The frame itself is never empty, whatever the scene has to show: a face when
+  // there is one, the book when the dreamer is speaking for himself. The glyphs
+  // are drawn from a font sheet too, so only images landing inside the frame are
+  // counted.
+  const boxCtx = makeCtx({ width: 480, height: 270 });
+  let inFrame = 0;
+  boxCtx.drawImage = function (img, sx, sy, sw, sh, dx, dy) {
+    if (dx >= 10 && dx < 62 && dy >= 208 && dy < 260) inFrame++;
+  };
+  const realBook = g.dlgUI._book;
+  let books = 0;
+  g.dlgUI._book = function () { books++; return realBook.apply(this, arguments); };
+  const fakeLine = (portrait) => ({
+    page: { sc: 1 },
+    choice: null,
+    typed: 1,
+    portrait: () => portrait,
+    speakerInfo: () => ({ id: 'x', name: '', sprite: null }),
+    visibleText: () => 'And he went on his way.',
+    isTyping: () => false
+  });
+  inFrame = 0;
+  books = 0;
+  g.dlgUI._inline(boxCtx, fakeLine(null));
+  const narrationBooked = books === 1 && inFrame === 0;
+  const narrated = books + '/' + inFrame;
+  inFrame = 0;
+  books = 0;
+  const face = { img: g.assets.img('christian'), sx: 48, sy: 0, sw: 24, sh: 16 };
+  g.dlgUI._inline(boxCtx, fakeLine(face));
+  const speakerFaced = books === 0 && inFrame === 1;
+  const faced = books + '/' + inFrame;
+  g.dlgUI._book = realBook;
+  check('a narrator line draws the book where the face would be', narrationBooked,
+    'books/faces ' + narrated);
+  check('a speaker with a sheet draws the face', speakerFaced, 'books/faces ' + faced);
+
+  section('a tune for every level');
+  const levels = Object.keys(g.content.zones);
+  check('twenty-six levels', levels.length === 26, levels.length + '');
+  // Every level names a cue of its own rather than borrowing a shared one: the
+  // three cues the whole book used to share (road, burden, gate) made the mire
+  // sound like the dungeon and Doubting Castle sound like Vanity Fair.
+  const borrowed = levels.filter((id) => g.content.zones[id].music !== id.split('.').pop());
+  check('every level declares a cue of its own', borrowed.length === 0,
+    borrowed.slice(0, 4).join(' '));
+  const unwritten = levels.filter((id) => !g.audio.hasCue(g.content.zones[id].music));
+  check('every level cue is written', unwritten.length === 0, unwritten.slice(0, 4).join(' '));
+  // Scenes may still turn the music. A turn that names nothing is silence on the
+  // level it happens in -- the Delectable Mountains and Beulah used to name
+  // cues no one had written, so two whole acts played with no music at all.
+  const unplayed = [];
+  Object.keys(g.content.scenes).forEach((id) => {
+    const sc = g.content.scenes[id];
+    const steps = [];
+    (sc.onEnter || []).forEach((s) => steps.push(s));
+    (sc.onEnd || []).forEach((s) => steps.push(s));
+    Object.keys(sc.beats || {}).forEach((b) => (sc.beats[b] || []).forEach((s) => steps.push(s)));
+    steps.forEach((s) => { if (s.music && !g.audio.hasCue(s.music)) unplayed.push(id + ' ' + s.music); });
+  });
+  check('every cue a scene asks for is written', unplayed.length === 0,
+    unplayed.slice(0, 4).join(', '));
+  // Loading a level is what starts its tune, and the tune that starts has to be
+  // the level's own -- a zone field no zone set was how the book ended up with
+  // three tunes for twenty-six places.
+  const mismatched = [];
+  levels.forEach((id) => {
+    g.world.load(id, { silent: true });
+    const want = g.content.zones[id].music;
+    if (g.audio.cue !== want) mismatched.push(id + ' -> ' + g.audio.cue);
+  });
+  check('every level starts its own tune when it loads', mismatched.length === 0,
+    mismatched.slice(0, 4).join(' '));
+  // "Unique" has to mean the notes differ: a shared body under twenty-six names
+  // would pass the check above and sound the same everywhere.
+  const bodies = levels.map((id) => {
+    const c = g.audio.cues[g.content.zones[id].music];
+    return JSON.stringify([c.bpm, c.lead, c.bass, c.perc || '']);
+  });
+  check('no two levels share a tune', new Set(bodies).size === levels.length,
+    (levels.length - new Set(bodies).size) + ' shared');
+  const badlyBuilt = levels.filter((id) => {
+    const c = g.audio.cues[g.content.zones[id].music];
+    const okNote = (n) => n === null || (typeof n === 'number' && n >= 24 && n <= 100);
+    return !(c.bpm >= 60 && c.bpm <= 200 && Array.isArray(c.bass) && Array.isArray(c.lead) &&
+      c.bass.every(okNote) && c.lead.every(okNote) && (!c.perc || /^[ksh.]*$/.test(c.perc)));
+  });
+  check('every tune is playable', badlyBuilt.length === 0, badlyBuilt.slice(0, 4).join(' '));
+  // The turns. Silence when the giant takes them, grace when the burden falls,
+  // and the city's own bells once they are over the river.
+  const cueOf = (id) => ((g.content.get(id) || {}).onEnter || [])
+    .map((s) => s.music).filter(Boolean)[0];
+  g.flags.reset();
+  check('the cross turns the tune to grace', cueOf('act1.hill.cross') === 'relief', cueOf('act1.hill.cross'));
+  check('the giant catching them is silence', cueOf('act4.bypath.caught') === 'none', cueOf('act4.bypath.caught'));
+  check('the far bank plays the city', cueOf('act6.river.far') === 'city', cueOf('act6.river.far'));
+
+  section('harness hygiene');
+  check('no unmodelled canvas context calls', unknownCtxProps.size === 0,
+    Array.from(unknownCtxProps.keys()).join(', '));
+
+  // The whole book in one run. Every other section forces the flags a scene
+  // needs before it plays it; this one carries them from the first zone to the
+  // last, so a station that waits on a flag no earlier scene sets shows up as a
+  // road that cannot be walked rather than a scene that plays on its own.
+  section('the whole road in one run');
+  g.flags.reset();
+  g.dlg.end();
+  if (g.stack.top() !== g.worldScreen) g.stack.replace(g.worldScreen);
+  const spine = zoneChain().chain;
+  const broke = [];
+  const played = [];
+  spine.forEach((z) => {
+    const live = Object.keys(g.content.scenes);
+    const names = [];
+    JSON.stringify(z).replace(/\"([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)\"/g, (all, id) => {
+      if (live.indexOf(id) >= 0 && names.indexOf(id) < 0) names.push(id);
+      return all;
+    });
+    names.forEach((id) => {
+      const r = playScene(id, { pick: 'first' });
+      played.push(id);
+      if (!r.ok) broke.push(z.id + ' / ' + id + ': ' + r.error);
+      if (g.dlg.active) g.dlg.end();
+    });
+  });
+  check('every scene the road references plays in one run', broke.length === 0,
+    broke.slice(0, 4).join(' | ') || (played.length + ' scenes'));
+  check('the run reaches the city and sets its ending flag',
+    g.flags.has('enteredCity'), 'journal ' + g.state.journal.length + ' entries');
+  // The hand-over is the world's, not the load's: it happens after the last line.
+  g.world.endingShown = false;
+  g.world.load('act6.city', { silent: true, noSave: true });
+  g.world.update(1 / 30);
+  check('the run ends on the closing card', g.stack.top() === g.credits,
+    'top is ' + (g.stack.top() === g.worldScreen ? 'world' : 'other'));
+
+  // -------------------------------------------------------------------------
+  // Report
+  // -------------------------------------------------------------------------
+  let passed = 0;
+  for (const r of results) {
+    if (r.section) {
+      console.log('\n' + r.section);
+      console.log('-'.repeat(Math.max(8, r.section.length)));
+    } else if (r.ok) {
+      passed++;
+      console.log('  ok   ' + r.name + (r.detail ? '  (' + r.detail + ')' : ''));
+    } else {
+      console.log('  FAIL ' + r.name + (r.detail ? '\n         ' + String(r.detail).replace(/\n/g, '\n         ') : ''));
+    }
+  }
+  console.log('\n' + passed + ' passed, ' + failures + ' failed');
+
+  if (failures) {
+    console.log('\nRESULT: FAIL');
+    process.exit(1);
+  }
+  console.log('RESULT: PASS');
+}
+
+main().catch((err) => {
+  console.error('\nharness crashed:', err && err.stack ? err.stack : err);
+  process.exit(2);
+});

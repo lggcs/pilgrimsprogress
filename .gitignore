@@ -1,0 +1,7 @@
+# Bytecode from the art tools
+__pycache__/
+*.pyc
+
+# Editor and OS droppings
+.DS_Store
+Thumbs.db
