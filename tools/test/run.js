@@ -2946,11 +2946,35 @@ async function main() {
   section('the Celestial City');
   g.flags.reset();
   const city6 = g.content.getZone('act6.city');
-  check('the city stands on a hill and nothing lies past it',
-    city6.kind === 'hill' && city6.exitTo === null, city6.kind + '/' + city6.exitTo);
+  check('the city wears a kit of its own and nothing lies past it',
+    city6.kind === 'city' && city6.tileset === 'city' && city6.exitTo === null,
+    city6.kind + '/' + city6.tileset + '/' + city6.exitTo);
   check('the game ends when the gate is entered',
     !!city6.ending && city6.ending.flag === 'enteredCity');
   g.world.load('act6.city', { silent: true, noSave: true });
+  check('the last frame is drawn from the city atlas',
+    /tiles_city\.png$/.test(g.world.map.image.src || ''), g.world.map.image.src);
+  // Nothing of Act I can leak into the last frame. Every char the city's own rows
+  // use has to resolve to a cell of the city atlas, which is three rows of eight;
+  // a char that fell through to the shared legend would point at the field kit's
+  // grass, hedge or boulder, which is exactly the complaint this kit answers.
+  const cityChars = new Set();
+  g.world.map.rows.forEach((r) => { for (const ch of r) cityChars.add(ch); });
+  const leaked = Array.from(cityChars).filter((ch) => {
+    if (ch === ' ') return false;
+    const def = g.world.map.legend[ch];
+    if (!def) return true;
+    if (def.v) return def.v.some((c) => c[1] > 2);
+    return !def.t || def.t[1] > 2;
+  });
+  check('no field, fair or town tile is reachable from the city legend',
+    leaked.length === 0, leaked.join(' '));
+  // The street he walks is the one the book names. Gold paving is ids 7-12 and 19
+  // of the city atlas; stone, turf or water underfoot would be another kit.
+  const PAVED6 = new Set([7, 8, 9, 10, 11, 12, 19]);
+  const foot6 = g.tilemap.at(Math.floor(g.world.player.x / g.TILE),
+    Math.floor(g.world.player.y / g.TILE));
+  check('he stands on gold paving, not on turf', PAVED6.has(foot6), 'tile id ' + foot6);
   check('the climb puts the dreamer on the road',
     !g.world.isSolidPx(g.world.player.x, g.world.player.y));
   check('the shining men and the trumpeters stand on the road',

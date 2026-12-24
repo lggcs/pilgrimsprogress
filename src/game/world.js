@@ -178,6 +178,38 @@
     'v': { t: [5, 0] }                 // 6  worn verge
   };
 
+  // The Celestial City is the one frame in the book with no green in it, so it
+  // has a kit of its own rather than a recoloured hill. Bunyan's last page is
+  // light: "the City shone like the sun; the streets also were paved with gold",
+  // and the writing over the gate is "in letters of gold". Its atlas (drawn by
+  // tools/build-city.py from tools/city-specs.py) is a cream sky with gold dust
+  // in it, the city's towers over a jasper wall jointed in gold, the inscription
+  // band, a pearl leaf, and a street of gold paving. Merged in only for a zone
+  // that declares tileset 'city', so nothing of Act I's turf, hedge or boulder is
+  // in reach of the last level.
+  const CITY_LEGEND = {
+    'k': { t: [0, 0], solid: true },   // 1  sky
+    '1': { t: [1, 0], solid: true },   // 2  sky, lit horizon
+    '2': { t: [2, 0], solid: true },   // 3  glory
+    '3': { t: [3, 0], solid: true },   // 4  far spire
+    '4': { t: [4, 0], solid: true },   // 5  far dome
+    '5': { t: [5, 0], solid: true },   // 6  far wall
+    '=': { t: [6, 0], kind: 0 },       // 7  street, lit
+    '-': { v: [[6, 0], [7, 0]], kind: 0 },  // 7/8 street
+    '.': { t: [0, 1], kind: 0 },       // 9  paving
+    ',': { v: [[0, 1], [1, 1]], kind: 0 },  // 9/10 paving, scattered
+    'h': { t: [2, 1], kind: 0 },       // 11 paving, light pool
+    ':': { t: [3, 1], kind: 0 },       // 12 threshold
+    'b': { t: [4, 1], solid: true },   // 13 kerb
+    'M': { t: [5, 1], solid: true },   // 14 jasper
+    'N': { t: [6, 1], solid: true },   // 15 crest
+    'J': { t: [7, 1], solid: true },   // 16 inscription, upper
+    'K': { t: [0, 2], solid: true },   // 17 inscription, lower
+    'L': { t: [1, 2], solid: true },   // 18 gate leaf
+    'p': { t: [2, 2], kind: 0 },       // 19 paving, worn
+    '6': { t: [3, 2], solid: true }    // 20 radiance
+  };
+
   // A terrace is a row of houses, not a row of bands. Each plan's widths share
   // their party walls, so a plan sums to 35 and the terrace is 30 columns wide;
   // the seam between two screens therefore always falls on a party wall. Each
@@ -462,6 +494,34 @@
       return 'z';
     }
 
+    if (kind === 'city') {
+      // The last frame in the book, and the only one not made of weather. Bunyan's
+      // city is light: a cream sky with gold dust in it, the towers and domes of
+      // the city standing on the far wall, the near wall jasper with a gold crest,
+      // and the road the gold paving the book says the streets are. Four rows of
+      // sky above, because a city seen over a wall has to be seen over something,
+      // and a solid band of stone across the frame is a wall nobody looks past.
+      if (y <= 4) return h < 0.42 ? '2' : 'k';
+      if (y <= 6) {
+        // Towers in threes: a spire, a dome, and the light between them. The tile
+        // below a tower is the far wall, so each tower is a body standing on the
+        // city's own wall instead of a shape floating in the sky -- and the gap
+        // columns stay sky, so the skyline is a city and not a stripe of stone.
+        const p = edge(seed, Math.floor(x / 3), 1, 5);
+        if (y === 6) return p > 0.52 ? '5' : (h < 0.42 ? '2' : 'k');
+        if (p > 0.74) return '3';
+        if (p > 0.52) return '4';
+        return h < 0.42 ? '2' : 'k';
+      }
+      if (y === 7) return 'N';
+      if (y === 8) return 'M';
+      if (road) return h < 0.04 ? 'h' : (h < 0.88 ? '=' : '-');
+      if (y === 12) return 'b';
+      if (h < 0.08) return 'h';
+      if (h < 0.2) return 'p';
+      return h < 0.6 ? '.' : ',';
+    }
+
     if (kind === 'interior') {
       if (y <= 2) return 'W';
       if (y === 3) return h < 0.5 ? 'F' : 'f';
@@ -612,8 +672,13 @@
       this.titleT = 2.4;
 
       const rows = z.rows || this.genRows(z);
-      const legend = Object.assign({}, LEGEND,
-        z.tileset === 'fair' ? FAIR_LEGEND : null, z.legend || {});
+      // A tileset may bring its own chars. The fair's canvas and the city's gold
+      // are merged over the shared legend only for a zone that declares them, so a
+      // zone that borrows the field kit never has either in reach -- and the city's
+      // turf, hedge and boulder are the ones that must never come back.
+      const own = z.tileset === 'fair' ? FAIR_LEGEND
+        : (z.tileset === 'city' ? CITY_LEGEND : null);
+      const legend = Object.assign({}, LEGEND, own, z.legend || {});
       const img = PG.assets.img('tiles_' + (z.tileset || 'field'));
       this.map = PG.tilemap.build({ rows, legend, zone: z }, img);
       this.applyDoors();

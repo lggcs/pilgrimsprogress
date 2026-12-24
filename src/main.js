@@ -24,6 +24,7 @@
       PG.assets.add('font', 'assets/font.png');
       PG.assets.add('tiles_field', 'assets/tiles_field.png');
       PG.assets.add('tiles_fair', 'assets/tiles_fair.png');
+      PG.assets.add('tiles_city', 'assets/tiles_city.png');
       PG.assets.add('tiles_interior', 'assets/tiles_interior.png');
       PG.assets.add('tiles_castle', 'assets/tiles_castle.png');
       ['christian_burden', 'christian', 'christian_raiment', 'christian_armoured', 'christian_champion', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'child',

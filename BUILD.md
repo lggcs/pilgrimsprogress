@@ -862,7 +862,18 @@ solve either.
   behind them with no certificate and is carried to the door in the side of the
   hill, and the dream closes on *So I awoke, and behold it was a dream*
   (`enteredCity`). The host walks the lane's shoulders, "some before, some
-  behind", and leaves its middle to the man going in.
+  behind", and leaves its middle to the man going in. Hopeful is in the cast,
+  following at the river's gap, because the transfiguration says "these two men
+  went in at the gate".
+- **The city's tiles** are their own kit, `tiles_city.png` (128×48, twenty
+  tiles): a cream sky with gold dust in it, the city's towers standing on a far
+  wall, a near wall of jasper jointed in gold under a gold crest, and a street of
+  gold paving -- "the City shone like the sun; the streets also were paved with
+  gold". `tools/city-specs.py` holds the spec and `tools/build-city.py` draws the
+  atlas through Pivxel over MCP and diffs it pixel by pixel, as
+  `build-sheets.py` draws the figures. Its chars are merged only for a zone that
+  declares `tileset: 'city'`, and the generator's `city` band lays them, so every
+  char the last level uses resolves to a cell of this atlas.
 - **The closing card (`src/ui/credits.js`)** is the game's ending screen, and it is
   reached from the world and not from the dialogue: a zone may declare
   `ending: { flag }`, and `world.update` hands the stack over to the card between

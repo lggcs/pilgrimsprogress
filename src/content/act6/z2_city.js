@@ -102,12 +102,17 @@
   PG.content.zone('act6.city', {
     name: 'The Celestial City',
     act: 6,
-    kind: 'hill',
+    // The one frame in the book made of light rather than weather. It draws from
+    // its own kit -- cream sky, gold paving, a jasper wall jointed in gold -- and
+    // not from Act I's green hill, because "the City shone like the sun; the
+    // streets also were paved with gold" and a grassy verge under that sentence
+    // was the whole complaint.
+    kind: 'city',
     music: 'city',
-    tileset: 'field',
+    tileset: 'city',
     screens: [
-      { kind: 'hill', seed: 283 },
-      { kind: 'hill', seed: 284 }
+      { kind: 'city', seed: 283 },
+      { kind: 'city', seed: 284 }
     ],
     camY: -4,
     patches: [
