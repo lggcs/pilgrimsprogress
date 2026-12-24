@@ -263,7 +263,11 @@
       if (!this.active) return;
       if (this.wait > 0) {
         this.wait -= dt;
-        if (this.wait <= 0) {
+        // A wait that has run out is over, however far the frame clock overshot:
+        // subtracting a sixtieth at a time off four tenths leaves a residue of
+        // 7e-17, and a scene that tested `<= 0` for it stood on the last frame of
+        // its pause with nothing left to show, forever.
+        if (this.wait <= 1e-6) {
           this.wait = 0;
           this._pump();
         }

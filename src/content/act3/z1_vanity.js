@@ -186,8 +186,11 @@
         { text: 'Then were they remanded to the cage again, until further order should be taken with them. So they put them in, and made their feet fast in the stocks.', who: 'narrator' },
         // The second hole is Faithful's. He is walked into it beside the dreamer
         // and the two of them stand in one plank, which is what the widened
-        // stocks were cut for.
+        // stocks were cut for. The lid comes down after him, on both pairs of
+        // ankles at once, and stays down.
         { move: { id: 'faithful', x: 61 * PG.TILE + 12, y: 9 * PG.TILE + 14, dir: 'down' } },
+        { prop: { id: 'stocks', frame: 1 } },
+        { wait: 0.4 },
         { goto: 'mind' }
       ],
       mind: [
@@ -208,13 +211,14 @@
         } }
       ],
       // The stock still answers after they have been taken out of it, because the
-      // fair's furniture outlasts the men it was built for.
+      // fair's furniture outlasts the men it was built for: the lid is still down
+      // on the empty plank, and nobody in the street has come to lift it.
       over: [
-        { text: 'The irons lie open on the empty plank, and the straw under it has not been swept. The hall has them now.', who: 'narrator' },
+        { text: 'The lid is down on the empty plank and the padlock is still through it, and the straw under the posts has not been swept. The hall has them now.', who: 'narrator' },
         { end: true }
       ],
       early: [
-        { text: 'The stocks are empty and the irons lie stacked against the post. The fair has not taken anyone yet.', who: 'narrator' },
+        { text: 'The stocks stand empty with the lid up, and the straw round the posts has not been trodden. The fair has not taken anyone yet.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -691,9 +695,16 @@
       { id: 'cage', sprite: 'cage', cellW: 48, x: 56 * PG.TILE + 8, y: 9 * PG.TILE + 6,
         block: false, radius: 0, front: 8, scene: 'look.cage' },
       // Cut to 64 wide because both men are put in it at once: the plank is laid
-      // across two pairs of ankles, and the two holes are the two of them.
+      // across two pairs of ankles, and the two holes are the two of them. The two
+      // frames are the lid up and the lid down, and the frame is a state rather
+      // than an animation -- a man reloaded into the middle of his sentence finds
+      // it already shut on him, and it stays shut, because nobody in the fair is
+      // coming to open it.
       { id: 'stocks', sprite: 'stocks', cellW: 64, x: 60 * PG.TILE + 8, y: 9 * PG.TILE + 14,
-        block: false, radius: 0, front: 6, scene: 'act3.vanity.stocks' },
+        block: false, radius: 0, front: 6, not: ['inStocks'], scene: 'act3.vanity.stocks' },
+      { id: 'stocks', sprite: 'stocks', cellW: 64, x: 60 * PG.TILE + 8, y: 9 * PG.TILE + 14,
+        block: false, radius: 0, front: 6, frame: 1, if: ['inStocks'],
+        scene: 'act3.vanity.stocks' },
 
       // The fair at work: a crier working the road with the one question the town
       // knows how to ask, two buyers, a boy and his hoop, and a dog that belongs

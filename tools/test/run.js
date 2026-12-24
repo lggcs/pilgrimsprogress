@@ -404,7 +404,8 @@ function playScene(sceneId, options) {
       continue;
     }
 
-    return { error: 'stalled: no page, no choice, no wait', beat: g.dlg.beatId };
+    return { error: 'stalled at beat ' + g.dlg.beatId + ': no page, no choice, no wait',
+      beat: g.dlg.beatId };
   }
 
   return {
@@ -1777,6 +1778,18 @@ async function main() {
   check('the widened plank spans the two of them',
     !!stocksProp && stocksProp.cellW === 64, stocksProp ? stocksProp.cellW + 'px' : 'no stocks');
 
+  // The lid comes down on both pairs of ankles in the scene that walks them in,
+  // and it stays down: the frame is a state, not an animation, so a prop whose
+  // clock stopped when it stopped walking would open again on the two of them.
+  const shutBeat = stocksScene.beats.start.find((s) => s.prop && s.prop.id === 'stocks');
+  check('the lid is shut on both pairs of legs, not drawn open under them',
+    !!shutBeat && shutBeat.prop.frame === 1,
+    shutBeat ? 'frame ' + shutBeat.prop.frame : 'no shut beat');
+  const shutStock = g.world.actors.find((a) => a.id === 'stocks');
+  check('and the plank is left shut while it stands still',
+    !!shutStock && shutStock.frameHold === true && shutStock.bobT === 2,
+    shutStock ? 'frame ' + (shutStock.bobT / 2) + ', hold ' + shutStock.frameHold : 'no stocks');
+
   // And the scene does not stop at a sentence about a court: it walks him out of
   // the irons to the hall door and through it, and the trial opens on the far
   // side without a tap.
@@ -1924,6 +1937,36 @@ async function main() {
   check('the three witnesses are in the hall',
     ['envy', 'superstition', 'pickthank'].every((id) => !!g.world.actors.find((a) => a.id === id)));
 
+  // The hall says what it wants next, in the order Bunyan takes the evidence:
+  // Envy, then Superstition, then Pickthank, and the bench last. A room that
+  // marked nothing left the player standing in it with a trial to guess at.
+  const courtNext = (extra) => {
+    g.flags.reset();
+    ['caged', 'arraigned'].concat(extra).forEach((f) => g.flags.set(f));
+    const pr = g.world.guideStep();
+    return pr ? pr.id : '-';
+  };
+  const courtOrder = [
+    [[], 'envy'],
+    [['heardEnvy'], 'superstition'],
+    [['heardEnvy', 'heardSuperstition'], 'pickthank'],
+    [['heardEnvy', 'heardSuperstition', 'heardPickthank'], 'hategood'],
+    [['heardEnvy', 'heardSuperstition', 'heardPickthank', 'faithfulCondemned'], '-']
+  ].map((d) => courtNext(d[0]));
+  check('the hall marks its next witness, in the order the evidence is taken',
+    courtOrder.join(',') === 'envy,superstition,pickthank,hategood,-', courtOrder.join(','));
+  // A witness is a person, not a plank: the mark has to sit over his head, at the
+  // point a thumb comes down on him, and it is the cast that has to be searched.
+  g.flags.reset();
+  g.flags.set('arraigned');
+  const envyStep = g.world.guideStep();
+  const envyActor = g.world.actors.find((a) => a.id === 'envy');
+  const envyMark = envyStep ? g.world.markOf(envyStep) : null;
+  check('and the mark is over the witness\'s own head',
+    !!envyMark && !!envyActor && Math.abs(envyMark.x - envyActor.x) < 2 &&
+    Math.abs(envyMark.y - (envyActor.y - 26)) < 2,
+    envyMark ? Math.round(envyMark.x) + ',' + Math.round(envyMark.y) : 'nothing marked');
+
   // Entering the court before the cage is not an arraignment.
   g.flags.reset();
   const rEarly = playScene('act3.court.enter', { pick: 'first' });
@@ -1988,6 +2031,37 @@ async function main() {
     !g.world.actors.find((a) => a.id === 'faithful_bar'));
   const rAfterCourt = playScene('act3.court.enter', { pick: 'first' });
   check('the hall plays its after-trial scene', rAfterCourt.ok);
+
+  // A trial is not a room to walk out of. While the court is sitting and the
+  // prisoner is not condemned, the door out of the hall is the bailiff's: stepping
+  // into it used to leave the dreamer loose in the fair with the detention half
+  // done, a pyre that could not be lit, and no way on out of the level.
+  g.flags.reset();
+  g.flags.set('caged');
+  g.flags.set('arraigned');
+  g.world.load('act3.court', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const atHallDoor = g.world.walkToExit();
+  check('the hall door is shut while the court is still sitting',
+    atHallDoor === true && g.dlg.active && !!g.dlg.scene &&
+    g.dlg.scene.id === 'act3.court.risen',
+    (g.world.zone ? g.world.zone.id : 'no zone') + ' ' +
+    (g.dlg.scene ? g.dlg.scene.id : 'no scene'));
+  const risenScene = g.content.get('act3.court.risen');
+  const backToBar = risenScene ? risenScene.beats.start.find((s) => s.lead) : null;
+  check('and the bailiff walks him back to the bar rather than letting him out',
+    !!backToBar && Math.abs(backToBar.lead.legs[0].x - (6 * g.TILE + 8)) < 2 &&
+    Math.abs(backToBar.lead.legs[0].y - (7 * g.TILE + 14)) < 2,
+    backToBar ? Math.round(backToBar.lead.legs[0].x) + ',' +
+      Math.round(backToBar.lead.legs[0].y) : 'no walk');
+  check('and the trial stands where he left it, in the same room',
+    g.world.zone && g.world.zone.id === 'act3.court' &&
+    g.flags.has('arraigned') && !g.flags.has('faithfulCondemned'));
+  if (g.dlg.active) g.dlg.end();
+  g.flags.set('faithfulCondemned');
+  g.world.walkToExit();
+  check('the same door opens once the verdict is in',
+    g.world.exitWalking === true && !g.dlg.active, 'exit walking ' + g.world.exitWalking);
 
   section('Faithful at the stake');
   // The stake is the fair's furniture all through the day; the fire is the

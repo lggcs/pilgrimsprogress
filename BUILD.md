@@ -625,6 +625,16 @@ to `{222}`.
   the stocks; the stocks' own plank carries `front: 6` and covers his ankles. A
   `lead` beat lays the road, zeroes the keys, blocks taps, and opens the next
   scene when he stands on the last mark, one leg at a time.
+- **The stocks take both of them, and the lid shuts on both pairs of ankles.**
+  The plank is 64 pixels wide on two frames: the lid standing open over the lower
+  board, its notches cut face up and face down so the gap between the jaws is
+  where the legs go, and the same board shut down on one dark joint with the
+  padlock through both staples. Faithful is walked into the second hole beside
+  the dreamer, the scene's next beat is the one that drops the lid
+  (`{ prop: { id: 'stocks', frame: 1 } }`), and the frame is a state rather than
+  an animation: `frameHold` keeps it shut while the prop stands still, and a zone
+  loaded with `inStocks` set casts the shut frame from the start, so the two of
+  them are never drawn standing in an open plank.
 - **The hall of judgement does not sit until they have done with him.** Before
   the stocks the door answers through the wood with a refusal scene (`the court
   does not sit for men the fair has not done with yet`), and only after the
@@ -648,6 +658,19 @@ to `{222}`.
   witnesses — Envy, Superstition and Pickthank — have been sworn and heard, so
   the player walks the hall and taps them, in Bunyan's order. Each keeps his own
   speech from `{224}` to `{233}`.
+- **The hall marks the next thing it wants, one at a time.** A zone may declare
+  `guide`, and the court's is the order the evidence is taken in: Envy, then
+  Superstition, then Pickthank, then the bench. The gold reticle goes over the
+  witness's own head — the search covers the cast as well as the furniture, so a
+  person can be a step — and only the current one is lit, so the room reads as a
+  sequence instead of a wall of marks.
+- **The door of a sitting court is the bailiff's, not a way out.** With
+  `arraigned` set and no verdict, the zone's `exitShut` intercepts the tap and
+  opens `act3.court.risen`: the clerk stops writing, the bailiff stands between
+  the dreamer and the door, the judge says the evidence is not all in, and a
+  `lead` walks him back to the bar. The trial stands where he left it. Once the
+  verdict is given the same door is a door again, and the sentence walks him out
+  through it.
 - **The trial is the book's.** The indictment, Faithful's answer ("I defy him
   and all his angels"), the three witnesses, the judge's rebuke, the defence,
   the charge with the law of Pharaoh [Exo. 1:22], Nebuchadnezzar [Dan. 3:6] and
@@ -1286,8 +1309,18 @@ then drives the real game loop. It checks:
 - the detention: the cage scene's `chain` beat walks him out in irons under
   Bunyan's sentence, sends Faithful on ahead to the hall, and ends at the stocks
   (`front: 6` over his ankles), whose scene sets `inStocks`;
+- the stocks: two frames, the lid up and the lid down; the scene walks Faithful
+  into the second hole, shuts the board on both pairs of ankles with a `prop`
+  beat, and the shut frame holds while the prop stands still (`frameHold`), so a
+  zone loaded with `inStocks` set draws it already shut;
 - the court door: before `inStocks` it answers through the wood with a refusal
   scene and does not open the court; after them the same tile enters it;
+- the hall's order: `zone.guide` marks Envy, then Superstition, then Pickthank,
+  then the bench, one at a time, over the witness's own head, and marks nothing
+  once the verdict is in;
+- the hall's door: with `arraigned` and no verdict, the exit tap opens
+  `act3.court.risen`, the bailiff walks him back to the bar and the trial stands
+  where he left it; once the verdict is given the same door fades him out;
 - the trial: the court is a hand-authored 13×9 room, not generated screens, with a
   door back to the fair; entering it before the cage arraigns nobody, with `caged`
   it sets `arraigned` and journals `a3.trial`; the judge refuses to charge the jury

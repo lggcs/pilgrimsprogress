@@ -307,6 +307,28 @@
     }
   });
 
+  // The door in the middle of the trial. Bunyan's court does not adjourn for the
+  // prisoner's convenience; a man who tries the door is turned round and put back
+  // at the bar, and the room goes on with what it was doing.
+  PG.content.scene('act3.court.risen', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'faithfulCondemned', then: 'late' } },
+        { text: 'The clerk stops writing. The bailiff has already put himself between you and the door, and he does not lay a hand on you: he simply does not move.', who: 'narrator' },
+        { text: 'The court has not risen. The king\'s evidence is not all in, and the prisoner is not condemned. Sit down.', who: 'hategood' },
+        { text: 'The hall is waiting for you to go back to your place, and the bench is waiting for the next witness.', who: 'narrator' },
+        { lead: { legs: [{ x: 6 * PG.TILE + 8, y: 7 * PG.TILE + 14 }] } },
+        { end: true }
+      ],
+      late: [
+        { text: 'The hall is empty. Whatever was said here has been said, and the sentence is being carried out in the street.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
   PG.content.zone('act3.court', {
     name: 'The Hall of Judgement',
     act: 3,
@@ -336,6 +358,25 @@
     rows: HALL,
     start: { x: 6 * PG.TILE + 8, y: 7 * PG.TILE + 14 },
     entry: 'act3.court.enter',
+    // The trial is the one room in the book whose order is procedure, so the room
+    // shows one mark at a time: the next witness to swear, and when all three have
+    // been heard, the bench. Before the indictment nothing is marked, because the
+    // court is not sitting.
+    guide: [
+      { id: 'envy', if: ['arraigned'], not: ['heardEnvy'] },
+      { id: 'superstition', if: ['arraigned'], not: ['heardSuperstition'] },
+      { id: 'pickthank', if: ['arraigned'], not: ['heardPickthank'] },
+      { id: 'hategood', if: ['arraigned'], not: ['faithfulCondemned'] }
+    ],
+    // The door is not a way out of a court that is still sitting. A man who left
+    // it walked the fair with the verdict unspoken: no fire could be lit for him,
+    // the officer would not let him out of the town, and the only way on was a
+    // door nobody had pointed at.
+    exitShut: {
+      if: ['arraigned'],
+      not: ['faithfulCondemned'],
+      scene: 'act3.court.risen'
+    },
     cast: [
       { id: 'hategood', sprite: 'hategood', x: 7 * PG.TILE + 8, y: 3 * PG.TILE + 14,
         scene: 'act3.court.judge',

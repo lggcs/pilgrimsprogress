@@ -44,11 +44,18 @@
         path: [],
         speed: def.speed || 58,
         talking: false,
-        bobT: 0,
+        // Frame clock for a strip. A cast frame is where the strip starts: the
+        // blitter reads the cell off this, so a state frame has to be set here and
+        // not only held later, or a zone loaded mid-detention would draw the lid up.
+        bobT: def.frame != null ? def.frame * 2 : 0,
         flip: false,
         // A prop that owns its frame clock -- the fair's fire -- keeps turning
         // while it stands still; every other strip only animates under a step.
         anim: def.anim || 0,
+        // A prop that is a state and not an animation: the fair's stocks are one
+        // frame open and one frame shut on both pairs of legs, and the frame it
+        // was put in has to survive standing still.
+        frameHold: def.frame != null,
         // Pixels this thing stands in front of a body it is built around: the cage
         // whose bars are shut on a prisoner, the plank laid over his ankles. It is
         // a depth, not a layer -- a man who walks past the near side still covers
@@ -242,8 +249,10 @@
       if (!a.path.length) {
         // A prop with a clock of its own -- the fair's fire -- keeps its frame
         // count across the frames it stands still in, or the pose would reset to
-        // the first cell every tick and a burning stake would never move.
-        if (!a.anim) a.bobT = 0;
+        // the first cell every tick and a burning stake would never move. A prop
+        // whose frame is a state -- the stocks, shut on two pairs of legs -- is
+        // the same case with the clock stopped.
+        if (!a.anim && !a.frameHold) a.bobT = 0;
         a.stepping = false;
         return;
       }

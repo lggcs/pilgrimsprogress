@@ -1052,7 +1052,13 @@
       if (!b || !b.id) return false;
       const a = this.actors.filter((x) => x.id === b.id)[0];
       if (!a) return false;
-      if (b.frame != null) a.bobT = b.frame * 2;
+      if (b.frame != null) {
+        a.bobT = b.frame * 2;
+        // A frame set by a scene is a state the prop is left in: the stocks are
+        // shut on both pairs of legs from the sentence that shuts them until the
+        // zone reloads, and a strip with no clock would drop back to frame one.
+        a.frameHold = true;
+      }
       if (b.front != null) a.front = b.front;
       if (b.hidden != null) a.hidden = !!b.hidden;
       if (b.anim != null) a.anim = b.anim;
@@ -1317,6 +1323,13 @@
         if (g.not && g.not.some((f) => PG.flags.has(f))) continue;
         const hit = this.props.filter((pr) => pr.id === g.id && this.propLive(pr))[0];
         if (hit) return hit;
+        // A person can be the next step too. The court's witnesses and its bench
+        // are cast, not furniture, and a room that could only mark its props
+        // guided nobody: three men drawn on the jury's own sheet, unmarked, in a
+        // hall that will not proceed until all three have been heard.
+        const who = this.actors.filter((a) =>
+          a.id === g.id && !a.hidden && !a.path.length)[0];
+        if (who) return { id: g.id, mark: { x: who.x, y: who.y - 26 } };
       }
       return null;
     },
@@ -2294,6 +2307,16 @@
       // valley will not open on a man in a coat, and says so instead of fading.
       if (this.zone.needFlag && !PG.flags.has(this.zone.needFlag)) {
         if (this.zone.refuseScene) this.startScene(this.zone.refuseScene);
+        return true;
+      }
+      // A room that is not finished with him yet. The hall of judgement is a trial
+      // while it is sitting, and the door out of it is not a way out: stepping into
+      // it turned the dreamer loose in a street with a verdict unspoken, a fire
+      // that could not be lit, and no way on out of the fair.
+      const shut = this.zone.exitShut;
+      if (shut && (!shut.if || shut.if.every((f) => PG.flags.has(f))) &&
+          !(shut.not && shut.not.some((f) => PG.flags.has(f)))) {
+        if (shut.scene) this.startScene(shut.scene);
         return true;
       }
       this.haltPlayer();

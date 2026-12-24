@@ -789,62 +789,117 @@ def cage():
 
 
 def stocks():
-    """The fair's stocks, 64x16: two planks shutting on two pairs of legs, the four
-    holes cut between them, an iron hinge at one end and a hasp with a brass
-    padlock at the other. They are cut wide enough for the two of them at once,
-    because Bunyan puts both prisoners in them -- "they put them in, and made their
-    feet fast in the stocks" -- and a plank built for one man can only ever show
-    one. Knee high and standing on the ground, because the men in them are sitting
-    on the ground."""
-    g = canvas(64, 16)
+    """The fair's stocks, 64x16 in two frames: the lid standing open, and the lid
+    shut down on the lower board. The frame is a state and not an animation -- the
+    scene shuts it over two pairs of legs and the men stay shut in it for the rest
+    of the zone, so the picture has to survive standing still.
 
-    # the two boards, shut on one another with one dark joint between them: the
-    # light along the top edge, the shade along the underside, and no bright line
-    # in the middle, because when they are shut there is no top edge to see
-    rect(g, 2, 3, 61, 6, 'e')
-    rect(g, 2, 3, 61, 3, 'c')
-    rect(g, 2, 6, 61, 6, 's')
-    rect(g, 2, 8, 61, 11, 'e')
-    rect(g, 2, 11, 61, 11, 's')
-    rect(g, 2, 7, 61, 7, 'k')
+    Two boards, hinged at the left and hasped at the right, on four posts. The
+    lower board is where the legs go, its two notches cut face up so a man can be
+    walked into it; the lid carries the same two notches face down. Shut, the
+    notches meet into four holes and the padlock goes through both staples. Open,
+    the lid stands clear of the lower board with the gap showing between the jaws
+    and the padlock swinging off the lid's own eye, because there is nothing yet
+    to lock it through.
 
-    # the leg holes: four pixels wide and five deep, cut through both boards and
-    # rounded at the top and the bottom of the notch, which is what makes them holes
-    # and not saw cuts -- a pair for each man, twenty pixels either side of the
-    # middle, so two bodies stand in them without standing in one another
-    for x0 in (10, 50):
-        rect(g, x0, 6, x0 + 3, 8, 'k')
-        rect(g, x0 + 1, 5, x0 + 2, 5, 'k')
-        rect(g, x0 + 1, 9, x0 + 2, 9, 'k')
+    They are cut wide enough for the two of them at once, because Bunyan puts both
+    prisoners in them -- "they put them in, and made their feet fast in the
+    stocks" -- and a plank built for one man can only ever show one. Knee high and
+    standing on the ground, because the men in them are sitting on the ground."""
+    def build(is_open):
+        g = canvas(64, 16)
 
-    # the posts under it, standing on the ground: both ends and one in the middle,
-    # because a plank this long sags between two
-    for x0 in (3, 31, 58):
-        rect(g, x0, 12, x0 + 2, 15, 'J')
-        rect(g, x0, 12, x0, 15, 'e')
+        # the posts under it, standing on the ground: both ends and one in the
+        # middle, because a plank this long sags between two
+        for x0 in (3, 31, 58):
+            rect(g, x0, 12, x0 + 2, 15, 'J')
+            rect(g, x0, 12, x0, 15, 'e')
 
-    # the hinge at the left end: a strap across the joint, its knuckle out past the
-    # end of the boards
-    rect(g, 0, 5, 4, 5, 'w')
-    rect(g, 0, 6, 4, 7, 't')
-    rect(g, 0, 8, 4, 8, 'd')
-    px(g, 1, 6, 'w')
-    px(g, 1, 7, 'w')
+        if is_open:
+            # the lid, lifted: the same board stood up off the lower one on its
+            # hinge, leaving between the jaws the gap a pair of shins goes down
+            # through, its notches turned to face down into it
+            rect(g, 2, 0, 61, 3, 'e')
+            rect(g, 2, 0, 61, 0, 'c')
+            rect(g, 2, 3, 61, 3, 's')
+            for x0 in (10, 50):
+                rect(g, x0, 2, x0 + 3, 3, 'k')
+                rect(g, x0 + 1, 1, x0 + 2, 1, 'k')
 
-    # the hasp at the far end: a staple over the seam, and the brass padlock
-    # hanging from its eye, because a pair of stocks with no lock is a pair of
-    # stocks a man walks out of
-    rect(g, 59, 4, 60, 8, 't')
-    rect(g, 59, 4, 59, 8, 'w')
-    px(g, 60, 8, 'k')
-    rect(g, 59, 9, 60, 9, 't')
-    rect(g, 58, 10, 61, 13, 'f')
-    rect(g, 61, 10, 61, 13, 'g')
-    rect(g, 58, 13, 61, 13, 'g')
-    px(g, 59, 10, 'y')
-    px(g, 60, 12, 'k')
+            # the lower board, notches face up and open to the gap, so an ankle
+            # stands down in a notch instead of behind a plank
+            rect(g, 2, 8, 61, 11, 'e')
+            rect(g, 2, 11, 61, 11, 's')
+            for x0 in (10, 50):
+                rect(g, x0, 8, x0 + 3, 9, 'k')
+                rect(g, x0 + 1, 10, x0 + 2, 10, 'k')
 
-    return {'cellw': 64, 'h': 16, 'frames': [rows_of(g)]}
+            # the hinge at the left end, holding the lid up: the strap over the
+            # lid's own end, and its arm standing down the gap to the lower board
+            rect(g, 0, 0, 4, 0, 'w')
+            rect(g, 0, 1, 4, 2, 't')
+            px(g, 1, 1, 'w')
+            px(g, 1, 2, 'w')
+            rect(g, 4, 3, 4, 7, 't')
+            px(g, 4, 4, 'w')
+
+            # the hasp, hanging open: the staple on the lid's end with its eye
+            # empty, its fellow on the lower board waiting underneath, and the
+            # brass padlock swinging off the lid because the two are apart
+            rect(g, 59, 0, 60, 3, 't')
+            rect(g, 59, 0, 59, 3, 'w')
+            px(g, 60, 3, 'k')
+            rect(g, 59, 8, 60, 8, 't')
+            rect(g, 58, 4, 61, 7, 'f')
+            rect(g, 61, 4, 61, 7, 'g')
+            rect(g, 58, 7, 61, 7, 'g')
+            px(g, 59, 4, 'y')
+            px(g, 60, 6, 'k')
+        else:
+            # the two boards shut on one another with one dark joint between them:
+            # the light along the top edge, the shade along the underside, and no
+            # bright line in the middle, because when they are shut there is no
+            # top edge to see
+            rect(g, 2, 3, 61, 6, 'e')
+            rect(g, 2, 3, 61, 3, 'c')
+            rect(g, 2, 6, 61, 6, 's')
+            rect(g, 2, 8, 61, 11, 'e')
+            rect(g, 2, 11, 61, 11, 's')
+            rect(g, 2, 7, 61, 7, 'k')
+
+            # the leg holes: cut through both boards and rounded at the top and
+            # the bottom of the notch, which is what makes them holes and not saw
+            # cuts -- a pair for each man, twenty pixels either side of the middle,
+            # so two bodies stand in them without standing in one another
+            for x0 in (10, 50):
+                rect(g, x0, 6, x0 + 3, 8, 'k')
+                rect(g, x0 + 1, 5, x0 + 2, 5, 'k')
+                rect(g, x0 + 1, 9, x0 + 2, 9, 'k')
+
+            # the hinge at the left end: a strap across the joint, its knuckle out
+            # past the end of the boards
+            rect(g, 0, 5, 4, 5, 'w')
+            rect(g, 0, 6, 4, 7, 't')
+            rect(g, 0, 8, 4, 8, 'd')
+            px(g, 1, 6, 'w')
+            px(g, 1, 7, 'w')
+
+            # the hasp at the far end: a staple over the seam, and the brass
+            # padlock hanging from its eye, because a pair of stocks with no lock
+            # is a pair of stocks a man walks out of
+            rect(g, 59, 4, 60, 8, 't')
+            rect(g, 59, 4, 59, 8, 'w')
+            px(g, 60, 8, 'k')
+            rect(g, 59, 9, 60, 9, 't')
+            rect(g, 58, 10, 61, 13, 'f')
+            rect(g, 61, 10, 61, 13, 'g')
+            rect(g, 58, 13, 61, 13, 'g')
+            px(g, 59, 10, 'y')
+            px(g, 60, 12, 'k')
+
+        return rows_of(g)
+
+    return {'cellw': 64, 'h': 16, 'frames': [build(True), build(False)]}
 
 
 def stake():
