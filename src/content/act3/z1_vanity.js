@@ -280,22 +280,77 @@
     beats: {
       start: [
         { if: { not: 'faithfulCondemned', then: 'wait' } },
-        // Nothing is kindled over a post he has not reached: the officers walk him
-        // to it first, and the first line is said while he is still coming.
+        // Nothing is said over a man still walking and nothing is kindled over a
+        // post he has not reached: the officers bring him the whole street to it,
+        // the dreamer is walked to the ring and stopped there, and the sentence
+        // begins when he is standing in the pile.
         { waitFor: 'faithful_stake' },
+        { goto: 'scourged' }
+      ],
+      // Bunyan's sentence is a list of things done to him, so the town does them.
+      // On each stop a man comes in out of the crowd, strikes, and goes back to
+      // his place; the strikers are the watchers the street already stands round
+      // the ring, so the town that came out to see it is the town that does it. A
+      // blow is the man knocked off the post and straight back onto it, not a
+      // sentence about a blow said over a man standing still.
+      scourged: [
         { text: 'and, first, they scourged him, then they buffeted him, then they lanced his flesh with knives;', who: 'narrator' },
+        { goto: 'blow1' }
+      ],
+      blow1: [
+        { move: { id: 'watcher_1', x: 100 * PG.TILE + 6, y: 9 * PG.TILE + 14, dir: 'right' } },
+        { waitFor: 'watcher_1' },
+        { wait: 0.2 },
+        { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 11 } },
+        { wait: 0.35 },
+        { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 8 } },
+        { move: { id: 'watcher_1', x: 97 * PG.TILE + 10, y: 11 * PG.TILE + 12, dir: 'down' } },
+        { goto: 'blow2' }
+      ],
+      blow2: [
+        { move: { id: 'watcher_2', x: 102 * PG.TILE + 10, y: 9 * PG.TILE + 10, dir: 'left' } },
+        { waitFor: 'watcher_2' },
+        { wait: 0.2 },
+        { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 5 } },
+        { wait: 0.35 },
+        { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 8 } },
+        { move: { id: 'watcher_2', x: 99 * PG.TILE + 6, y: 11 * PG.TILE + 14, dir: 'down' } },
+        { goto: 'blow3' }
+      ],
+      blow3: [
+        { move: { id: 'watcher_3', x: 101 * PG.TILE + 2, y: 10 * PG.TILE + 2, dir: 'up' } },
+        { waitFor: 'watcher_3' },
+        { wait: 0.2 },
+        { prop: { id: 'faithful_stake', y: 9 * PG.TILE + 5 } },
+        { wait: 0.35 },
+        { prop: { id: 'faithful_stake', y: 9 * PG.TILE + 8 } },
+        { move: { id: 'watcher_3', x: 102 * PG.TILE + 12, y: 11 * PG.TILE + 10, dir: 'down' } },
+        { goto: 'stoned' }
+      ],
+      stoned: [
+        { text: 'after that, they stoned him with stones, then pricked him with their swords;', who: 'narrator' },
+        { goto: 'stones' }
+      ],
+      stones: [
+        { move: { id: 'watcher_4', x: 103 * PG.TILE + 8, y: 10 * PG.TILE + 2, dir: 'left' } },
+        { waitFor: 'watcher_4' },
+        { wait: 0.2 },
+        { prop: { id: 'faithful_stake', y: 9 * PG.TILE + 11 } },
+        { wait: 0.35 },
+        { prop: { id: 'faithful_stake', y: 9 * PG.TILE + 8 } },
+        { move: { id: 'watcher_4', x: 104 * PG.TILE + 6, y: 11 * PG.TILE + 14, dir: 'down' } },
         { goto: 'catches' }
       ],
-      // The fire is not scenery and it is not already lit. The pile is cold when
-      // the crowd brings him out, and it takes in three stages as Bunyan's
-      // sentence goes through its stops: it catches at the foot of the post and
-      // stands still while it finds the wood, it climbs and begins to move, and
-      // the last stop is the one where it closes over him.
+      // The pile has been stacked and cold through all of it, and it takes only on
+      // the words that burn him: the post goes out of the picture and the fire
+      // takes its place at his feet, with him standing in it while the line is
+      // read. It climbs in three stages as Bunyan's sentence goes through its
+      // stops, and the last stage is the one where it closes over him.
       catches: [
         { prop: { id: 'stake', hidden: true } },
         { prop: { id: 'stake_fire', hidden: false, frame: 0, anim: 0 } },
         { set: 'faithfulLit' },
-        { text: 'after that, they stoned him with stones, then pricked him with their swords;', who: 'narrator' },
+        { text: 'and, last of all, they burned him to ashes at the stake.', who: 'narrator' },
         { goto: 'takes' }
       ],
       takes: [
@@ -305,7 +360,7 @@
       ],
       burned: [
         { prop: { id: 'stake_fire', frame: 2, anim: 8 } },
-        { text: 'and, last of all, they burned him to ashes at the stake. Thus came Faithful to his end.', who: 'narrator' },
+        { text: 'Thus came Faithful to his end.', who: 'narrator' },
         // The flames come over the man: the pyre is drawn in front of him now, and
         // by the next line there is nothing standing at the stake at all.
         { prop: { id: 'stake_fire', front: 8 } },
@@ -642,9 +697,11 @@
         block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'],
         bark: [{ say: 'He said the truth. Well. Now he has it.' }] },
       { id: 'watcher_3', sprite: 'street_man', x: 102 * PG.TILE + 12, y: 11 * PG.TILE + 10,
-        block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'] },
+        block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'],
+        bark: [{ say: 'Buffet him again. He has the devil in his mouth.' }] },
       { id: 'watcher_4', sprite: 'street_woman', x: 104 * PG.TILE + 6, y: 11 * PG.TILE + 14,
-        block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'] },
+        block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'],
+        bark: [{ say: 'He could have bought. He could have bought anything.' }] },
       { id: 'hopeful', sprite: 'hopeful', x: 108 * PG.TILE + 8, y: 10 * PG.TILE + 14,
         if: ['hopefulJoined'],
         bark: [

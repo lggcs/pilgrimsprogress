@@ -2396,9 +2396,119 @@ async function main() {
     stakeSaw.size === 3, 'frames ' + [...stakeSaw].sort().join(','));
   check('the martyrdom is Bunyan\'s, step by step',
     stakeText.indexOf('they scourged him, then they buffeted him, then they lanced his flesh with knives') >= 0 &&
-    stakeText.indexOf('they burned him to ashes at the stake. Thus came Faithful to his end.') >= 0);
+    stakeText.indexOf('they burned him to ashes at the stake.') >= 0 &&
+    stakeText.indexOf('Thus came Faithful to his end.') >= 0);
   check('the chariot waits behind the multitude',
     stakeText.indexOf('there stood behind the multitude a chariot and a couple of horses, waiting for Faithful') >= 0);
+
+  // The sentence is done to a man who is standing at the post, by the town that
+  // came out to watch, and the fire has him in it while it climbs. Every way this
+  // went wrong was a body that was not where the words said it was: a bark that
+  // emptied the walk three pixels out of the hall door, a `waitFor` that read the
+  // emptied path as arrival, and a fire kindled over an empty ring of stones.
+  section('the town does it at the post');
+  g.flags.reset();
+  g.flags.set('caged'); g.flags.set('inStocks'); g.flags.set('faithfulCondemned');
+  g.state.journal.length = 0;
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  g.stack.replace(g.worldScreen);
+  if (g.dlg.active) g.dlg.end();
+  g.world.held = false;
+  g.input.keys.ArrowRight = false;
+  const stVp = g.world.player;
+  stVp.x = 79 * g.TILE + 8;
+  stVp.y = 7 * g.TILE + 12;
+  stVp.path = [];
+  const stMan = () => g.world.actors.find((a) => a.id === 'faithful_stake');
+  const stStartX = stMan().x;
+  g.world.startScene('act3.vanity.burning');
+  let stFirstLine = null;
+  let stLitWith = null;
+  let stJolts = 0;
+  let stLastX = stMan().x;
+  let stLastY = stMan().y;
+  let stInRing = false;
+  let stSawAsh = false;
+  for (let f = 0; f < 3000; f++) {
+    if (g.dlg.page) {
+      if (!stFirstLine && /they scourged him/.test(g.dlg.page.text)) {
+        const m = stMan();
+        stFirstLine = { x: m.x, y: m.y, pl: m.path.length };
+      }
+      if (!stLitWith && /burned him to ashes/.test(g.dlg.page.text)) {
+        const fire = g.world.actors.find((a) => a.id === 'stake_fire');
+        const m = stMan();
+        stLitWith = { hidden: !!m.hidden, front: fire ? (fire.front || 0) : -1 };
+      }
+      if (/Thus came Faithful to his end/.test(g.dlg.page.text)) stSawAsh = true;
+      g.dlg.typed = g.dlg.page.text.length;
+      g.dlg.advance();
+    }
+    g.game.update(1 / 30);
+    g.world.draw(makeCtx({ width: 480, height: 270 }));
+    const m = stMan();
+    if (Math.abs(m.x - stLastX) > 2 || Math.abs(m.y - stLastY) > 2) stJolts++;
+    stLastX = m.x;
+    stLastY = m.y;
+    const w1 = g.world.actors.find((a) => a.id === 'watcher_1');
+    if (w1 && w1.y < 11 * g.TILE + 4) stInRing = true;
+  }
+  check('he is walked the whole street out of the hall door',
+    stStartX < 82 * g.TILE && stFirstLine && stFirstLine.x > 100 * g.TILE,
+    'start ' + Math.round(stStartX) + ' -> ' + (stFirstLine ? Math.round(stFirstLine.x) : 'never'));
+  check('the scourging is said over a man standing at the post, not over a walk',
+    !!stFirstLine && Math.abs(stFirstLine.x - (101 * g.TILE + 8)) < 4 &&
+    Math.abs(stFirstLine.y - (9 * g.TILE + 8)) < 4 && stFirstLine.pl === 0,
+    stFirstLine ? Math.round(stFirstLine.x) + ',' + Math.round(stFirstLine.y) + ' path ' + stFirstLine.pl : 'never said');
+  check('the town comes in out of the ring and strikes him',
+    stInRing && stJolts >= 4, 'inside ring ' + stInRing + ', stJolts ' + stJolts);
+  check('the fire is lit with him still standing in it',
+    !!stLitWith && stLitWith.hidden === false && stLitWith.front === 0,
+    stLitWith ? 'hidden ' + stLitWith.hidden + ' front ' + stLitWith.front : 'fire never lit');
+  check('and the flames close over him on the last line only',
+    stSawAsh && (function () {
+      const fire = g.world.actors.find((a) => a.id === 'stake_fire');
+      return !!fire && fire.front === 8 && !!stMan() && stMan().hidden === true;
+    })(), 'saw last line ' + stSawAsh);
+  check('the pile is cold until the words that burn him',
+    (function () {
+      const b = stakeScene.beats;
+      const lit = b.catches.findIndex((s) => s.prop && s.prop.id === 'stake_fire' && s.prop.hidden === false);
+      return lit >= 0 && b.blow1 && b.blow2 && b.blow3 && b.stones &&
+        b.stones.length > 0 && b.catches.some((s) => s.text && /burned him to ashes/.test(s.text));
+    })());
+
+  // A bark is a word said in passing, and passing is the point: it must not call
+  // back a man a scene is walking to a mark.
+  g.flags.reset();
+  g.flags.set('faithfulCondemned');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const stBarkMan = stMan();
+  g.world.player.x = stBarkMan.x + 10;
+  g.world.player.y = stBarkMan.y;
+  g.world.player.path = [];
+  g.world.moveActor({ id: 'faithful_stake', x: 101 * g.TILE + 8, y: 9 * g.TILE + 8 });
+  const stLaid = stBarkMan.path.length;
+  g.world.bark = null;
+  g.world.barkCool = 0;
+  stBarkMan.barkT = 0;
+  g.world.tryBark(g.world.player);
+  check('a bark does not call back a man a scene is walking',
+    stLaid > 0 && stBarkMan.path.length === stLaid, stLaid + ' -> ' + stBarkMan.path.length);
+  stBarkMan.path = [];
+  g.world.update(1 / 30);
+  stBarkMan.barkT = 0;
+  g.world.bark = null;
+  g.world.barkCool = 0;
+  g.world.tryBark(g.world.player);
+  check('but it stops him once the walk is walked out',
+    !!(g.world.bark && g.world.bark.a && g.world.bark.a.id === 'faithful_stake'),
+    g.world.bark ? g.world.bark.a.id : 'no bark');
+  // This section watched the fire, not the story: the checks that follow play
+  // what comes after the pyre, so the pyre's own flags are put back.
+  g.flags.set('faithfulMartyred');
+  g.flags.set('faithfulBurned');
 
   const rafter = playScene('act3.vanity.after', { pick: 'first' });
   check('the escape and the joining complete', rafter.ok, rafter.error || (rafter.steps + ' steps'));

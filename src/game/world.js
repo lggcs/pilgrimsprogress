@@ -978,6 +978,13 @@
         a.y = ty;
         a.path = [];
       }
+      // This walk is an order, not a habit: the man being led to the post is
+      // walked there by the scene, and the street's own talk must not call him
+      // back. A bark empties a body's path to make him stop and face the dreamer,
+      // and it emptied this one three pixels out of the hall door -- the scene's
+      // `waitFor` then read the empty path as arrival and lit the fire over an
+      // empty post. `staged` lasts as long as the path does.
+      a.staged = true;
       return true;
     },
 
@@ -2110,6 +2117,11 @@
       let bestD = 52;
       this.actors.forEach((a) => {
         if (a.hidden || !a.bark || a.barkT > 0) return;
+        // A bark is a word said in passing, said by stopping. It must never stop a
+        // man a scene is walking: the condemned man on his way to the post keeps
+        // his road, because the scene behind that road is standing on his last
+        // step. The crowd still jeers -- it just does not call him back.
+        if (a.staged || a.railed) return;
         const d = Math.hypot(a.x - p.x, a.y - p.y);
         if (d < bestD) { bestD = d; best = a; }
       });

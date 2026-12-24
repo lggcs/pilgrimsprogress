@@ -735,17 +735,28 @@ to `{222}`.
   faggots stacked dry and cold, the post in it and the iron staple — and the
   wait beat says so in as many words: the fire is not lit. The verdict does not
   light it. Bunyan has the men bring the condemned man out to do with him
-  according to their law, so the sentence walks him the street to the post
-  (`front: 6`, so the post is drawn over his body and the ropes read as ropes),
-  the officers hold the dreamer at the crowd's edge, and the pyre kindles on the
-  sentence itself in three stages: it catches at the foot of the post on the
-  scourging line and stands still while it finds the wood, climbs and begins to
-  move on the stoning line, and by "they burned him to ashes at the stake" it is
-  drawn over him at `front: 8` and the man is gone from the post. The fire is
-  cast from the start but `hidden`, with `frame: 0, anim: 0`, and `faithfulLit`
-  is the flag that raises it, so a save dropped into the middle of the burning
-  reloads with the flame already standing rather than a cold pile under a
-  narrative that says it is alight.
+  according to their law, so the sentence walks him the whole street to the post
+  (`front: 6`, so the post is drawn over his body and the ropes read as ropes)
+  with the dreamer walked to the ring of stones and stopped at its edge, and no
+  word is said until he is standing in the pile. The sentence is then a list of
+  things done to him, and the town does them: on each stop a watcher steps in
+  out of the crowd, strikes, and goes back to his place, and the blow is the man
+  knocked off the post and straight back onto it. The pile stays cold through all
+  of it and takes on the words that burn him — it catches at his feet on "they
+  burned him to ashes at the stake", climbs while he stands in it, and only on
+  "Thus came Faithful to his end" is it drawn over him at `front: 8` and the man
+  gone from the post. The fire is cast from the start but `hidden`, with
+  `frame: 0, anim: 0`, and `faithfulLit` is the flag that raises it, so a save
+  dropped into the middle of the burning reloads with the flame already standing
+  rather than a cold pile under a narrative that says it is alight.
+- **A bark never calls back a man a scene is walking.** A bark is a word said in
+  passing, and it stops whoever says it: `tryBark` empties that body's path and
+  turns him to the dreamer. A body walked somewhere by a scene — `moveActor`, or
+  a party on the rails — is marked `staged`, and the bark passes him over. Without
+  that, the crowd's first jeer three pixels out of the hall door emptied the walk
+  to the post, the scene's `waitFor` read the emptied path as arrival, and the
+  fire was kindled over an empty ring of stones. `staged` lasts as long as the
+  path does, then the street may talk to him again.
 - **The fire keeps its own clock.** A prop's strip normally only steps under a
   moving body, which is right for the dog and the hens and wrong for a pyre: it
   burns with nobody walking in it. A cast entry may name `anim` (frames a

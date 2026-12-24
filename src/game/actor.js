@@ -255,6 +255,10 @@
       // beat, and a follower's own steering would fight it every quarter second.
       if (a.follow && !a.talking && !a.railed) this.followStep(a, dt, world);
       if (a.talking) return;
+      // A walk a scene laid stops being an order once it has been walked out: he
+      // stands on the mark he was sent to, and the street may talk to him again.
+      // Until then the order outranks the talk (see `world.tryBark`).
+      if (a.staged && !a.path.length) a.staged = false;
       if (!a.path.length) {
         // A prop with a clock of its own -- the fair's fire -- keeps its frame
         // count across the frames it stands still in, or the pose would reset to
