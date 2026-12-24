@@ -604,6 +604,10 @@
       // The closing card belongs to one visit. Without this a second journey
       // reaches the city with the card already spent and the dream never ends.
       this.endingShown = false;
+      // Going under belongs to the crossing that wrote it. Nothing else in the
+      // book puts him below the surface, and a level loaded after a scene left it
+      // running must not open with him drowned.
+      this.underT = 0;
       this.fade = 0;
       this.titleT = 2.4;
 
@@ -996,6 +1000,17 @@
       return def && def.kind ? def.kind : 0;
     },
 
+    // Bunyan's "sometimes he would be quite gone down, and then, ere a while, he
+    // would rise up again half dead". A scene calls this with the seconds he is
+    // to stay under; the blitter stops drawing him and draws the water moving
+    // over the place he stood until it runs out. Seconds, not a flag, because the
+    // line is read at the reader's own pace and the crossing must not be able to
+    // leave him under.
+    wadeUnder(seconds) {
+      this.underT = Math.max(0, +seconds || 0);
+      return this.underT;
+    },
+
     // A door in this game is three tiles in a wall, and the states are characters
     // in a row. Opening one rewrites the row and the cells the row feeds, so the
     // collision the pathfinder reads and the stone the player sees are the same
@@ -1143,6 +1158,10 @@
 
     update(dt) {
       if (!this.player) return;
+      // The crossing holds him under for as long as the line takes to read and
+      // then lets him up of its own accord, so a scene that is skipped cannot
+      // leave him drowned in a level he is still walking.
+      if (this.underT > 0) this.underT = Math.max(0, this.underT - dt);
       if (this.fadeDir > 0) {
         this.fade = Math.min(1, this.fade + dt * 4);
         if (this.fade >= 1) {
@@ -2136,7 +2155,10 @@
       const all = this.actors.concat([this.player]);
       all.sort((a, b) => a.y - b.y);
       all.forEach((a) => {
-        PG.actor.shadow(ctx, a, cam);
+        // A shadow is what a body casts on ground. In the river the water takes
+        // the body's place and the surface is lit, so a dark ellipse under a
+        // wader would be a hole in the water with him standing over it.
+        if (!PG.tilemap.depthPx(a.x, a.y)) PG.actor.shadow(ctx, a, cam);
         PG.actor.draw(ctx, a, cam);
       });
 

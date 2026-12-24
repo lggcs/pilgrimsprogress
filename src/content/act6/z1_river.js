@@ -70,7 +70,13 @@
         { text: 'Then said the other, Be of good cheer, my brother, I feel the bottom, and it is good.', who: 'hopeful' },
         { text: 'Then said Christian, Ah! my friend, the sorrows of death hath compassed me about; I shall not see the land that flows with milk and honey; and with that a great darkness and horror fell upon Christian, so that he could not see before him.', who: 'narrator' },
         { text: 'Also here he in great measure lost his senses, so that he could neither remember nor orderly talk of any of those sweet refreshments that he had met with in the way of his pilgrimage.', who: 'narrator' },
+        // The one moment in the book when he is under the water and not merely in
+        // it. He goes down at "quite gone down" and the next line brings him up;
+        // the hold is timed rather than flagged, so a reader who leaves the page
+        // open still sees him rise, and a scene cut short cannot drown him.
+        { call: function () { if (PG.world) PG.world.wadeUnder(4.2); } },
         { text: 'Hopeful, therefore, here had much ado to keep his brother\'s head above water; yea, sometimes he would be quite gone down, and then, ere a while, he would rise up again half dead.', who: 'narrator' },
+        { call: function () { if (PG.world) PG.world.wadeUnder(0); } },
         { text: 'Brother, I see the gate, and men standing by to receive us.', who: 'hopeful' },
         { text: 'It is you, it is you they wait for; you have been Hopeful ever since I knew you. Surely if I was right he would now arise to help me; but for my sins he hath brought me into the snare, and hath left me.', who: 'christian' },
         { text: 'My brother, you have quite forgot the text, where it is said of the wicked, "There are no bands in their death, but their strength is firm. They are not in trouble as other men, neither are they plagued like other men." [Ps. 73:4,5] These troubles and distresses that you go through in these waters are no sign that God hath forsaken you; but are sent to try you, whether you will call to mind that which heretofore you have received of his goodness, and live upon him in your distresses.', who: 'hopeful' },
@@ -226,7 +232,12 @@
         scene: 'look.deathriver', stand: { x: 50 * PG.TILE + 8, y: 10 * PG.TILE + 12 } }
     ],
     cast: [
+      // Hopeful walks the road with him, as he has since the fair, and in the
+      // deep of the channel he closes up: `close` is the arm's length the book
+      // has him hold Christian's head at, and he takes it whenever the water is
+      // past the dreamer's waist.
       { id: 'hopeful', sprite: 'hopeful', x: 30 * PG.TILE + 8, y: 10 * PG.TILE + 12,
+        follow: { gap: 26, close: 12 }, speed: 62, block: false,
         bark: [
           { say: 'I feel the bottom, and it is good.', if: ['crossedRiver'] },
           { say: 'There is no bridge. We must go through.' }

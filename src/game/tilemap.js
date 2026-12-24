@@ -7,6 +7,14 @@
   // and a slower one as a still pond, so it is roughly the pace of a walk.
   const WATER_FPS = 7;
 
+  // Water is a trough, not a slab: shallow where it meets the bank and deepest
+  // mid-stream, so a man walking in goes down step by step and finds the bottom
+  // again before the far side. Bunyan gives no sounding, so the shape is the one
+  // a channel has -- and four steps is as far as a wade goes before the body is
+  // in up to the shoulders.
+  const WATER_KIND = 2;
+  const MAX_DEPTH = 4;
+
   const tilemap = {
     map: null,
 
@@ -16,6 +24,7 @@
       const w = rows[0].length;
       const grid = new Uint16Array(w * h);
       const solid = new Uint8Array(w * h);
+      const kind = new Uint8Array(w * h);
       const legend = zone.legend;
       const variants = Object.create(null);
       // A legend entry may carry `frames`: the cells to follow its first. The
@@ -41,6 +50,7 @@
           }
           if (cell) grid[i] = cell[1] * 8 + cell[0] + 1;
           if (def.solid) solid[i] = 1;
+          if (def.kind) kind[i] = def.kind;
           if (def.frames) {
             let k = frameIx[ch];
             if (k === undefined) {
@@ -54,11 +64,42 @@
         }
       }
 
+      // How deep the water runs. A channel is measured once, at build time, by
+      // flooding in from every dry cell: a water cell is as deep as it is far
+      // from the nearest bank, so the level's one river is shallow underfoot at
+      // the edge of the water and deepest in the middle without either zone
+      // naming a depth. Nothing else in the game can be waded, so a map with no
+      // kind-2 tile pays one pass over its cells and stores zeroes.
+      const depth = new Uint8Array(w * h);
+      const queue = [];
+      for (let i = 0; i < kind.length; i++) {
+        if (kind[i] === WATER_KIND) depth[i] = MAX_DEPTH + 1;
+        else queue.push(i);
+      }
+      for (let head = 0; head < queue.length; head++) {
+        const i = queue[head];
+        const d = depth[i] + 1;
+        if (d > MAX_DEPTH) continue;
+        const x = i % w;
+        const y = (i - x) / w;
+        const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1,
+          y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+        for (let k = 0; k < 4; k++) {
+          const j = nb[k];
+          if (j < 0 || kind[j] !== WATER_KIND || depth[j] <= d) continue;
+          depth[j] = d;
+          queue.push(j);
+        }
+      }
+      for (let i = 0; i < depth.length; i++) {
+        if (depth[i] > MAX_DEPTH) depth[i] = MAX_DEPTH;
+      }
+
       // The rows travel with the map, because a door is a tile: opening one
       // rewrites two or three characters of a row and rebuilds those cells, and
       // a level whose doors are only in its source text can never be unlocked.
-      this.map = { w, h, grid, solid, image, legend, zone, rows: rows.slice(),
-        frames, anim };
+      this.map = { w, h, grid, solid, kind, depth, image, legend, zone,
+        rows: rows.slice(), frames, anim };
       return this.map;
     },
 
@@ -76,6 +117,20 @@
 
     solidPx(px, py) {
       return this.solidTile(Math.floor(px / T), Math.floor(py / T));
+    },
+
+    // How deep the water is at a cell, in steps: 0 is dry ground, 1 is over the
+    // ankle and 4 is up to the shoulders. The wade reads this at the walker's
+    // feet, so the same tile is shallower under a man standing at the edge of the
+    // channel than under one in the middle of it.
+    depthAt(tx, ty) {
+      const m = this.map;
+      if (!m || !m.depth || tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return 0;
+      return m.depth[ty * m.w + tx];
+    },
+
+    depthPx(px, py) {
+      return this.depthAt(Math.floor(px / T), Math.floor((py - 2) / T));
     },
 
     // Which atlas cell a running cell shows at time `t`. The frame is stepped by

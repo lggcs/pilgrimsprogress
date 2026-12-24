@@ -2640,6 +2640,64 @@ async function main() {
     g.world.slowGround({ x: 40 * g.TILE + 8, y: 10 * g.TILE }) === 1,
     g.world.slowGround({ x: 60 * g.TILE + 8, y: 10 * g.TILE }));
 
+  // The wade. A channel is a trough, not a slab: ankle-deep against the bank,
+  // deepest mid-stream, so he walks down into it and finds the bottom again
+  // before the far side instead of striding over it at one depth.
+  const sounding = [54, 55, 56, 57, 62, 68, 70, 71].map((tx) => g.tilemap.depthAt(tx, 10));
+  check('the water deepens away from both banks',
+    sounding.join(',') === '0,1,2,3,4,3,1,0', sounding.join(','));
+  check('the bank itself is dry ground, not shallow water',
+    g.tilemap.depthAt(54, 10) === 0 && g.tilemap.depthAt(71, 10) === 0);
+
+  // The body is clipped at the waterline: the sprite keeps its feet on the
+  // riverbed and the water hides the legs, which is the difference between
+  // wading and standing on the surface.
+  const wadeCalls = [];
+  const wadeCtx = {
+    save() {}, restore() {}, translate() {}, scale() {},
+    fillStyle: '', rects: 0, fillRect() { this.rects++; },
+    drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) { wadeCalls.push([sx, sy, sw, sh, dw, dh]); }
+  };
+  const wasX = g.world.player.x;
+  const wasY = g.world.player.y;
+  g.world.player.path = [];
+  g.world.player.x = 62 * g.TILE + 8;
+  g.world.player.y = 10 * g.TILE + 12;
+  wadeCalls.length = 0;
+  g.actor.draw(wadeCtx, g.world.player, { x: 0, y: 0, zoom: 2 });
+  check('the deep of the channel cuts the sprite at the waterline',
+    wadeCalls.length === 1 && wadeCalls[0][3] === 20 && wadeCalls[0][5] === 40,
+    JSON.stringify(wadeCalls[0] || null));
+  check('the water breaks in dashes where it cuts him',
+    wadeCtx.rects >= 2, wadeCtx.rects + ' dashes');
+
+  g.world.player.x = 40 * g.TILE + 8;
+  wadeCalls.length = 0;
+  g.actor.draw(wadeCtx, g.world.player, { x: 0, y: 0, zoom: 2 });
+  check('on dry ground he blits whole and the water is silent',
+    wadeCalls.length === 1 && wadeCalls[0][3] === 32 && wadeCalls[0][5] === 64 && wadeCtx.rects >= 2,
+    JSON.stringify(wadeCalls[0] || null));
+
+  // Hopeful is not scenery. He walks the road with Christian in the river as he
+  // did on the road, and in the deep he closes to arm's length to hold him up.
+  const hopefulCast = (river6.cast || []).filter((c) => c.id === 'hopeful')[0];
+  check('Hopeful follows Christian into the river',
+    !!hopefulCast && !!hopefulCast.follow && hopefulCast.follow.gap === 26,
+    JSON.stringify(hopefulCast && hopefulCast.follow));
+  const hopefulWalk = g.actor.make({ id: 'hopeful', sprite: 'hopeful', x: wasX, y: wasY,
+    follow: { gap: 26, close: 12 } });
+  g.world.player.x = 62 * g.TILE + 8;
+  g.world.player.y = 10 * g.TILE + 12;
+  check('Hopeful closes on him in the deep of the water',
+    g.actor.followGap(hopefulWalk, g.world) === 12,
+    g.actor.followGap(hopefulWalk, g.world));
+  g.world.player.x = 55 * g.TILE + 8;
+  check('at the water\'s edge he keeps his road gap',
+    g.actor.followGap(hopefulWalk, g.world) === 26,
+    g.actor.followGap(hopefulWalk, g.world));
+  g.world.player.x = wasX;
+  g.world.player.y = wasY;
+
   const rBank6 = playScene('act6.river.bank', { pick: 'first' });
   check('the bank is reached and there is no bridge',
     rBank6.ok && g.flags.has('sawDeathRiver'), rBank6.error || (rBank6.steps + ' steps'));

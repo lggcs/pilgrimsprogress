@@ -18,6 +18,15 @@
   // the clock is what stops the feet sliding when he is slowed in the mire.
   const STRIDE = 6;
 
+  // The deep of a channel, in steps of depth: the water is over his waist and the
+  // book's companion closes up. Shallower water is a wade; this is the place a man
+  // can go under.
+  const DEEP = 3;
+  // Pixels the body drops per step of depth, and how much of the sprite must stay
+  // above the surface, so even the deepest water leaves a head and shoulders.
+  const DROP = 3;
+  const KEEP = 8;
+
   const actor = {
     SPR_W,
     SPR_H,
@@ -131,6 +140,19 @@
       a.walk = ((a.walk || 0) + dist / STRIDE) % 4;
     },
 
+    // How far behind the dreamer a companion keeps. In the deep of a channel the
+    // book has Hopeful close up and hold his brother's head above the water, so
+    // a companion that names `close` draws in to it wherever the dreamer is
+    // standing in depth 3 or deeper, and lets the road go wide again on the far
+    // side. Without `close` he keeps his road gap everywhere.
+    followGap(a, world) {
+      const gap = a.follow.gap || 26;
+      if (!a.follow.close) return gap;
+      const p = world && world.player;
+      if (!p) return gap;
+      return PG.tilemap.depthPx(p.x, p.y) >= DEEP ? a.follow.close : gap;
+    },
+
     // A companion keeps to the road the dreamer walked, not to a line drawn
     // between the two of them: steering straight at his back cuts the corner of
     // every hedge, and a man who follows the trail keeps his feet where
@@ -146,7 +168,7 @@
         t.push({ x: p.x, y: p.y });
         if (t.length > 240) t.shift();
       }
-      const gap = a.follow.gap || 26;
+      const gap = this.followGap(a, world);
       let tx = p.x, ty = p.y;
       let px = p.x, py = p.y;
       let acc = 0;
@@ -297,16 +319,59 @@
         if (img.width === 72 && sx > 48) sx = 24;
       }
       const dx = Math.round((a.x - w / 2 - cam.x) * z) + jiggle;
-      const dy = Math.round((a.y - h - cam.y) * z) + sinkDrop * z - lift * z;
+      // The wade. A man in the river is not standing on it: the water takes the
+      // body to the depth of the cell under his feet, so the sprite is blitted
+      // with its feet cut off at the waterline and the surface hides the legs.
+      // He rises a pixel on the passing frames -- the only bob water gives him --
+      // and the surface breaks in two dashes at his waist.
+      const depth = PG.tilemap.depthPx ? PG.tilemap.depthPx(a.x, a.y) : 0;
+      const wade = depth > 0 ? Math.min(depth * DROP, h - KEEP) : 0;
+      const wadeBob = wade > 0 && (a.path.length || a.stepping)
+        ? Math.round(Math.abs(Math.sin((a.walk || 0) * Math.PI / 2))) : 0;
+      // Under the water entirely: the crossing's own moment. Nothing of him shows
+      // above the surface but the water he moves.
+      if (a.id === 'player' && PG.world && PG.world.underT > 0) {
+        this.swirl(ctx, a, cam, z);
+        return;
+      }
+      const sh = h - wade;
+      const dy = Math.round((a.y - h - cam.y) * z) + sinkDrop * z - (lift + wadeBob) * z;
       ctx.save();
       if (a.flip) {
         ctx.translate(dx + w * z, dy);
         ctx.scale(-1, 1);
-        ctx.drawImage(img, sx, sy, w, h, 0, 0, w * z, h * z);
+        ctx.drawImage(img, sx, sy, w, sh, 0, 0, w * z, sh * z);
       } else {
-        ctx.drawImage(img, sx, sy, w, h, dx, dy, w * z, h * z);
+        ctx.drawImage(img, sx, sy, w, sh, dx, dy, w * z, sh * z);
       }
       ctx.restore();
+      if (wade > 0) this.surface(ctx, a, cam, z, w, wade);
+    },
+
+    // The waterline breaking round a body: two short dashes either side of him
+    // where the surface cuts his waist, and when he has just gone under, the same
+    // two dashes closing over the place he stood. Flat colour, because the river
+    // is flat colour and a bright crest on it would read as foam.
+    surface(ctx, a, cam, z, w, wade) {
+      const x = Math.round((a.x - cam.x) * z);
+      const y = Math.round((a.y - wade - cam.y) * z);
+      const half = Math.max(2, Math.round(w * 0.6 * z));
+      const dash = Math.max(2, Math.round(3 * z));
+      ctx.fillStyle = 'rgba(214,238,250,0.85)';
+      ctx.fillRect(x - half - dash, y, dash, Math.max(1, Math.round(z)));
+      ctx.fillRect(x + half, y, dash, Math.max(1, Math.round(z)));
+    },
+
+    swirl(ctx, a, cam, z) {
+      const x = Math.round((a.x - cam.x) * z);
+      const y = Math.round((a.y - 2 - cam.y) * z);
+      const t = (PG.loop && PG.loop.time) || 0;
+      const r = Math.round((4 + Math.sin(t * 6) * 1.5) * z);
+      ctx.fillStyle = 'rgba(214,238,250,0.7)';
+      ctx.fillRect(x - r, y - Math.max(1, z), r * 2, Math.max(1, Math.round(z)));
+      ctx.fillStyle = 'rgba(36,64,95,0.55)';
+      ctx.fillRect(x - Math.round(r * 0.5), y - Math.round(2 * z),
+        Math.round(r * 0.4), Math.max(1, Math.round(z)));
     },
 
     shadow(ctx, a, cam) {

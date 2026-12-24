@@ -840,7 +840,10 @@ solve either.
 - **Read-aloud** — a `readAloud` setting exists in state; no voice is shipped.
 - **The river's water** — the channel is blue and it runs, and the atlas diffs
   exact, but no one has watched it on a phone yet: the frame rate, the crest
-  spacing and how it reads at 2× are unjudged.
+  spacing and how it reads at 2× are unjudged. Nor has the wade been seen — how
+  deep the waterline cuts him at each step, whether the dashes read as a surface
+  or as noise, whether Hopeful's closing up in the deep is visible, and how long
+  the crossing's four-second hold lasts while the line is being read.
 - **Single-file build** (`tools/pack.js`) and a content linter
   (`tools/lint-content.js`) — neither is written yet.
 - **Audio** is oscillator cues only; there is no music file and no ambience bed.
@@ -883,10 +886,30 @@ slough is brown; this river is not the slough.
   channel and `Q`/`R` as the near and far bank. The `plain` generator this level
   lays never emits any of the three, so nothing else in the zone changes meaning,
   and every other zone still reads `w` as the solid blue tile.
-- **The crossing is a wade.** A `bands` entry across columns 54–71 at `slow: 0.55`
-  takes the player's stride down while he is in the water, which is what makes the
-  crossing the level's one act; the slough's sinking machinery is untouched, and
-  `kind: 2` on the channel says water rather than mire.
+- **The crossing is a wade, and the water has a depth.** `tilemap.build` records
+  each cell's `kind` and then floods in from every dry cell, so a water cell is as
+  deep as it is far from the nearest bank: 1 against the bank, 4 mid-stream, four
+  steps at most (`tilemap.depthAt`, `depthPx`). No zone names a depth, and the same
+  trough would serve any channel. The blitter reads it at the walker's feet and
+  cuts the sprite at the waterline instead of standing it on the surface — the
+  body keeps its feet on the riverbed, the surface hides the legs, he rises a
+  pixel on the passing frames, two dashes break the water at his waist, and the
+  shadow is suppressed because it would be a hole in the river. A `bands` entry
+  across columns 54–71 at `slow: 0.55` takes his stride down while he is in it.
+  The slough's sinking machinery is untouched; `kind: 2` on the channel is what
+  says water rather than mire, and the mire's `kind: 1` wade never meets it.
+- **Hopeful wades in with him.** He carries `follow: { gap: 26, close: 12 }`, so
+  `followStep` runs for him in the river as it did on the road, and `followGap`
+  draws him in to arm's length whenever the dreamer stands in depth 3 or deeper —
+  the book's Hopeful holding his brother's head above the water — then lets the
+  road gap back out on the bank.
+- **The scene takes him under.** `world.wadeUnder(seconds)` holds the dreamer
+  below the surface: the blitter draws only the water moving over the place he
+  stood. The crossing calls it at "sometimes he would be quite gone down" for 4.2
+  seconds and clears it on the next beat, so he comes up "half dead" where the
+  scene says he does. It is a duration and not a flag: it expires on its own if a
+  reader leaves the page open, it is reset by `world.load`, and no save can
+  carry a drowned pilgrim into the next level.
 
 ## A tune for every level
 
