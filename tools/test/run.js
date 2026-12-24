@@ -1746,6 +1746,69 @@ async function main() {
     !!stocksProp && frontOf(stocksProp) > frontOf(g.world.player) && stocksProp.front >= 6,
     stocksProp ? stocksProp.front + 'px' : 'no stocks');
 
+  // The spent band: a save that already holds `caged` used to walk the whole town
+  // untried, because the mob's one-shot trigger had nothing left to fire and the
+  // chaining lived only inside a scene that same trigger opened.
+  g.flags.reset();
+  g.flags.set('caged');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const pr = g.world.player;
+  let resumed = null;
+  for (let x = 52 * g.TILE; x < g.world.map.w * g.TILE && !resumed; x += 4) {
+    pr.x = x;
+    pr.path = [];
+    g.world.update(1 / 60);
+    if (g.dlg.active) {
+      resumed = (g.dlg.scene && g.dlg.scene.id) + '/' + g.dlg.beatId;
+      g.dlg.end();
+    }
+  }
+  check('a resumed save is taken in chains at the cage, not left to walk free',
+    resumed === 'act3.vanity.cage/chain', String(resumed));
+
+  // A pile nobody has been condemned over is scenery with a sentence, and walking
+  // past it must not spend the burning: the band reads the verdict, not its own
+  // firing. This is what left the stake dead for the rest of the run.
+  g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const ps = g.world.player;
+  for (let x = 90 * g.TILE; x < 110 * g.TILE; x += 4) {
+    ps.x = x;
+    ps.path = [];
+    g.world.update(1 / 60);
+    if (g.dlg.active) g.dlg.end();
+  }
+  check('walking past a cold stake neither burns it nor spends the band',
+    !g.flags.has('faithfulMartyred') && !g.flags.has('faithfulBurned'));
+  const coldPile = fair.cast.find((c) => c.id === 'stake');
+  check('and the cold pile answers when it is tapped',
+    !!coldPile && !!coldPile.scene && !!g.content.get(coldPile.scene),
+    coldPile ? coldPile.scene : 'no scene');
+
+  // With the verdict given, that same band lights it -- once, with the man in it.
+  g.flags.set('faithfulCondemned');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const pv = g.world.player;
+  let stakeAt = null;
+  for (let x = 90 * g.TILE; x < 110 * g.TILE && !stakeAt; x += 4) {
+    pv.x = x;
+    pv.path = [];
+    g.world.update(1 / 60);
+    if (g.dlg.active) stakeAt = g.dlg.scene && g.dlg.scene.id;
+  }
+  check('with the verdict given, the same band lights the fire',
+    stakeAt === 'act3.vanity.stake', String(stakeAt));
+  check('and the condemned man is standing in it, not a bare post',
+    !!g.world.actors.find((a) => a.id === 'faithful_stake'));
+
+  // Back to a fair the trial has not touched, for the checks that follow.
+  g.flags.reset();
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+
   // The court is shut until the fair has done with them, and the hall is open
   // after the stocks: the whole detention is the book's order, and nothing in it
   // can be walked round by going straight to the bench.

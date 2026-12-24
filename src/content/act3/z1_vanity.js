@@ -111,8 +111,11 @@
     mode: 'stage',
     entry: 'start',
     beats: {
+      // The journal entry, not the flag: a save can hold `caged` from a run whose
+      // detention was never walked through, and then the examination was skipped
+      // as already heard. The entry is written by the beat that puts him in.
       start: [
-        { if: { flag: 'caged', then: 'after' } },
+        { if: { journal: 'a3.cage', then: 'after' } },
         { text: 'Now was word presently brought to the great one of the fair, who quickly came down, and deputed some of his most trusty friends to take these men into examination, about whom the fair was almost overturned.', who: 'narrator' },
         { text: 'So the men were brought to examination; and they that sat upon them, asked them whence they came, whither they went, and what they did there, in such an unusual garb?', who: 'narrator' },
         { goto: 'answer' }
@@ -213,7 +216,13 @@
       chariot: [
         { text: 'Now I saw that there stood behind the multitude a chariot and a couple of horses, waiting for Faithful, who (so soon as his adversaries had despatched him) was taken up into it, and straightway was carried up through the clouds, with sound of trumpet, the nearest way to the Celestial Gate.', who: 'narrator' },
         { text: 'Brave FAITHFUL, bravely done in word and deed;\nJudge, witnesses, and jury have, instead\nOf overcoming thee, but shown their rage:\nWhen they are dead, thou\'lt live from age to age.', who: 'narrator', stage: true },
-        { set: 'faithfulMartyred' },
+        // Two flags, because they answer two questions. `faithfulMartyred` is the
+        // story ("he is dead, and the road goes on to Hopeful"); `faithfulBurned`
+        // is this pyre's own bookkeeping ("this stake has had him in it"). They are
+        // set together here, but a save written by the old spent-band trigger can
+        // hold the first without the second -- and then he is still standing at the
+        // stake to be burned properly, instead of the fire closing on nobody.
+        { set: ['faithfulMartyred', 'faithfulBurned'] },
         { journal: 'a3.faithful' },
         { end: true }
       ],
@@ -328,6 +337,21 @@
     }
   });
 
+  // The pile is the fair's furniture and answers for itself before the court has
+  // spoken: a prop that does nothing at all reads as unfinished scenery, and the
+  // book's wait is a sentence, not a silence.
+  PG.content.scene('look.stake', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'A post in a pile of faggots, stacked dry and bound, with an iron staple in the wood.', who: 'narrator' },
+        { text: 'There is a ring of stones round the foot of it, and nothing has been lit. The fair keeps it ready, and does not keep it burning.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
   // The showground. Bunyan's fair is not only counters and wares: in the same
   // breath as the merchandise he says what is to be seen, and it is the three
   // things a town can put on a mat and charge a penny for.
@@ -398,9 +422,22 @@
     // IV begins.
     exitTo: 'act4.road',
     triggers: [
-      { x: 44 * PG.TILE, w: 6 * PG.TILE, scene: 'act3.vanity.mob', once: 'caged' },
-      { x: 98 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.stake', once: 'faithfulMartyred' },
-      { x: 110 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.after', once: 'hopefulJoined' }
+      // Each band reads the story, not its own history. `caged` can be in a save
+      // whose detention was never walked through, and passing the stake used to
+      // spend the burning before the court had spoken -- so the mob is gated on
+      // the journal entry it writes, the chaining on the cage not yet ending in
+      // the stocks, and the stake on a verdict it has not yet carried out.
+      { x: 44 * PG.TILE, w: 6 * PG.TILE, scene: 'act3.vanity.mob',
+        journal: 'a3.cage' },
+      // Caged, and not yet in irons: quitting the fair mid-detention used to leave
+      // a man who could walk the whole town untried, because the mob's band had
+      // already been spent. Walking past the cage takes him the rest of the way.
+      { x: 58 * PG.TILE, w: 8 * PG.TILE, scene: 'act3.vanity.cage', beat: 'chain',
+        if: ['caged'], not: ['inStocks'] },
+      { x: 98 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.stake',
+        if: ['faithfulCondemned'], not: ['faithfulBurned'] },
+      { x: 110 * PG.TILE, w: 5 * PG.TILE, scene: 'act3.vanity.after',
+        if: ['faithfulMartyred'], journal: 'a3.hopeful' }
     ],
     props: [
       // The court does not sit until the fair has done with them. Before the
@@ -433,11 +470,11 @@
       // front of it, and the scene brings the flames over him when the sentence
       // gets to the burning.
       { id: 'stake', sprite: 'stake', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
-        block: false, radius: 0, not: ['faithfulCondemned'] },
+        block: false, radius: 0, not: ['faithfulCondemned'], scene: 'look.stake' },
       { id: 'stake_fire', sprite: 'stake_fire', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
         block: false, radius: 0, anim: 12, if: ['faithfulCondemned'] },
       { id: 'faithful_stake', sprite: 'faithful', x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
-        dir: 'up', if: ['faithfulCondemned'], not: ['faithfulMartyred'],
+        dir: 'up', if: ['faithfulCondemned'], not: ['faithfulBurned'],
         scene: 'act3.faithful.last',
         bark: [
           { say: 'Do not weep for me. Weep for the town that lights the fire.' }

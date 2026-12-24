@@ -724,7 +724,7 @@
       return true;
     },
 
-    startScene(id, onFinish) {
+    startScene(id, onFinish, beat) {
       if (!id) return false;
       this.talking = true;
       // Speech takes the margin: a strip of the road's own words must not stand
@@ -733,7 +733,7 @@
       this.haltPlayer();
       this.talkT = PG.loop.time;
       const self = this;
-      const ok = PG.dlg.start(id, null, () => {
+      const ok = PG.dlg.start(id, beat || null, () => {
         self.talking = false;
         // Every word said is a word not slept through. On the Enchanted Ground the
         // conversation is the one answer the country has, so the time spent in it
@@ -1547,19 +1547,25 @@
       }
 
       // A place that speaks. Tapping a person is how the street talks; a stretch
-      // of ground does it by being walked into -- the footing of the cross -- and
-      // the flag it sets is what keeps the scene from playing twice.
-      const triggers = this.zone.triggers || [];
+      // of ground does it by being walked into. What a trigger is gated on is the
+      // story, not its own history: `if`/`not` read flags and `journal` an entry
+      // already written, so a resumed save walks into the thing it has not done
+      // yet instead of skipping it, and merely passing a place never spends it.
+      // Nothing fires while a scene is leading him: the rails own the road.
+      const triggers = (this.rails || this.talking) ? [] : (this.zone.triggers || []);
       for (let i = 0; i < triggers.length; i++) {
         const tr = triggers[i];
         if (tr.once && PG.flags.has(tr.once)) continue;
+        if (tr.if && !tr.if.every((f) => PG.flags.has(f))) continue;
+        if (tr.not && tr.not.some((f) => PG.flags.has(f))) continue;
+        if (tr.journal && PG.journal.has(tr.journal)) continue;
         if (p.x < tr.x || p.x > tr.x + (tr.w || T)) continue;
         if (tr.y !== undefined && (p.y < tr.y || p.y > tr.y + (tr.h || T))) continue;
         if (tr.once) PG.flags.set(tr.once);
         if (tr.scene) {
           // A trigger that cannot start its scene must not burn its flag: a typo in
           // a scene id would then silently skip that station for the rest of the run.
-          if (!this.startScene(tr.scene) && tr.once) PG.state.flags.delete(tr.once);
+          if (!this.startScene(tr.scene, null, tr.beat) && tr.once) PG.state.flags.delete(tr.once);
           break;
         }
       }

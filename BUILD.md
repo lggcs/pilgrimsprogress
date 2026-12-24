@@ -634,6 +634,14 @@ to `{222}`.
   like Hopeful later, so the fair has both pilgrims in it and the player sees the
   man the court is about to take. When the chains come he is sent on ahead to the
   hall and is out of the street from then on.
+- **A band of ground reads the story, not its own history.** A trigger may be
+  gated with `if`/`not` on flags and `journal` on an entry already written, and
+  nothing fires while a scene is leading him. The fair's bands are gated that
+  way: the examination on the cage entry it writes, the chaining on `caged`
+  without `inStocks`, the stake on the verdict without the burning, and the road
+  out on the martyrdom without Hopeful. A one-shot flag spent by the trigger
+  itself was how a resumed save could walk the whole town untried and how merely
+  passing a cold stake spent the burning for good.
 - **The hall of judgement is a room, not a cutscene.** A door in the fair's east
   front opens into a 13×9 court at 2× with a bench, a bar, a jury box and a door
   back to the street. The judge will not charge the jury until all three
@@ -1276,10 +1284,16 @@ then drives the real game loop. It checks:
   full trial sets `faithfulCondemned` and remembers whether the player spoke for
   him or kept silence, quoting Exodus 1:22, Daniel 3:6 and Daniel 6 and naming all
   twelve jurymen;
-- the stake: stacked dry and cold while the court has not spoken, then lit by
-  the verdict — the cast swaps `stake` for `stake_fire`, whose three frames turn
-  on an `anim` clock with nobody walking in it; the burning sets
-  `faithfulMartyred`, journals `a3.faithful`, and plays the chariot;
+- the stake: stacked dry and cold while the court has not spoken, and it answers a
+  tap with the book's wait ("the fair keeps it ready, and does not keep it
+  burning"); the verdict lights it — the cast swaps `stake` for `stake_fire`,
+  whose three frames turn on an `anim` clock with nobody walking in it; the
+  burning sets `faithfulMartyred` and `faithfulBurned`, journals `a3.faithful`,
+  and plays the chariot;
+- the bands: triggers are gated on the story (`if`/`not` flags, `journal` for an
+  entry already written) and never fire while a scene leads him; a resumed save
+  that holds `caged` is therefore taken in chains at the cage, and walking past a
+  cold stake neither burns it nor spends the burning;
 - Hopeful: after the martyrdom the escape sets `hopefulJoined`, journals
   `a3.hopeful`, quotes Christian's song and "another rises out of his ashes", and
   Hopeful is in the cast from then on and in none of the loads before it;
