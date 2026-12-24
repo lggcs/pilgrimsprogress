@@ -632,10 +632,14 @@ to `{222}`.
   with a sag that grows with the gap, so the iron reads as links at a stride's
   spacing rather than as a line drawn between two prisoners. `chained` is the
   flag that puts it there. A `lead` may also carry `party`, and the fair's
-  chaining does: Faithful walks the same legs `behind: 22` pixels along the
-  travel direction, is marked `railed` so his own follower steering cannot fight
-  the scene, and opens the next beat only when both bodies have stopped. Neither
-  man can be raced ahead of the other, which is what a chain is.
+  chaining does: Faithful walks the same legs, to a mark `behind: 22` pixels along
+  the leg, is marked `railed` so his own follower steering cannot fight the scene,
+  and opens the next beat only when both bodies have stopped. `railed` only takes
+  his feet *off* his own steering — the scene has to lay his leg as well, or he
+  stands where he was chained while the road carries the dreamer away and the iron
+  runs out of its reach. Neither man can be raced ahead of the other, which is
+  what a chain is, and both are handed back their own feet when the last leg
+  lands.
 - **The stocks take both of them, and the lid shuts on both pairs of ankles.**
   The plank is 64 pixels wide on two frames: the lid standing open over the lower
   board, its notches cut face up and face down so the gap between the jaws is
@@ -650,6 +654,13 @@ to `{222}`.
   `frameHold` keeps it shut while the prop stands still, and a zone loaded with
   `inStocks` set casts the shut frame from the start, so the two of them are never
   drawn standing in an open plank.
+- **A scene is not a freeze-frame.** While a box is open the dreamer's own feet
+  are stopped, ground bands are silent and nobody wanders — but the cast keeps
+  being ticked: a body a scene walks to a mark with `move` arrives while it is
+  talking, and a prop with an `anim` clock keeps burning. Without that, a
+  `waitFor` beat standing on the body's own last step waited for ever, the box
+  had no page left to advance from, and the scene froze on the sentence it had
+  just shown (the stocks froze on "remanded to the cage again").
 - **The hall of judgement does not sit until they have done with him.** Before
   the stocks the door answers through the wood with a refusal scene (`the court
   does not sit for men the fair has not done with yet`), and only after the
@@ -1373,7 +1384,10 @@ then drives the real game loop. It checks:
 - the bands: triggers are gated on the story (`if`/`not` flags, `journal` for an
   entry already written) and never fire while a scene leads him or while one is
   talking; a resumed save that holds `caged` is therefore taken in chains at the
-  cage, and walking past a cold stake neither burns it nor spends the burning;
+  cage, and walking past a cold stake neither burns it nor spends the burning; the
+  harness plays a scene under `world.talking`, the way the game does, so a beat
+  that walks a body and then waits on its arrival is covered where the browser
+  runs it and not only where it does not;
 - Hopeful: after the martyrdom the escape sets `hopefulJoined`, journals
   `a3.hopeful`, quotes Christian's song and "another rises out of his ashes", and
   Hopeful is in the cast from then on and in none of the loads before it;

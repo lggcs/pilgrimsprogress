@@ -358,7 +358,14 @@ function playScene(sceneId, options) {
   if (g.dlg.active) g.dlg.end();
   if (!g.dlg.start(sceneId)) return { error: 'start refused' };
 
-  const repeats = new Map();
+  // A scene played by hand is a scene the game is talking through. `world.talking`
+  // is what holds the player, keeps the ground bands quiet and -- the point here --
+  // keeps the world updating the bodies the scene itself orders about. Playing a
+  // scene outside it was how a beat that walked a man to a mark and then waited on
+  // his arrival passed in the suite and froze in the browser.
+  if (g.world) { g.world.talking = true; g.world.haltPlayer(); }
+  try {
+    const repeats = new Map();
   const beats = new Set();
   let choices = 0;
   let steps = 0;
@@ -431,6 +438,9 @@ function playScene(sceneId, options) {
     beats: Array.from(beats),
     journalAdded: g.state.journal.length - journalBefore
   };
+  } finally {
+    if (g.world) g.world.talking = false;
+  }
 }
 
 function zoneChain() {
@@ -1781,8 +1791,26 @@ async function main() {
   check('a companion is never slower than the dreamer he walks with',
     !!chainedF && chainedF.speed > g.world.player.speed,
     chainedF ? chainedF.speed + ' vs ' + g.world.player.speed : 'no follower');
+  // A railed companion has his own feet switched off, so the scene must lay his
+  // leg too: a man marked railed and never walked stood where he was chained
+  // while the road carried the dreamer away, and the iron ran out of its reach
+  // and disappeared halfway down the fair.
+  check('the scene lays the second man\'s leg as well as the dreamer\'s',
+    !!chainedF && chainedF.path.length > 0 &&
+    !!g.world.player.path.length,
+    chainedF ? 'party path ' + chainedF.path.length + ', dreamer ' +
+      g.world.player.path.length : 'no follower');
   let chainTicks = 0;
-  while (g.world.rails && chainTicks++ < 2400) g.world.update(1 / 30);
+  let chainGap = 0;
+  while (g.world.rails && chainTicks++ < 2400) {
+    g.world.update(1 / 30);
+    const pair = g.world.chainPair();
+    if (pair) {
+      chainGap = Math.max(chainGap, Math.hypot(pair.a.x - pair.b.x, pair.a.y - pair.b.y));
+    }
+  }
+  check('the iron keeps its reach the whole way round the fair',
+    chainGap > 0 && chainGap <= 140, Math.round(chainGap) + 'px apart at the widest');
   check('the chains end in the stocks',
     !g.world.rails && g.dlg.active && g.dlg.scene && g.dlg.scene.id === 'act3.vanity.stocks',
     (g.world.rails ? 'still walking' : 'arrived') + ' ' +

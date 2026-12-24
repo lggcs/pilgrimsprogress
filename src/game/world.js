@@ -1074,6 +1074,21 @@
         // under the sentence that says what is being done to him. It goes through
         // `say` so the strip has a clock and the next stretch can take it back.
         if (leg.caption != null) this.say(leg.caption);
+        // Both ends of the iron take the leg. A party member marked `railed` has
+        // his own feet switched off so he cannot fight the scene, so the scene
+        // has to walk him: without this he stood where he was chained while the
+        // road carried the dreamer away from him, and the chain ran out of reach
+        // and vanished halfway down the fair.
+        r.party.forEach((q) => {
+          const a = this.actors.filter((x) => x.id === q.id)[0];
+          if (!a) return;
+          const m = this.partyMark(q, leg, p);
+          if (!PG.actor.moveTo(a, m.x, m.y, this)) {
+            a.x = m.x;
+            a.y = m.y;
+            a.path = [];
+          }
+        });
         if (!PG.actor.moveTo(p, leg.x, leg.y, this)) {
           p.x = leg.x;
           p.y = leg.y;
@@ -1083,6 +1098,9 @@
         return true;
       }
       this.rails = null;
+      // The walk is over, so the party's own feet are theirs again: a man left
+      // `railed` would stand at the end of the road for the rest of the level.
+      this.railParty(false);
       this.caption = null;
       // The walk may end at a door rather than at a scene: `enter` names the room
       // the last step led to, and the fade carries him through it. A scene named
@@ -1551,6 +1569,17 @@
       if (this.talking) {
         // main.js drives PG.dlg while a scene runs; the world only watches for its end
         if (!PG.dlg.active) this.talking = false;
+        // A scene is not a freeze-frame. A body it walks to a mark with `move`
+        // has to get there -- the beat behind that order is a `waitFor` standing
+        // on his own last step -- and a prop with an `anim` clock has to keep
+        // burning while the box is open, or the pyre lights on a line and then
+        // stands still under the fire it just described. Only `roam` and the
+        // dreamer's own feet are suspended: nobody wanders and he does not walk
+        // out from under a scene that is talking to him.
+        this.actors.forEach((a) => {
+          PG.actor.update(a, dt, this);
+          if (a.anim) a.bobT += dt * a.anim;
+        });
         return;
       }
 
