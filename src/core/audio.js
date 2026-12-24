@@ -337,7 +337,7 @@
       this._step = 0;
       const spb = 60 / cue.bpm / 2;
       this._next = this.ctx.currentTime + 0.06;
-      if (this.echo) this.echo.delayTime.value = Math.min(spb * 3, 1.4);
+      if (this.echo) this.echo.delayTime.value = Math.min(spb * 1.5, 0.6);
       if (this._echoWet) this._echoWet.gain.value = cue.echo;
       if (this._padFilter) this._padFilter.frequency.value = cue.padCut || 1500;
       const self = this;

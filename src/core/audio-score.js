@@ -17,22 +17,22 @@
 
     // Act I -- the City of Destruction to the cross.
     home: {
-      bpm: 60, key: 'Dm', leadType: 'triangle', bassType: 'sine',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.05, bassGain: 0.1, echo: 0.25,
+      bpm: 76, key: 'Dm', leadType: 'triangle', bassType: 'sine',
+      padStyle: 'offbeat', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.065, bassGain: 0.075, padGain: 0.03, echo: 0.16,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'D3 F3 A3 | D3 F3 A3', bass: 'D2 | D2' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'D3 F3 A3', bass: 'D2', perc: 'k.h.h.h.' },
         {
-          name: 'a', bars: 4, loops: 2,
-          chords: 'D3 F3 A3 | Bb2 D3 F3 | G2 Bb2 D3 | A2 C#3 E3',
-          bass: 'D2 | Bb1 | G1 | A1',
-          lead: 'F4:2 E4:2 D4:4 | D4:2 E4:2 F4:4 | G4:2 F4:2 E4:2 D4:2 | E4:4 C#4:4'
+          name: 'a', bars: 4, loops: 1,
+          chords: 'D3 F3 A3 | Bb2 D3 F3 | F2 A2 C3 | C3 E3 G3',
+          bass: 'D2 | Bb1 | F1 | C2', perc: 'k.h.h.h.',
+          lead: 'A4:2 D5:2 F5:2 E5:2 | D5:2 F5:2 Bb5:2 A5:2 | G5:2 F5:2 E5:2 C5:2 | D5:4 C5:2 A4:2'
         },
         {
-          name: 'b', bars: 4, loops: 2,
-          chords: 'Bb2 D3 F3 | F2 A2 C3 | G2 Bb2 D3 | A2 C#3 E3',
-          bass: 'Bb1 | F1 | G1 | A1',
-          lead: 'A4:2 C5:2 F5:4 | E5:2 D5:2 C5:4 | D5:2 C5:2 Bb4:4 | A4:2 G4:2 E4:4'
+          name: 'b', bars: 4, loops: 1,
+          chords: 'Bb2 D3 F3 | C3 E3 G3 | D3 F3 A3 | A2 C#3 E3',
+          bass: 'Bb1 | C2 | D2 | A1', perc: 'k.h.h.hs',
+          lead: 'Bb4:2 D5:2 F5:2 D5:2 | E5:2 G5:2 C6:2 Bb5:2 | A5:2 F5:2 D5:2 F5:2 | E5:4 C#5:2 E5:2'
         }
       ]
     },
@@ -87,21 +87,21 @@
     },
 
     talk: {
-      bpm: 84, key: 'F', leadType: 'triangle', bassType: 'triangle',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.05, bassGain: 0.085, echo: 0.24,
+      bpm: 88, key: 'F', leadType: 'triangle', bassType: 'triangle',
+      padStyle: 'offbeat', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.062, bassGain: 0.078, padGain: 0.03, echo: 0.18,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'F2 A2 C3 | C3 E3 G3', bass: 'F2 | C2', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'F2 A2 C3', bass: 'F2', perc: '..h...h.' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'F2 A2 C3 | C3 E3 G3 | Bb2 D3 F3 | C3 E3 G3',
-          bass: 'F2 | C2 | Bb1 | C2',
+          bass: 'F2 | C2 | Bb1 | C2', perc: '..h...h.',
           lead: 'C5:2 D5:2 F5:4 | E5:2 D5:2 C5:4 | D5:2 C5:2 Bb4:4 | C5:6 -:2'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'Bb2 D3 F3 | F2 A2 C3 | G2 Bb2 D3 | C3 E3 G3',
-          bass: 'Bb1 | F2 | G1 | C2',
+          bass: 'Bb1 | F2 | G1 | C2', perc: '..h...h.',
           lead: 'F5:4 E5:2 D5:2 | C5:4 A4:4 | Bb4:4 D5:4 | C5:6 -:2'
         }
       ]
@@ -109,23 +109,20 @@
 
     slough: {
       bpm: 60, key: 'Dm', leadType: 'sawtooth', bassType: 'sine',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.032, bassGain: 0.1, padGain: 0.026, echo: 0.3,
+      padStyle: 'hold', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.045, bassGain: 0.082, padGain: 0.028, echo: 0.2,
       sections: [
+        { name: 'intro', bars: 1, loops: 1, chords: 'D3 F3 A3', bass: 'D2', perc: 'k...k...' },
         {
-          name: 'intro', bars: 2, loops: 1,
-          chords: 'D3 F3 A3 | Eb3 G3 Bb3', bass: 'D2 | Eb2', lead: '-:8 | -:8'
-        },
-        {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'D3 F3 A3 | Ab2 C3 Eb3 | G2 Bb2 D3 | Eb3 G3 Bb3',
-          bass: 'D2 | Ab1 | G1 | Eb2',
+          bass: 'D2 | Ab1 | G1 | Eb2', perc: 'k...k...',
           lead: 'D5:2 C#5:2 C5:2 B4:2 | Bb4:2 A4:2 Ab4:2 G4:2 | Gb4:2 F4:2 E4:2 Eb4:2 | D4:4 -:4'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'Eb3 G3 Bb3 | D3 F3 A3 | Db3 F3 Ab3 | D3 F3 A3',
-          bass: 'Eb2 | D2 | Db2 | D2',
+          bass: 'Eb2 | D2 | Db2 | D2', perc: 'k...k..k',
           lead: 'Eb5:4 D5:4 | D5:6 -:2 | Db5:4 C5:4 | A4:4 -:4'
         }
       ]
@@ -153,42 +150,42 @@
     },
 
     evangelist: {
-      bpm: 72, key: 'Dm', leadType: 'triangle', bassType: 'triangle',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.052, bassGain: 0.088, echo: 0.26,
+      bpm: 78, key: 'Dm', leadType: 'triangle', bassType: 'triangle',
+      padStyle: 'offbeat', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.062, bassGain: 0.078, padGain: 0.03, echo: 0.18,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'D3 F3 A3 | Bb2 D3 F3', bass: 'D2 | Bb1', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'D3 F3 A3', bass: 'D2', perc: '..h...h.' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'D3 F3 A3 | C3 E3 G3 | Bb2 D3 F3 | A2 C#3 E3',
-          bass: 'D2 | C2 | Bb1 | A1',
+          bass: 'D2 | C2 | Bb1 | A1', perc: '..h...h.',
           lead: 'D5:4 F5:2 A5:2 | G5:4 F5:4 | D5:2 F5:2 Bb5:4 | A5:4 C#5:4'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'G2 Bb2 D3 | Bb2 D3 F3 | F2 A2 C3 | A2 C#3 E3',
-          bass: 'G1 | Bb1 | F2 | A1',
+          bass: 'G1 | Bb1 | F2 | A1', perc: '..h...hs',
           lead: 'Bb5:4 A5:2 G5:2 | F5:4 D5:4 | C5:2 D5:2 F5:4 | E5:4 -:4'
         }
       ]
     },
 
     gate: {
-      bpm: 66, key: 'Am', leadType: 'triangle', bassType: 'triangle',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.055, bassGain: 0.09, echo: 0.28,
+      bpm: 72, key: 'Am', leadType: 'triangle', bassType: 'triangle',
+      padStyle: 'hold', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.065, bassGain: 0.078, padGain: 0.028, echo: 0.2,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'A2 C3 E3 | F2 A2 C3', bass: 'A1 | F1', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'A2 C3 E3', bass: 'A1', perc: 'k...s...' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'A2 C3 E3 | F2 A2 C3 | C3 E3 G3 | E2 G#2 B2',
-          bass: 'A1 | F1 | C2 | E1',
+          bass: 'A1 | F1 | C2 | E1', perc: 'k...s...',
           lead: 'E5:4 C5:4 | D5:2 C5:2 A4:4 | B4:4 C5:2 E5:2 | D5:8'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'D3 F3 A3 | A2 C3 E3 | F2 A2 C3 | E2 G#2 B2',
-          bass: 'D2 | A1 | F1 | E1',
+          bass: 'D2 | A1 | F1 | E1', perc: 'k...s..s',
           lead: 'F5:4 E5:4 | C5:4 A4:4 | D5:2 E5:2 F5:4 | E5:4 G#4:4'
         }
       ]
@@ -216,21 +213,21 @@
     },
 
     hill: {
-      bpm: 60, key: 'C', leadType: 'triangle', bassType: 'sine',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.055, bassGain: 0.09, echo: 0.28,
+      bpm: 76, key: 'C', leadType: 'triangle', bassType: 'sine',
+      padStyle: 'arp', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.062, bassGain: 0.078, padGain: 0.03, echo: 0.2,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'C3 E3 G3 | F2 A2 C3', bass: 'C2 | F1', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'C3 E3 G3', bass: 'C2', perc: 'h...h...' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'C3 E3 G3 | A2 C3 E3 | F2 A2 C3 | G2 B2 D3',
-          bass: 'C2 | A1 | F1 | G1',
+          bass: 'C2 | A1 | F1 | G1', perc: 'h...h...',
           lead: 'E5:4 F5:4 | G5:4 A5:4 | C6:4 B5:2 A5:2 | G5:4 E5:4'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'F2 A2 C3 | G2 B2 D3 | C3 E3 G3 | G2 B2 D3',
-          bass: 'F1 | G1 | C2 | G1',
+          bass: 'F1 | G1 | C2 | G1', perc: 'h...h..s',
           lead: 'D5:2 E5:2 F5:2 A5:2 | B5:4 D6:4 | C6:4 G5:4 | D5:4 -:4'
         }
       ]
@@ -322,21 +319,21 @@
 
     // Act II -- the valleys.
     humiliation: {
-      bpm: 60, key: 'Em', leadType: 'triangle', bassType: 'sine',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.045, bassGain: 0.1, padGain: 0.026, echo: 0.3,
+      bpm: 66, key: 'Em', leadType: 'triangle', bassType: 'sine',
+      padStyle: 'offbeat', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.058, bassGain: 0.08, padGain: 0.028, echo: 0.2,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'E2 G2 B2 | C3 E3 G3', bass: 'E2 | C2', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'E2 G2 B2', bass: 'E2', perc: '..h...h.' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'E2 G2 B2 | C3 E3 G3 | A2 C3 E3 | B2 D#3 F#3',
-          bass: 'E2 | C2 | A1 | B1',
+          bass: 'E2 | C2 | A1 | B1', perc: '..h...h.',
           lead: 'B4:4 G4:4 | A4:4 E4:4 | C5:4 B4:4 | B4:6 -:2'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'G2 B2 D3 | D3 F#3 A3 | E2 G2 B2 | B2 D#3 F#3',
-          bass: 'G1 | D2 | E2 | B1',
+          bass: 'G1 | D2 | E2 | B1', perc: '..h...hs',
           lead: 'D5:4 B4:4 | A4:4 F#4:4 | G4:4 B4:4 | A4:4 D#4:4'
         }
       ]
@@ -344,20 +341,20 @@
 
     shadow: {
       bpm: 60, key: 'Dm', leadType: 'pulse', bassType: 'sine',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.028, bassGain: 0.11, padGain: 0.03, echo: 0.34,
+      padStyle: 'hold', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.05, bassGain: 0.082, padGain: 0.03, echo: 0.24,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'D3 F3 A3 | D3 F3 Ab3', bass: 'D2 | D2', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'D3 F3 A3', bass: 'D2', perc: 'k.......' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'D3 F3 A3 | Ab2 C3 Eb3 | D3 F3 A3 | Bb2 D3 F3',
-          bass: 'D2 | Ab1 | D2 | Bb1',
+          bass: 'D2 | Ab1 | D2 | Bb1', perc: 'k.......',
           lead: 'D5:6 C#5:2 | C5:6 B4:2 | Bb4:6 A4:2 | Ab4:6 G4:2'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'D3 F3 A3 | Eb3 G3 Bb3 | D3 F3 A3 | A2 C#3 E3',
-          bass: 'D2 | Eb2 | D2 | A1',
+          bass: 'D2 | Eb2 | D2 | A1', perc: 'k......k',
           lead: 'F4:8 | Eb4:8 | D4:8 | C#4:8'
         }
       ]
@@ -454,21 +451,18 @@
 
     castle: {
       bpm: 60, key: 'Fm', leadType: 'sawtooth', bassType: 'sine',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'soft',
-      leadGain: 0.032, bassGain: 0.11, padGain: 0.03, echo: 0.3,
+      padStyle: 'hold', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.045, bassGain: 0.092, padGain: 0.03, echo: 0.24,
       sections: [
+        { name: 'intro', bars: 1, loops: 1, chords: 'F2 Ab2 C3', bass: 'F1', perc: '........' },
         {
-          name: 'intro', bars: 2, loops: 1,
-          chords: 'F2 Ab2 C3 | Db3 F3 Ab3', bass: 'F1 | Db2', perc: '........', lead: '-:8 | -:8'
-        },
-        {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'F2 Ab2 C3 | Db3 F3 Ab3 | F2 Ab2 C3 | C3 E3 G3',
           bass: 'F1 | Db2 | F1 | C2', perc: '..h...h.',
           lead: 'Ab4:4 F4:4 | Db4:4 Ab3:4 | F4:4 C4:4 | C4:6 -:2'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'Db3 F3 Ab3 | Ab2 C3 Eb3 | Eb3 G3 Bb3 | C3 E3 G3',
           bass: 'Db2 | Ab1 | Eb2 | C2', perc: '..h...hk',
           lead: 'C5:4 Ab4:4 | Eb5:4 C5:4 | Bb4:4 G4:4 | G4:4 C4:4'
@@ -478,42 +472,42 @@
 
     // Act V -- the mountains, the enchanted ground, Beulah.
     mountains: {
-      bpm: 76, key: 'G', leadType: 'triangle', bassType: 'triangle',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.055, bassGain: 0.085, padGain: 0.028, echo: 0.3,
+      bpm: 80, key: 'G', leadType: 'triangle', bassType: 'triangle',
+      padStyle: 'arp', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.062, bassGain: 0.078, padGain: 0.03, echo: 0.2,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'G2 B2 D3 | C3 E3 G3', bass: 'G1 | C2', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'G2 B2 D3', bass: 'G1', perc: 'h...h...' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'G2 B2 D3 | C3 E3 G3 | G2 B2 D3 | D3 F#3 A3',
-          bass: 'G1 | C2 | G1 | D2',
+          bass: 'G1 | C2 | G1 | D2', perc: 'h...h...',
           lead: 'D5:4 G5:4 | A5:2 G5:2 E5:4 | G5:4 D5:4 | E5:4 D5:4'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'E3 G3 B3 | C3 E3 G3 | G2 B2 D3 | D3 F#3 A3',
-          bass: 'E2 | C2 | G1 | D2',
+          bass: 'E2 | C2 | G1 | D2', perc: 'h...h..s',
           lead: 'B4:4 E5:4 | G5:4 E5:4 | D5:4 B4:4 | A4:4 F#4:4'
         }
       ]
     },
 
     ground: {
-      bpm: 60, key: 'D', leadType: 'triangle', bassType: 'sine',
-      padStyle: 'offbeat', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.048, bassGain: 0.1, padGain: 0.03, echo: 0.32,
+      bpm: 66, key: 'D', leadType: 'triangle', bassType: 'sine',
+      padStyle: 'offbeat', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.06, bassGain: 0.08, padGain: 0.03, echo: 0.2,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'D3 F#3 A3 | D3 F#3 A3', bass: 'D2 | D2', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'D3 F#3 A3', bass: 'D2', perc: '..h...h.' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'D3 F#3 A3 | D3 F#3 A3 | G2 B2 D3 | D3 F#3 A3',
-          bass: 'D2 | D2 | G1 | D2',
+          bass: 'D2 | D2 | G1 | D2', perc: '..h...h.',
           lead: 'A4:2 D5:2 F#5:4 | E5:2 D5:2 A4:4 | G4:2 B4:2 D5:4 | A4:8'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'D3 F#3 A3 | G2 B2 D3 | D3 F#3 A3 | D3 F#3 A3',
-          bass: 'D2 | G1 | D2 | D2',
+          bass: 'D2 | G1 | D2 | D2', perc: '..h...hs',
           lead: 'D6:4 A5:4 | B5:4 G5:4 | A5:4 F#5:4 | D5:8'
         }
       ]
@@ -542,21 +536,21 @@
 
     // Act VI -- the river and the city.
     river: {
-      bpm: 60, key: 'Am', leadType: 'triangle', bassType: 'sine',
-      padStyle: 'arp', bassStyle: 'hold', kit: 'none',
-      leadGain: 0.05, bassGain: 0.1, padGain: 0.03, echo: 0.34,
+      bpm: 66, key: 'Am', leadType: 'triangle', bassType: 'sine',
+      padStyle: 'arp', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.06, bassGain: 0.088, padGain: 0.03, echo: 0.2,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'A2 C3 E3 | E2 G#2 B2', bass: 'A1 | E2', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'A2 C3 E3', bass: 'A1', perc: 'k...h...' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'A2 C3 E3 | E2 G#2 B2 | F2 A2 C3 | G2 B2 D3',
-          bass: 'A1 | E2 | F1 | G1',
+          bass: 'A1 | E2 | F1 | G1', perc: 'k...h...',
           lead: 'E5:2 A5:2 C6:2 B5:2 | B5:2 G5:2 E5:4 | F5:2 A5:2 C6:2 A5:2 | G5:2 B5:2 D6:4'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'D3 F3 A3 | A2 C3 E3 | F2 A2 C3 | E2 G#2 B2',
-          bass: 'D2 | A1 | F1 | E1',
+          bass: 'D2 | A1 | F1 | E1', perc: 'k...h..s',
           lead: 'D6:2 C6:2 A5:4 | B5:2 A5:2 E5:4 | F5:2 G5:2 A5:4 | G#5:4 B5:4'
         }
       ]
@@ -589,19 +583,19 @@
     // The turn: the burden falls at the cross, the fight is won, the key turns,
     // the bank beyond the river is in sight.
     relief: {
-      bpm: 76, key: 'D', leadType: 'triangle', bassType: 'triangle',
-      padStyle: 'hold', bassStyle: 'hold', kit: 'soft',
-      leadGain: 0.055, bassGain: 0.09, padGain: 0.03, echo: 0.26,
+      bpm: 80, key: 'D', leadType: 'triangle', bassType: 'triangle',
+      padStyle: 'offbeat', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.065, bassGain: 0.078, padGain: 0.03, echo: 0.18,
       sections: [
-        { name: 'intro', bars: 2, loops: 1, chords: 'D3 F#3 A3 | G2 B2 D3', bass: 'D2 | G2', lead: '-:8 | -:8' },
+        { name: 'intro', bars: 1, loops: 1, chords: 'D3 F#3 A3', bass: 'D2', perc: 'h...h...' },
         {
-          name: 'a', bars: 4, loops: 2,
+          name: 'a', bars: 4, loops: 1,
           chords: 'D3 F#3 A3 | G2 B2 D3 | B2 D3 F#3 | A2 C#3 E3',
           bass: 'D2 | G2 | B1 | A2', perc: 'h...h...',
           lead: 'F#5:4 E5:4 | D5:4 G5:4 | A5:4 F#5:4 | E5:6 -:2'
         },
         {
-          name: 'b', bars: 4, loops: 2,
+          name: 'b', bars: 4, loops: 1,
           chords: 'G2 B2 D3 | A2 C#3 E3 | D3 F#3 A3 | A2 C#3 E3',
           bass: 'G2 | A2 | D2 | A2', perc: 'h...h..s',
           lead: 'B5:4 A5:4 | C#6:4 A5:4 | D6:4 A5:4 | E6:4 C#6:4'

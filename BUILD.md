@@ -1079,9 +1079,11 @@ scene names a cue only when the story turns:
 Each cue in `src/core/audio-score.js` is a little song in three parts: a
 one-or-two-bar **intro** with no lead, so the melody has somewhere to arrive
 from; a four-bar **A** phrase; and a four-bar **B** phrase that answers it. A
-section repeats (`loops`, two passes by default) and then the song moves on,
-wrapping back to `home`. A reader may stand in one place a long time, so the
-music keeps going by itself. Four voices play it:
+section plays its `loops` passes and then the song moves on, wrapping back to
+`home`; the quiet room-and-road cues turn after a single pass, so a phrase is
+heard once and then answered instead of twice, and only the loud set pieces
+repeat. A reader may stand in one place a long time, so the music keeps going by
+itself. Four voices play it:
 
 - **lead** — the written line, through a dotted-eighth echo that sits behind it.
 - **pad** — the bar's triad, two detuned voices per chord tone under a low-pass,
@@ -1097,9 +1099,10 @@ A score is written as text, not tables. `lead` is one token per eighth step
 per bar; `bass` is one root per bar; and every bar must sum to exactly eight
 steps or the engine refuses to load it. Each cue also picks its own waveforms,
 kit weight, gains and echo send, which is how a 60 bpm D-minor dirge, a 138 bpm
-fairground and a 60 bpm F-minor dungeon are the same engine. On an odd pass the
-pad lifts an octave, and the last bar of a repeated pass gets a snare fill, so a
-section boundary is heard coming instead of arriving in the same clothes.
+fairground and a 60 bpm F-minor dungeon are the same engine. Where a section
+repeats, the pad lifts an octave on the odd pass and the last bar of that pass
+gets a snare fill, so a section boundary is heard coming instead of arriving in
+the same clothes.
 
 The story can turn the tune without cutting it. `PG.audio.music(name, part)` on
 the cue already playing is a request, not a restart: the engine jumps to that
@@ -1118,17 +1121,19 @@ humiliation's dirge, the fair's fanfare, the castle's B phrase, Beulah's climb
 and the city's bells), and the game plays the same notes the tool accepted. The
 pad, bass and kits were written to the same plan and checked by the suite.
 
-Mood by act: Act I runs D minor to the cross (`home` a 60 bpm lament, `street`
-jeering at 100, `pursuit` a 126 bpm urgent walk, `slough` chromatic and sinking,
-`wiseman` sweet with a slipped flat sixth, `gate` solemn in A minor, `hill`
-climbing to C6). Act II is `humiliation` (E minor, sparse) and `shadow` (a
-tritone drone under a semitone crawl, pulse wave, no drums). Act III is `vanity`
-(D major fanfare at 138 with a full kit) against `court` (C minor, processional,
-two dooms a bar). Act IV is `road` (A major, lazy hats), `bypath` (G major with F
-natural for the wrong turn) and `castle` (F minor, sawtooth, chain ticks off the
-beat). Act V is `mountains` (G major pentatonic), `ground` (a hypnotic 60 bpm
-figure that never resolves upward) and `beulah` (D major to C6). Act VI is
-`river` (A minor, water) and `city` (C major, bells and march).
+Mood by act: Act I runs D minor to the cross (`home` a 76 bpm walk over a pulse
+bass and a soft kit, `street` jeering at 100, `pursuit` a 126 bpm urgent walk,
+`slough` chromatic and sinking at 60 with a slow kick, `wiseman` sweet with a
+slipped flat sixth, `gate` solemn in A minor at 72, `hill` climbing to C6). Act
+II is `humiliation` (E minor, sparse, 66) and `shadow` (a tritone drone under a
+semitone crawl, pulse wave, a heartbeat kick and no other drums). Act III is
+`vanity` (D major fanfare at 138 with a full kit) against `court` (C minor,
+processional, two dooms a bar). Act IV is `road` (A major, lazy hats), `bypath`
+(G major with F natural for the wrong turn) and `castle` (F minor, sawtooth,
+chain ticks off the beat). Act V is `mountains` (G major pentatonic at 80),
+`ground` (a hypnotic 66 bpm figure that never resolves upward) and `beulah` (D
+major to C6). Act VI is `river` (A minor at 66, water running over a soft kick
+and hats) and `city` (C major, bells and march).
 
 The suite's "a song for every level" section proves every level binds a cue of
 its own, every cue exists, no two levels share a song, and every cue's parts are
