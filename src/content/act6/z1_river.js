@@ -149,38 +149,58 @@
     kind: 'plain',
     music: 'river',
     tileset: 'field',
+    // Every printable character is already spent on the world's own tile sets,
+    // so a level that needs a tile of its own says so here, the way the castle
+    // does. The river borrows three: 'w', Bunyan's own word for water, for the
+    // channel, and 'Q' and 'R' for the near and far bank. The plain screens this
+    // level lays never use any of them, and the channel is the one tile in the
+    // game that moves -- three atlas frames stepped by the row a cell stands on,
+    // so the crests run down the water instead of blinking where they stand.
+    legend: {
+      'w': { t: [3, 2], frames: [[4, 2], [5, 2], [6, 2]], kind: 2 },  // 20 blue, 21-23 running
+      'Q': { t: [7, 2], kind: 0 },                                   // 24 near bank
+      'R': { t: [4, 3], kind: 0 }                                    // 29 far bank
+    },
     screens: [
       { kind: 'plain', seed: 280 },
       { kind: 'plain', seed: 281 },
       { kind: 'plain', seed: 282 }
     ],
     camY: -4,
+    // The water is deeper than the mire is soft. It takes a man's stride down to
+    // a wade, which is what makes the crossing the level's one act, and lets go
+    // the moment he has the far bank under him.
+    bands: [
+      { x: 54 * PG.TILE, w: 18 * PG.TILE, slow: 0.55 }
+    ],
     patches: [
       // The river: it comes down out of the hedge at the top of the map and runs
       // past the bottom of the frame, so the road walks straight into it and out
       // the other side. No bridge, no stones, no ford -- the book allows none.
+      // It is water and not the slough's mud: a wet bank either side, and
+      // sixteen tiles of open channel between them.
       { x: 54, y: 0, rows: [
-        ';~~;;~~;;~~;;~~;;',
-        '~~;;~~;;~~;;~~;;~',
-        '~;;~~;;~~;;~~;;~~',
-        ';;~~;;~~;;~~;;~~;',
-        '~~;;~~;;~~;;~~;;~',
-        '~;;~~;;~~;;~~;;~~',
-        ';;~~;;~~;;~~;;~~;',
-        '~~;;~~;;~~;;~~;;~',
-        '~;;~~;;~~;;~~;;~~',
-        ';;~~;;~~;;~~;;~~;',
-        '~~;;~~;;~~;;~~;;~',
-        '~;;~~;;~~;;~~;;~~',
-        ';;~~;;~~;;~~;;~~;',
-        '~~;;~~;;~~;;~~;;~',
-        '~;;~~;;~~;;~~;;~~',
-        ';;~~;;~~;;~~;;~~;',
-        '~~;;~~;;~~;;~~;;~'
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR',
+        'QwwwwwwwwwwwwwwwwR'
       ] },
-      // Reeds standing in the shallows on both sides.
-      { x: 52, y: 4, rows: ['V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V'] },
-      { x: 71, y: 4, rows: ['V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V'] },
+      // Reeds standing at the water's edge on both sides.
+      { x: 53, y: 4, rows: ['V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V'] },
+      { x: 72, y: 4, rows: ['V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V', 'V'] },
       // A stand of sedge where the bank is soft, and one sunken beam on the near
       // side: somebody tried to bridge this once and the river took it.
       { x: 46, y: 13, rows: ['YY'] },

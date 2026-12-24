@@ -838,14 +838,55 @@ solve either.
 - **Slough feel** — the mechanic now engages, but no human has judged its
   difficulty or touch feel yet; the numbers are still provisional.
 - **Read-aloud** — a `readAloud` setting exists in state; no voice is shipped.
-- **Act VI onward** — the river of death, the Celestial City and the credits are
-  not built. Act V ends in Beulah, in sight of the gate, with the two shining men
-  walking beside them and the river between them and it.
+- **The river's water** — the channel is blue and it runs, and the atlas diffs
+  exact, but no one has watched it on a phone yet: the frame rate, the crest
+  spacing and how it reads at 2× are unjudged.
 - **Single-file build** (`tools/pack.js`) and a content linter
   (`tools/lint-content.js`) — neither is written yet.
 - **Audio** is oscillator cues only; there is no music file and no ambience bed.
   The twenty-six level tunes have been heard by the harness as data, not by an
   ear: the suites prove every level binds its own cue, not that the cues are good.
+
+## The river runs
+
+The River of Death used to be painted with the Slough of Despond's mud. Its
+channel was built from `;` and `~`, which are atlas ids 17 and 18 — `mire` and
+`mire, scum` — so the last water in the book was a brown field, and the one blue
+tile in the field atlas (id 20, `water`, deep `#24405f` under a `#5d86a8`
+dapple) was declared solid and used nowhere. The slough is brown because Bunyan's
+slough is brown; this river is not the slough.
+
+- **Four cells were cut in `tools/tile-specs.py`, row 2 of the field atlas.**
+  Ids 21, 22 and 23 are `water_frame(16, 0..2)`: the plain blue tile with its
+  crest laid over, each frame carrying two lit runs at a different depth, each
+  run with a glint at its head and a broken wake a row below so no run is ever a
+  straight line. The dapple is identical in all four cells, because only the
+  crest is allowed to move — a dapple that redraws itself boils. Id 24 is
+  `bank(11, 'w')`, the west bank, and id 29 `bank(11, 'e')`, the east: the field's
+  own `grass()` on the land side, a soil lip darkening to shade, two pixels of
+  still shallows, so the channel is cut through the field instead of stamped on
+  it. All five cells are painted through Pivxel (`draw_map`, the rows printed by
+  `python3 tools/tile-specs.py page 2 2 4 7`) and
+  `python3 tools/tile-specs.py field assets/tiles_field.png` must print `ATLAS
+  EXACT`.
+- **A legend entry may carry `frames`.** `{ t: [3, 2], frames: [[4, 2], [5, 2],
+  [6, 2]] }` means "this cell, then these"; `tilemap.build` keeps one list per
+  entry plus a cell-indexed pointer into it, and `tilemap.frameAt(tx, ty, t)` picks
+  the frame at seven a second, stepped by the row the cell stands on. That step is
+  the whole trick: what a row shows now, the row below it shows a beat later, so
+  the light travels downstream the way the water does instead of blinking in
+  place. `tilemap.draw` reads `PG.loop.time`; a still frame of a cell that has no
+  frames is the tile itself.
+- **The river borrows three characters, in its own zone.** The global legend has
+  every printable character spent, so the castle's precedent is used: `act6.river`
+  declares a local `legend` with `w` (the book's own word for water) as the moving
+  channel and `Q`/`R` as the near and far bank. The `plain` generator this level
+  lays never emits any of the three, so nothing else in the zone changes meaning,
+  and every other zone still reads `w` as the solid blue tile.
+- **The crossing is a wade.** A `bands` entry across columns 54–71 at `slow: 0.55`
+  takes the player's stride down while he is in the water, which is what makes the
+  crossing the level's one act; the slough's sinking machinery is untouched, and
+  `kind: 2` on the channel says water rather than mire.
 
 ## A tune for every level
 

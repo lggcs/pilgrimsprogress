@@ -3,6 +3,10 @@
 
   const T = PG.TILE;
 
+  // Frames a second a running channel steps. A faster tick reads as a stutter
+  // and a slower one as a still pond, so it is roughly the pace of a walk.
+  const WATER_FPS = 7;
+
   const tilemap = {
     map: null,
 
@@ -14,6 +18,12 @@
       const solid = new Uint8Array(w * h);
       const legend = zone.legend;
       const variants = Object.create(null);
+      // A legend entry may carry `frames`: the cells to follow its first. The
+      // map keeps one list per entry and a cell-indexed pointer into it, so the
+      // draw loop stays a lookup rather than a search.
+      const frames = [];
+      const frameIx = Object.create(null);
+      const anim = new Uint16Array(w * h);
 
       for (let y = 0; y < h; y++) {
         const line = rows[y];
@@ -31,13 +41,24 @@
           }
           if (cell) grid[i] = cell[1] * 8 + cell[0] + 1;
           if (def.solid) solid[i] = 1;
+          if (def.frames) {
+            let k = frameIx[ch];
+            if (k === undefined) {
+              k = frames.length;
+              frames.push([cell].concat(def.frames)
+                .map((c) => c[1] * 8 + c[0] + 1));
+              frameIx[ch] = k;
+            }
+            anim[i] = k + 1;
+          }
         }
       }
 
       // The rows travel with the map, because a door is a tile: opening one
       // rewrites two or three characters of a row and rebuilds those cells, and
       // a level whose doors are only in its source text can never be unlocked.
-      this.map = { w, h, grid, solid, image, legend, zone, rows: rows.slice() };
+      this.map = { w, h, grid, solid, image, legend, zone, rows: rows.slice(),
+        frames, anim };
       return this.map;
     },
 
@@ -57,6 +78,21 @@
       return this.solidTile(Math.floor(px / T), Math.floor(py / T));
     },
 
+    // Which atlas cell a running cell shows at time `t`. The frame is stepped by
+    // the row the cell stands on, so the crests travel down the channel instead
+    // of blinking where they stand: what a row shows now is what the row above
+    // it showed a tick ago.
+    frameAt(tx, ty, t) {
+      const m = this.map;
+      if (!m) return 0;
+      const i = ty * m.w + tx;
+      const a = m.anim[i];
+      if (!a) return m.grid[i];
+      const f = m.frames[a - 1];
+      const tick = Math.floor((t || 0) * WATER_FPS) + ty;
+      return f[tick % f.length];
+    },
+
     draw(ctx, cam) {
       const m = this.map;
       if (!m || !m.image) return;
@@ -66,13 +102,16 @@
       const vw = PG.W / z;
       const vh = PG.H / z;
       const size = T * z;
+      const clock = (PG.loop && PG.loop.time) || 0;
       const x0 = Math.max(0, Math.floor(cam.x / T));
       const y0 = Math.max(0, Math.floor(cam.y / T));
       const x1 = Math.min(m.w, Math.ceil((cam.x + vw) / T) + 1);
       const y1 = Math.min(m.h, Math.ceil((cam.y + vh) / T) + 1);
       for (let ty = y0; ty < y1; ty++) {
         for (let tx = x0; tx < x1; tx++) {
-          const id = m.grid[ty * m.w + tx];
+          const id = m.anim[ty * m.w + tx]
+            ? this.frameAt(tx, ty, clock)
+            : m.grid[ty * m.w + tx];
           if (!id) continue;
           const n = id - 1;
           const sx = (n % 8) * T;

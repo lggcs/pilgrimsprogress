@@ -805,6 +805,67 @@ def water(seed):
     return rows_of(g)
 
 
+# The river of death is a river. The slough's mire is brown because the Slough
+# of Despond is brown; the last water in the book runs down out of the hills and
+# past the city wall, so it gets the atlas's blue. One blue tile still reads as
+# a painted pond, so the channel is three frames of it: `WATER_CRESTS` gives
+# each frame two lit runs at a different depth, and the engine steps the frame
+# by the row a cell stands on (tilemap.js), which is what makes the light travel
+# downstream instead of blinking in place.
+#
+# (row, first column, run length) -- two crests a frame, each with its glint at
+# the head and a broken wake a row below, so no run is ever a straight line.
+WATER_CRESTS = (
+    ((4, 2, 5), (11, 9, 4)),
+    ((7, 3, 6), (13, 8, 4)),
+    ((9, 1, 5), (14, 10, 4))
+)
+
+
+def water_frame(seed, phase):
+    """One frame of a running channel.
+
+    The dapple is the same picture in every frame -- only the crest moves, or
+    the surface boils. The dapple is the seed the plain blue tile already uses,
+    so a frame is that tile with its crest laid over."""
+    g = blank('V')
+    for y in range(16):
+        for x in range(16):
+            if pick(x // 2, y, seed) > 0.93:
+                g[y][x] = 'U'
+    for y0, x0, n in WATER_CRESTS[phase]:
+        for i in range(n):
+            g[y0][x0 + i] = 'U'
+        g[y0][x0] = 'w'
+        for i in range(0, n - 1, 2):
+            g[y0 + 1][x0 + i + 1] = 'U'
+    return rows_of(g)
+
+
+def bank(seed, side):
+    """A bank: the field's own grass, a wet lip, and two pixels of shallow water.
+
+    `side` is 'w' for the west bank (land on the left, the channel on the right)
+    and 'e' for the east. The land is `grass(seed)` unchanged, so the bank can
+    never be a different green from the field it is cut through, and the lip is
+    soil darkening to shade where the water reaches it. The shallows keep a
+    still margin -- the channel's own frames start one cell in -- so the bank
+    reads as the edge of moving water and not as a seam."""
+    g = [list(r) for r in grass(seed)]
+    lip = 13 if side == 'w' else 2
+    step = 1 if side == 'w' else -1
+    for y in range(16):
+        g[y][lip] = 's' if pick(y, lip, seed) > 0.3 else 'D'
+        if pick(y, lip - step, seed + 2) > 0.7:
+            g[y][lip - step] = 'G'
+        shallow = lip + step
+        g[y][shallow] = 'w' if pick(y, shallow, seed + 4) > 0.85 else (
+            'U' if pick(y, shallow, seed + 1) > 0.45 else 'V')
+        edge = shallow + step
+        g[y][edge] = 'U' if pick(y, edge, seed) > 0.93 else 'V'
+    return rows_of(g)
+
+
 MIRE = mire(19)
 
 
@@ -1862,10 +1923,25 @@ FTILES[19] = mire(15, pool=True)
 FNAMES[20] = 'water'
 FTILES[20] = water(16)
 
+# The river's four cells sit next to the blue tile they are made of: three
+# frames of running water, and the west bank. The east bank is id 29, the first
+# empty cell in row 3, because row 2 is full.
+FNAMES[21] = 'water, running'
+FTILES[21] = water_frame(16, 0)
+FNAMES[22] = 'water, running, low'
+FTILES[22] = water_frame(16, 1)
+FNAMES[23] = 'water, running, lower'
+FTILES[23] = water_frame(16, 2)
+FNAMES[24] = 'bank, west'
+FTILES[24] = bank(11, 'w')
+
 FNAMES[25] = 'cobbles'
 FTILES[25] = cobbles(0, 17)
 FNAMES[26] = 'flagstone'
 FTILES[26] = flags(18)
+
+FNAMES[29] = 'bank, east'
+FTILES[29] = bank(11, 'e')
 
 FNAMES[33] = 'roof, left'
 FTILES[33] = roof('l')

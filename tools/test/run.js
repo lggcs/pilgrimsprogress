@@ -2610,6 +2610,36 @@ async function main() {
   check('the water is walkable, so the crossing is not a wall',
     !g.world.isSolidPx(60 * g.TILE + 8, 10 * g.TILE + 12));
 
+  // The last water in the book is a river, not the Slough of Despond. The slough
+  // is brown because Bunyan's slough is brown; this channel is the blue tile and
+  // the crest frames cut for it, held by a wet bank on either side, and it runs.
+  const waterIds = [20, 21, 22, 23];
+  let mud = 0;
+  const badBank = [];
+  for (let ty = 0; ty < 17; ty++) {
+    for (let tx = 55; tx <= 70; tx++) {
+      if (waterIds.indexOf(g.tilemap.at(tx, ty)) < 0) mud++;
+    }
+    if (g.tilemap.at(54, ty) !== 24) badBank.push('west row ' + ty);
+    if (g.tilemap.at(71, ty) !== 29) badBank.push('east row ' + ty);
+  }
+  check('the channel is blue water, not the slough\'s mud', mud === 0,
+    mud + ' cells of something else');
+  check('the water is held by a bank on either side', badBank.length === 0,
+    badBank.slice(0, 3).join(', '));
+  check('the channel runs instead of standing still',
+    g.tilemap.frameAt(60, 10, 0) !== g.tilemap.frameAt(60, 10, 0.2) &&
+    waterIds.indexOf(g.tilemap.frameAt(60, 10, 0)) >= 0 &&
+    waterIds.indexOf(g.tilemap.frameAt(60, 10, 0.2)) >= 0,
+    g.tilemap.frameAt(60, 10, 0) + ' then ' + g.tilemap.frameAt(60, 10, 0.2));
+  check('the crest a row shows falls to the row below it a beat later',
+    g.tilemap.frameAt(60, 11, 0) === g.tilemap.frameAt(60, 10, 0.15),
+    g.tilemap.frameAt(60, 11, 0) + ' / ' + g.tilemap.frameAt(60, 10, 0.15));
+  check('wading costs him something the bank does not',
+    g.world.slowGround({ x: 60 * g.TILE + 8, y: 10 * g.TILE }) < 1 &&
+    g.world.slowGround({ x: 40 * g.TILE + 8, y: 10 * g.TILE }) === 1,
+    g.world.slowGround({ x: 60 * g.TILE + 8, y: 10 * g.TILE }));
+
   const rBank6 = playScene('act6.river.bank', { pick: 'first' });
   check('the bank is reached and there is no bridge',
     rBank6.ok && g.flags.has('sawDeathRiver'), rBank6.error || (rBank6.steps + ' steps'));
