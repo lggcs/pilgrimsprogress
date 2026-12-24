@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pivxel score — audition</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px 14px 40px;
+    background: #12100e; color: #e8dcc6;
+    font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  h1 { font-size: 18px; margin: 0 0 6px; letter-spacing: .04em; }
+  p { margin: 0 0 14px; color: #a99f8c; max-width: 60ch; }
+  .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  button {
+    min-height: 48px; padding: 10px 12px; border-radius: 8px;
+    border: 1px solid #4a4236; background: #211d18; color: #e8dcc6;
+    font: inherit; text-align: left; cursor: pointer;
+  }
+  button:active { background: #3a3228; }
+  button[aria-pressed="true"] { border-color: #d9a441; color: #f4d08a; }
+  #enable { width: 100%; text-align: center; font-weight: 700; margin-bottom: 16px;
+    border-color: #d9a441; color: #f4d08a; }
+  #parts { margin: 14px 0 10px; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
+  #now { margin-top: 14px; color: #f4d08a; min-height: 1.5em; }
+  .hint { font-size: 12px; color: #7f7665; margin-top: 18px; }
+</style>
+</head>
+<body>
+<h1>The road, in four voices</h1>
+<p>Every level is a song: an intro, an A phrase and a B phrase, played by a lead, a pad, a bass and a kit. Tap a place to hear it from the intro; the section buttons jump the tune the way a scene does.</p>
+
+<button id="enable">Enable sound</button>
+
+<div class="row" id="cues"></div>
+
+<div class="row" id="parts" hidden>
+  <button data-part="0">Intro</button>
+  <button data-part="1">A phrase</button>
+  <button data-part="2">B phrase</button>
+  <button id="stop">Stop</button>
+</div>
+
+<p id="now" aria-live="polite"></p>
+<p class="hint">Headphones help: the pad is quiet and the echo sits behind the lead. This page uses the same score and engine the game plays; it is a dev tool, not part of the build.</p>
+
+<script>window.PG = {};</script>
+<script src="../../src/core/audio-score.js"></script>
+<script src="../../src/core/audio.js"></script>
+<script>
+(function () {
+  'use strict';
+  var audio = PG.audio;
+  var current = null;
+  var cues = document.getElementById('cues');
+  var parts = document.getElementById('parts');
+  var now = document.getElementById('now');
+
+  function enable() {
+    audio.unlock();
+    audio.setMute(false);
+  }
+
+  function label(name) {
+    var cue = audio.cues[name];
+    var key = cue && cue.key ? ' · ' + cue.key : '';
+    return name + key;
+  }
+
+  function mark() {
+    Array.prototype.forEach.call(cues.children, function (b) {
+      b.setAttribute('aria-pressed', b.dataset.cue === current ? 'true' : 'false');
+    });
+    parts.hidden = !current;
+    var cue = current && audio.cues[current];
+    var sec = cue && cue.sections[audio._section];
+    now.textContent = cue
+      ? current + ' — ' + cue.bpm + ' bpm' + (sec ? ' · ' + sec.name : '')
+      : '';
+  }
+
+  Object.keys(audio.cues).forEach(function (name) {
+    var b = document.createElement('button');
+    b.dataset.cue = name;
+    b.textContent = label(name);
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () {
+      enable();
+      current = name;
+      audio.music(name);
+      mark();
+    });
+    cues.appendChild(b);
+  });
+
+  Array.prototype.forEach.call(parts.querySelectorAll('[data-part]'), function (b) {
+    b.addEventListener('click', function () {
+      if (!current) return;
+      enable();
+      audio.music(current, Number(b.dataset.part));
+      mark();
+    });
+  });
+
+  document.getElementById('stop').addEventListener('click', function () {
+    audio.music('none');
+    mark();
+  });
+
+  document.getElementById('enable').addEventListener('click', function () {
+    enable();
+    mark();
+  });
+
+  setInterval(mark, 250);
+})();
+</script>
+</body>
+</html>

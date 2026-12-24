@@ -219,6 +219,7 @@
         { goto: 'sentence' }
       ],
       sentence: [
+        { music: 'court', part: 2 },
         { text: 'And so they did; therefore he was presently condemned to be had from the place where he was, to the place from whence he came, and there to be put to the most cruel death that could be invented.', who: 'narrator' },
         { choice: {
           prompt: 'The clerk is writing out the sentence. The hall is waiting to see whether anyone will speak.',

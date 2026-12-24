@@ -140,6 +140,7 @@
     entry: 'start',
     beats: {
       start: [
+        { music: 'shadow', part: 2 },
         { text: 'The footing had no bottom in it. He was in the quag to the waist before he knew the ground had gone, and the reeds closed over his hands.', who: 'narrator' },
         { text: 'Into that quag King David once did fall, and had no doubt therein been smothered, had not HE that is able plucked him out.', who: 'narrator' },
         { text: 'He was plucked out. He did not say by what, and the dark did not answer him.', who: 'narrator' },

@@ -173,7 +173,7 @@
         return;
       }
       if (step.choice) { this._choice(step.choice); return; }
-      if (step.music) { PG.audio.music(step.music); return; }
+      if (step.music) { PG.audio.music(step.music, step.part); return; }
       if (step.sfx) { PG.audio.sfx(step.sfx); return; }
       // The world can be changed from inside a sentence: a fire kindled, a prop
       // hidden, a man walked off the road, the dreamer led by the arm somewhere he

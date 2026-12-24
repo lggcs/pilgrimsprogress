@@ -98,7 +98,7 @@
   PG.content.scene('act6.river.far', {
     mode: 'stage',
     entry: 'start',
-    onEnter: [{ music: 'city' }],
+    onEnter: [{ music: 'city', part: 2 }],
     beats: {
       start: [
         { if: { flag: 'metFarMen', then: 'again' } },

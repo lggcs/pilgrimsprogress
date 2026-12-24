@@ -5151,6 +5151,31 @@ async function main() {
   });
   check('every cue a scene asks for is written', unplayed.length === 0,
     unplayed.slice(0, 4).join(', '));
+  // A scene may send the tune to a named part when the story turns. A part no
+  // section has would be clamped to the last one by the engine and never show
+  // up as an error, so the number is checked against the cue it names, and the
+  // story has to actually use the feature in more than one act.
+  const badPart = [];
+  const partTurns = [];
+  Object.keys(g.content.scenes).forEach((id) => {
+    const sc = g.content.scenes[id];
+    const steps = [];
+    (sc.onEnter || []).forEach((s) => steps.push(s));
+    (sc.onEnd || []).forEach((s) => steps.push(s));
+    Object.keys(sc.beats || {}).forEach((b) => (sc.beats[b] || []).forEach((s) => steps.push(s)));
+    steps.forEach((s) => {
+      if (s.part == null) return;
+      partTurns.push(id);
+      const cue = g.audio.cues[s.music];
+      if (!cue || !(s.part >= 0 && s.part < cue.sections.length)) {
+        badPart.push(id + ' ' + s.music + ' part ' + s.part);
+      }
+    });
+  });
+  check('a scene names a part its cue has', badPart.length === 0, badPart.slice(0, 4).join(', '));
+  const turnedActs = new Set(partTurns.map((id) => id.split('.')[0]));
+  check('the story turns the tune in more than one act', turnedActs.size >= 4,
+    partTurns.length + ' turns in ' + turnedActs.size + ' acts');
   // Loading a level is what starts its tune, and the tune that starts has to be
   // the level's own -- a zone field no zone set was how the book ended up with
   // three tunes for twenty-six places.
@@ -5163,18 +5188,35 @@ async function main() {
   check('every level starts its own tune when it loads', mismatched.length === 0,
     mismatched.slice(0, 4).join(' '));
   // "Unique" has to mean the notes differ: a shared body under twenty-six names
-  // would pass the check above and sound the same everywhere.
+  // would pass the check above and sound the same everywhere. Every section
+  // counts, not only the opening phrase, or two cues could share an A and part
+  // company in the B.
   const bodies = levels.map((id) => {
     const c = g.audio.cues[g.content.zones[id].music];
-    return JSON.stringify([c.bpm, c.lead, c.bass, c.perc || '']);
+    return JSON.stringify([c.bpm, c.sections.map((s) => [s.bars, s.lead, s.chords, s.bass, s.perc])]);
   });
   check('no two levels share a tune', new Set(bodies).size === levels.length,
     (levels.length - new Set(bodies).size) + ' shared');
+  // A cue is a song, not a cell: an intro and at least a second phrase, every
+  // bar accounted for, every chord a triad, every kit letter one the engine
+  // knows. A section whose lead is short of its bars would read its last step
+  // as a rest forever, which is how a tune goes quiet without failing.
+  const badSection = (s) => {
+    const steps = s.bars * 8;
+    const okNote = (n) => n === null || (typeof n === 'number' && n >= 24 && n <= 100);
+    if (!(s.bars >= 1 && s.bars <= 8 && s.loops >= 1 && s.loops <= 8)) return 'bars/loops';
+    if (!Array.isArray(s.lead) || s.lead.length !== steps || !s.lead.every(okNote)) return 'lead';
+    if (!Array.isArray(s.chords) || s.chords.length !== s.bars) return 'chords';
+    if (!s.chords.every((ch) => Array.isArray(ch) && ch.length >= 2 && ch.every(okNote))) return 'voicing';
+    if (!Array.isArray(s.bass) || s.bass.length !== s.bars || !s.bass.every(okNote)) return 'bass';
+    if (s.perc && !/^[ksho.]*$/.test(s.perc)) return 'perc';
+    return '';
+  };
   const badlyBuilt = levels.filter((id) => {
     const c = g.audio.cues[g.content.zones[id].music];
-    const okNote = (n) => n === null || (typeof n === 'number' && n >= 24 && n <= 100);
-    return !(c.bpm >= 60 && c.bpm <= 200 && Array.isArray(c.bass) && Array.isArray(c.lead) &&
-      c.bass.every(okNote) && c.lead.every(okNote) && (!c.perc || /^[ksh.]*$/.test(c.perc)));
+    if (!(c.bpm >= 60 && c.bpm <= 200 && c.sections.length >= 2)) return 'cue';
+    if (!c.sections.some((s, i) => i > 0 && s.lead.some((n) => n != null))) return 'no phrase';
+    return c.sections.some((s) => badSection(s));
   });
   check('every tune is playable', badlyBuilt.length === 0, badlyBuilt.slice(0, 4).join(' '));
   // The turns. Silence when the giant takes them, grace when the burden falls,
@@ -5185,6 +5227,128 @@ async function main() {
   check('the cross turns the tune to grace', cueOf('act1.hill.cross') === 'relief', cueOf('act1.hill.cross'));
   check('the giant catching them is silence', cueOf('act4.bypath.caught') === 'none', cueOf('act4.bypath.caught'));
   check('the far bank plays the city', cueOf('act6.river.far') === 'city', cueOf('act6.river.far'));
+
+  section('the band plays');
+  // Until now the suite had no AudioContext, so it proved a tune was written
+  // and never that the engine could play it: a cue with a broken section or a
+  // scheduler that advanced nothing passed. This runs the real score and engine
+  // against a context that records every oscillator and noise hit.
+  function fakeAudio() {
+    const events = [];
+    const param = (v) => ({
+      value: v,
+      setValueAtTime(x) { this.value = x; },
+      linearRampToValueAtTime(x) { this.value = x; },
+      exponentialRampToValueAtTime(x) { this.value = x; },
+      cancelScheduledValues() {}
+    });
+    const node = (extra) => Object.assign({ connect() { return this; }, disconnect() {} }, extra);
+    const ctx = {
+      sampleRate: 22050,
+      destination: node({}),
+      createGain: () => node({ gain: param(1) }),
+      createDelay: () => node({ delayTime: param(0) }),
+      createBiquadFilter: () => node({ type: 'lowpass', frequency: param(0), Q: param(1) }),
+      createBuffer: (ch, len) => ({ getChannelData: () => new Float32Array(len) }),
+      createBufferSource: () => node({
+        buffer: null,
+        start(t) { events.push({ t, noise: true }); },
+        stop() {}
+      }),
+      createOscillator: () => {
+        const o = node({
+          type: 'sine',
+          frequency: param(0),
+          detune: param(0),
+          start(t) { events.push({ t, f: o.frequency.value, type: o.type }); },
+          stop() {}
+        });
+        return o;
+      }
+    };
+    let now = 0;
+    Object.defineProperty(ctx, 'currentTime', { get() { return now; } });
+    return { ctx, events, advance(sec) { now += sec; } };
+  }
+
+  const band = (() => {
+    const fake = fakeAudio();
+    let tick = null;
+    const win = { PG: {}, AudioContext: function () { return fake.ctx; } };
+    const sandbox = {
+      window: win,
+      Math, JSON, Float32Array, Error, Number, String, Array, Object,
+      setInterval: (fn) => { tick = fn; return 1; },
+      clearInterval: () => { tick = null; }
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/core/audio-score.js'), 'utf8'),
+      sandbox, { filename: 'audio-score.js' });
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'src/core/audio.js'), 'utf8'),
+      sandbox, { filename: 'audio.js' });
+    const a = win.PG.audio;
+    a.unlock();
+    return { a, fake, tick: () => tick && tick(), armed: () => !!tick };
+  })();
+  const bandRun = (sec) => {
+    const n = Math.ceil(sec / 0.02);
+    for (let i = 0; i < n; i++) { band.fake.advance(0.02); band.tick(); }
+  };
+
+  check('the engine builds a band', !!(band.a.ctx && band.a.musicGain && band.a.padBus));
+  band.a.music('castle');
+  bandRun(0.2);
+  const firstNote = band.fake.events[0];
+  check('a cue starts on its intro bass root', !!firstNote && firstNote.f >= 43 && firstNote.f <= 45,
+    firstNote ? firstNote.f.toFixed(1) : 'nothing');
+  const opening = band.fake.events.filter((e) => Math.abs(e.t - firstNote.t) < 0.001);
+  const padTones = opening.filter((e) => e.f > firstNote.f);
+  check('the pad sounds a chord under the bass', new Set(padTones.map((e) => e.f.toFixed(1))).size >= 3,
+    padTones.length + ' pad voices');
+
+  band.a.music('none');
+  check('silence stops the band', !band.a._playing && !band.a._timer && !band.armed());
+
+  band.fake.events.length = 0;
+  band.a.music('vanity');
+  bandRun(2.2);
+  check('the intro gives way to the A phrase', band.a._section === 1, 'section ' + band.a._section);
+  check('the kit is noise, not a tone', band.fake.events.some((e) => e.noise),
+    band.fake.events.filter((e) => e.noise).length + ' hits');
+  check('the tune keeps scheduling notes', band.fake.events.filter((e) => !e.noise).length > 30,
+    band.fake.events.filter((e) => !e.noise).length + ' notes');
+
+  band.a.music('vanity', 2);
+  bandRun(2.2);
+  check('a scene can jump the tune to its own part', band.a._section === 2, 'section ' + band.a._section);
+
+  const freqs = band.fake.events.filter((e) => !e.noise).map((e) => e.f);
+  const lowest = 440 * Math.pow(2, (24 - 69) / 12) * Math.pow(2, -20 / 1200);
+  const highest = 440 * Math.pow(2, (100 - 69) / 12) * Math.pow(2, 20 / 1200);
+  check('no note leaves the playable range', freqs.every((f) => f >= lowest && f <= highest),
+    Math.min.apply(null, freqs).toFixed(1) + '..' + Math.max.apply(null, freqs).toFixed(1));
+
+  band.a.duck(true);
+  check('the duck turns the music bus down', Math.abs(band.a.musicGain.gain.value - 0.35) < 0.001,
+    band.a.musicGain.gain.value + '');
+  band.a.duck(false);
+  band.a.setMute(true);
+  check('mute closes the master', band.a.master.gain.value === 0);
+  band.a.setMute(false);
+
+  const unplayable = [];
+  Object.keys(band.a.cues).forEach((name) => {
+    const before = band.fake.events.length;
+    try {
+      band.a.music(name);
+      bandRun(3.4);
+      if (band.fake.events.length === before) unplayable.push(name + ' (silent)');
+    } catch (e) {
+      unplayable.push(name + ' (' + e.message + ')');
+    }
+  });
+  check('every cue in the score plays without throwing', unplayable.length === 0,
+    unplayable.slice(0, 4).join(' '));
+  band.a.music('none');
 
   section('harness hygiene');
   check('no unmodelled canvas context calls', unknownCtxProps.size === 0,

@@ -60,6 +60,7 @@
     beats: {
       start: [
         { if: { flag: 'enteredGround', then: 'after' } },
+        { music: 'ground', part: 2 },
         { text: 'I saw then in my dream, that they went till they came into a certain country, whose air naturally tended to make one drowsy, if he came a stranger into it.', who: 'narrator' },
         { text: 'And here Hopeful began to be very dull and heavy of sleep; wherefore he said unto Christian,', who: 'narrator' },
         { text: 'I do now begin to grow so drowsy that I can scarcely hold up mine eyes, let us lie down here and take one nap.', who: 'hopeful' },

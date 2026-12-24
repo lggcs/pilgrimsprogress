@@ -31,7 +31,7 @@
     mode: 'stage',
     entry: 'ascend',
     onEnter: [
-      { music: 'relief' },
+      { music: 'relief', part: 2 },
       { call: function () { PG.world.haltPlayer(); } }
     ],
     beats: {

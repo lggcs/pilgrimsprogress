@@ -217,7 +217,7 @@
   PG.content.scene('act4.castle.escape', {
     mode: 'inline',
     entry: 'start',
-    onEnter: [{ music: 'relief' }],
+    onEnter: [{ music: 'relief', part: 2 }],
     beats: {
       start: [
         { if: { flag: 'castleEscaped', then: 'after' } },
