@@ -1028,9 +1028,19 @@
     railParty(on) {
       const r = this.rails;
       if (!r) return;
+      const p = this.player;
+      const pace = Math.max(0, (p && p.speed) || 58) + 6;
       r.party.forEach((q) => {
         const a = this.actors.filter((x) => x.id === q.id)[0];
-        if (a) a.railed = !!on;
+        if (!a) return;
+        a.railed = !!on;
+        // A railed body is walked by the scene and not by `followStep`, and the
+        // speed floor that keeps a companion at the dreamer's shoulder lives in
+        // there. Without it here the man behind walked at his own pace while the
+        // road walked the dreamer at his, so the dreamer drew away, the iron ran
+        // out of reach and vanished, and it only came back when a leg turned him
+        // round toward the man he had left.
+        if (on) a.speed = Math.max(a.speed || 58, pace);
       });
     },
 
@@ -1050,15 +1060,61 @@
     },
 
     // The next leg opens when every body on the road has reached its mark: a pair
-    // in irons arrives together or not at all.
+    // in irons arrives together or not at all. Standing on the mark and not an
+    // empty path is what decides it, because a path can be cut short by the crowd
+    // the fair is full of: the rear man's road runs through a buyer's back, his
+    // path is emptied where he stands, and the walk used to read that as arrival
+    // and open the next leg on a man still half a street behind.
     railsArrived() {
       const r = this.rails;
       const p = this.player;
       if (!r || !p || p.path.length) return false;
       return r.party.every((q) => {
         const a = this.actors.filter((x) => x.id === q.id)[0];
-        return !a || !a.path.length;
+        if (!a) return true;
+        if (a.path.length) return false;
+        const m = r.marks && r.marks[q.id];
+        return !m || Math.hypot(a.x - m.x, a.y - m.y) < 8;
       });
+    },
+
+    // A railed companion stopped short of his mark has not arrived and cannot be
+    // left standing there: the road is laid for him again, and where the crowd
+    // will not let him through at all he is put on the mark the way `moveActor`
+    // puts a man on his. Two men on one chain are walked together, or one of them
+    // is being dragged.
+    railsRepair() {
+      const r = this.rails;
+      if (!r || !r.marks) return;
+      r.party.forEach((q) => {
+        const a = this.actors.filter((x) => x.id === q.id)[0];
+        const m = r.marks[q.id];
+        if (!a || !m || a.path.length) return;
+        if (Math.hypot(a.x - m.x, a.y - m.y) < 8) return;
+        if (!PG.actor.moveTo(a, m.x, m.y, this)) {
+          a.x = m.x;
+          a.y = m.y;
+          a.path = [];
+        }
+      });
+    },
+
+    // The iron is a length, and it is the one thing in the fair that the dreamer
+    // does not get to decide. While the pair are walked railed and the chain
+    // between their wrists is at the end of its reach, the man in front waits
+    // where he stands: the man behind is the faster walker of the two, so he
+    // closes up, and the chain never runs out of the picture halfway down the
+    // street. `chainPair().a` is the dreamer, who is the one in front by
+    // construction -- every party mark is laid behind the leg he is walking.
+    railHeld() {
+      const r = this.rails;
+      if (!r || !r.party.length) return false;
+      const p = this.player;
+      if (!p || !p.path.length) return false;
+      const pair = this.chainPair();
+      if (!pair) return false;
+      const reach = Math.hypot((pair.b.x - 5) - (pair.a.x + 5), pair.b.y - pair.a.y);
+      return reach > 120;
     },
 
     // One leg at a time: he walks to the mark, and only when he has reached it
@@ -1078,11 +1134,15 @@
         // his own feet switched off so he cannot fight the scene, so the scene
         // has to walk him: without this he stood where he was chained while the
         // road carried the dreamer away from him, and the chain ran out of reach
-        // and vanished halfway down the fair.
+        // and vanished halfway down the fair. Where each of them is going is kept
+        // on the roll as well as laid down: a mark is what the pair are measured
+        // against when the leg is over, a path only says he has stopped trying.
+        r.marks = {};
         r.party.forEach((q) => {
           const a = this.actors.filter((x) => x.id === q.id)[0];
           if (!a) return;
           const m = this.partyMark(q, leg, p);
+          r.marks[q.id] = m;
           if (!PG.actor.moveTo(a, m.x, m.y, this)) {
             a.x = m.x;
             a.y = m.y;
@@ -1097,10 +1157,12 @@
         }
         return true;
       }
-      this.rails = null;
       // The walk is over, so the party's own feet are theirs again: a man left
       // `railed` would stand at the end of the road for the rest of the level.
+      // It has to be said while the roll is still standing, because that roll is
+      // where the names of the party are kept.
       this.railParty(false);
+      this.rails = null;
       this.caption = null;
       // The walk may end at a door rather than at a scene: `enter` names the room
       // the last step led to, and the fade carries him through it. A scene named
@@ -1566,7 +1628,7 @@
         s.x += s.drift * dt;
       }
 
-      if (this.talking) {
+      if (this.talking || PG.dlg.active) {
         // main.js drives PG.dlg while a scene runs; the world only watches for its end
         if (!PG.dlg.active) this.talking = false;
         // A scene is not a freeze-frame. A body it walks to a mark with `move`
@@ -1669,7 +1731,12 @@
         p.flip = p.dir === 'left';
       } else {
         p.stepping = false;
-        PG.actor.update(p, dt, this);
+        // A chain has a length. The iron is drawn between the two wrists only
+        // while they are inside its reach, so a road that carries him out of it
+        // would leave the fair with two men "led together" a leg apart and no
+        // iron between them at all: the man in front stands where he is until
+        // the man behind -- the faster walker of the two -- has closed up.
+        if (!this.railHeld()) PG.actor.update(p, dt, this);
       }
       // The slough reads p.moving because the key/pad path never fills p.path,
       // so deciding "moving" from the path made the mire un-sinkable on a phone.
@@ -1680,6 +1747,7 @@
       // legs left. Nothing is on a timer -- he arrives or he is still walking.
       // Whoever walks with him is waited for too: the pair in irons reach the
       // plank together, or the lid would come down on one man's ankles.
+      if (this.rails) this.railsRepair();
       if (this.rails && this.railsArrived()) this.railsStep();
 
       this.actors.forEach((a) => {

@@ -625,6 +625,15 @@ to `{222}`.
   the stocks; the stocks' own plank carries `front: 6` and covers his ankles. A
   `lead` beat lays the road, zeroes the keys, blocks taps, and opens the next
   scene when he stands on the last mark, one leg at a time.
+- **A scene is not a freeze-frame.** `main.js` hands the world a tick as well as
+  the box for as long as a scene is open, and the world answers it by stopping the
+  dreamer's own feet, ground bands and wandering while it keeps the cast being
+  ticked: a body a scene walks to a mark with `move` arrives while it is talking,
+  and a prop with an `anim` clock keeps burning. Both halves are needed. Without
+  the world tick under the box, a `waitFor` beat standing on a body's own last
+  step waited for ever and the scene froze on the sentence it had just shown (the
+  stocks froze on "remanded to the cage again"); without the cast tick, the same
+  walk never happened even when the world was running.
 - **The chain is drawn, and both men are on the same road.** Bunyan's men are led
   on iron, so `chain.png` is a two-cell strip of 4-pixel links — a ring seen face
   on with the street through its hole, and the same ring turned a quarter into a
@@ -637,9 +646,17 @@ to `{222}`.
   and opens the next beat only when both bodies have stopped. `railed` only takes
   his feet *off* his own steering — the scene has to lay his leg as well, or he
   stands where he was chained while the road carries the dreamer away and the iron
-  runs out of its reach. Neither man can be raced ahead of the other, which is
-  what a chain is, and both are handed back their own feet when the last leg
-  lands.
+  runs out of its reach. The mark a party member is walking to is kept on the roll
+  as well as laid down, and it is what "arrived" is measured against: the street
+  is full of people, a buyer can cut a railed man's path short where he stands,
+  and an empty path used to read as arrival and open the next leg on a man half a
+  street behind. A man stopped short is set walking again on the same tick, and
+  where the crowd will not let him through at all he is put on his mark. The iron
+  itself is a length: while the pair are at the end of it the man in front stands
+  where he is and the man behind — the faster walker, since a railed companion
+  keeps the dreamer's pace plus six — closes up, so the chain is never drawn out
+  of its reach and back again mid-fair. Both men are handed back their own feet
+  when the last leg lands.
 - **The stocks take both of them, and the lid shuts on both pairs of ankles.**
   The plank is 64 pixels wide on two frames: the lid standing open over the lower
   board, its notches cut face up and face down so the gap between the jaws is

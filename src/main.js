@@ -111,6 +111,12 @@
       if (!this.started) return;
 
       if (PG.dlg.active) {
+        // The world keeps ticking under the box. A scene is not only words: it
+        // walks a man to a mark and waits on his last step, and it kindles a fire
+        // that has to burn while the sentence that lit it is still being read.
+        // Leaving the world out of the frame was how a scene waited forever for a
+        // walk nobody was walking, with the box open and nothing left to turn.
+        PG.world.update(dt);
         PG.dlg.update(dt);
         if (PG.input.tap) PG.dlgUI.tap(PG.input.tap);
         // The road can be walked from the keyboard, so the scene must be readable

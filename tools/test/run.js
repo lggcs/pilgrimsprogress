@@ -56,7 +56,27 @@ function makeCtx(canvas) {
     beginPath: noop, closePath: noop,
     moveTo: noop, lineTo: noop, arc: noop, ellipse: noop, rect: noop,
     fill: noop, stroke: noop, clip: noop,
-    drawImage: noop, putImageData: noop,
+    // A canvas throws on a source rectangle with no area, and the harness used
+    // to swallow that: a frame cut from a cell the sheet does not have passed
+    // here and threw on the phone, in the middle of a scene's text, where the
+    // error box is the only thing that can say so. The same calls fail here.
+    drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh) {
+      const n = arguments.length;
+      if (!img || !img.width || !img.height) {
+        throw new Error('drawImage: image has no pixels');
+      }
+      if (n === 3) return;
+      const nums = n === 5 ? [sx, sy, sw, sh] : [sx, sy, sw, sh, dx, dy, dw, dh];
+      nums.forEach((v) => {
+        if (typeof v !== 'number' || !isFinite(v)) {
+          throw new Error('drawImage: non-finite argument ' + v);
+        }
+      });
+      if (sw === 0 || sh === 0) throw new Error('drawImage: zero-size source rectangle');
+      if (sw < 0 || sh < 0) throw new Error('drawImage: negative source rectangle');
+      if (n === 9 && (dw === 0 || dh === 0)) throw new Error('drawImage: zero-size destination');
+    },
+    putImageData: noop,
     getImageData: () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 }),
     createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
     measureText: (s) => ({ width: String(s).length * 6 }),
@@ -1821,6 +1841,44 @@ async function main() {
     !!stocksProp && frontOf(stocksProp) > frontOf(g.world.player) && stocksProp.front >= 6,
     stocksProp ? stocksProp.front + 'px' : 'no stocks');
 
+  // The street is full of people, and a railed man's road can be cut short by one
+  // of them: his path is emptied where he stands, and the walk used to read an
+  // empty path as arrival and open the next leg on a man half a street behind.
+  // Arrival is where he stands, and a man stopped short is set walking again.
+  g.flags.reset();
+  g.flags.set('caged');
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const rCut = playScene('act3.vanity.cage', { pick: 'first' });
+  const cutF = g.world.actors.find((a) => a.id === 'faithful');
+  g.world.update(1 / 30);
+  const cutMark = g.world.rails && g.world.rails.marks && g.world.rails.marks.faithful;
+  const legsLeft = g.world.rails ? g.world.rails.legs.length : -1;
+  if (cutF) cutF.path = [];
+  g.world.update(1 / 30);
+  check('a railed man cut short by the street is set walking again',
+    rCut.ok && !!cutMark && !!cutF &&
+    (cutF.path.length > 0 || Math.hypot(cutF.x - cutMark.x, cutF.y - cutMark.y) < 8) &&
+    !!g.world.rails && g.world.rails.legs.length === legsLeft,
+    'mark ' + (cutMark ? Math.round(cutMark.x) + ',' + Math.round(cutMark.y) : 'none') +
+    ' path ' + (cutF ? cutF.path.length : '-') +
+    ' legs ' + (g.world.rails ? g.world.rails.legs.length : 'no rails'));
+
+  // And the iron is a length. Two men at the end of one are not being led
+  // together: the man in front stands where he is until the man behind -- the
+  // faster walker of the two -- has closed the chain back up.
+  const heldFrom = { x: g.world.player.x, y: g.world.player.y };
+  if (cutF) {
+    cutF.x = heldFrom.x - 260;
+    cutF.y = heldFrom.y;
+    cutF.path = [];
+  }
+  for (let i = 0; i < 20; i++) g.world.update(1 / 30);
+  check('the man in front waits at the end of the iron instead of outwalking it',
+    !!cutF && g.world.player.x - heldFrom.x < 3,
+    Math.round(g.world.player.x - heldFrom.x) + 'px walked with the iron taut');
+  if (g.dlg.active) g.dlg.end();
+
   // One plank, two men: Bunyan puts both of them in the stocks, so the scene has
   // to walk Faithful into the second hole rather than leave him standing in the
   // road behind it.
@@ -1897,6 +1955,70 @@ async function main() {
     g.dlg.scene && g.dlg.scene.id === 'act3.court.enter',
     (g.world.zone ? g.world.zone.id : 'no zone') + ' ' +
     (g.dlg.scene ? g.dlg.scene.id : 'no scene'));
+  if (g.dlg.active) g.dlg.end();
+
+  // The whole detention walked the way the page walks it: `PG.game.update` owns
+  // the frame, the dreamer arrives on his own feet, and every scene from the mob
+  // to the hall is read through the game's own box. Nothing here calls
+  // `world.update` by hand. main.js used to leave the world out of the frame
+  // while a scene was open, so the beat that walks Faithful into the second hole
+  // of the plank waited on a walk nobody was walking: the box stood open with no
+  // page left to turn, and the fair never let go of him.
+  section('the fair walked by the game\'s own frame');
+  g.flags.reset();
+  // The bands read the journal, not their own history: a section that has
+  // already heard the cage once would have walked this man straight past the
+  // fair's own examination.
+  g.state.journal.length = 0;
+  g.world.load('act3.vanity', { silent: true, noSave: true });
+  g.stack.replace(g.worldScreen);
+  if (g.dlg.active) g.dlg.end();
+  const pg = g.world.player;
+  pg.path = [];
+  // He walks the fair himself, on his own two feet and at his own pace: the
+  // band fires off the road exactly as a thumb on the glass fires it. Walking
+  // him by hand would move him faster than the game ever moves him, and a
+  // companion cannot be blamed for lagging behind a dreamer being shoved.
+  g.input.keys.ArrowRight = true;
+  const seenScenes = [];
+  let frameCount = 0;
+  let widestGap = 0;
+  let hallReached = false;
+  let haltedAt = null;
+  while (frameCount++ < 9000) {
+    if (g.dlg.page) {
+      g.dlg.typed = g.dlg.page.text.length;
+      g.dlg.advance();
+    }
+    g.game.update(1 / 30);
+    // The frame is drawn too: a scene that changes a prop is a change to what
+    // is on the glass, and a draw that throws leaves the game behind its box.
+    g.world.draw(makeCtx({ width: 480, height: 270 }));
+    if (g.dlg.active && g.dlg.scene && seenScenes.indexOf(g.dlg.scene.id) < 0) {
+      seenScenes.push(g.dlg.scene.id);
+    }
+    const pair = g.world.chainPair();
+    if (pair) {
+      widestGap = Math.max(widestGap,
+        Math.hypot((pair.a.x + 5) - (pair.b.x - 5), pair.a.y - pair.b.y));
+    }
+    if (g.world.zone && g.world.zone.id === 'act3.court') { hallReached = true; break; }
+    if (g.dlg.active && !g.dlg.page && !g.dlg.choice &&
+        g.dlg.wait <= 0 && !g.dlg.awaitId && frameCount > 2) {
+      haltedAt = haltedAt || g.dlg.beatId;
+      if (haltedAt) break;
+    }
+  }
+  check('the fair walks him through the mob, the cage, the chains and the plank',
+    seenScenes.indexOf('act3.vanity.mob') >= 0 &&
+    seenScenes.indexOf('act3.vanity.cage') >= 0 &&
+    seenScenes.indexOf('act3.vanity.stocks') >= 0,
+    seenScenes.join(' > '));
+  check('and the game\'s own frame carries him into the hall of judgement',
+    hallReached,
+    haltedAt ? 'stuck at ' + haltedAt : (g.world.zone ? g.world.zone.id : 'nowhere'));
+  check('the iron keeps its reach under the game\'s own frame',
+    widestGap > 0 && widestGap <= 140, Math.round(widestGap) + 'px apart at the widest');
   if (g.dlg.active) g.dlg.end();
 
   // The spent band: a save that already holds `caged` used to walk the whole town
