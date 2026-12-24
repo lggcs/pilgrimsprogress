@@ -159,12 +159,15 @@
         { text: 'So they beat them pitifully, and hanged irons upon them, and led them in chains up and down the fair, for an example and a terror to others, lest any should speak in their behalf, or join themselves unto them.', who: 'narrator' },
         // The chains are walked, not read, and both of them walk them: Bunyan has
         // the two men led up and down the fair together, and Faithful keeps to
-        // Christian's own ground the whole way to the plank that takes both pairs
-        // of feet. The man who was sent on ahead left him alone in the stocks.
+        // Christian's road the whole way to the plank that takes both pairs of
+        // feet. `chained` is what puts the iron between their hands on screen, and
+        // `party` walks the second man on the same legs, so neither of them can
+        // arrive first and neither can be left behind.
+        { set: 'chained' },
         { lead: { legs: [
           { x: 68 * PG.TILE, y: 10 * PG.TILE + 14, caption: 'Led in chains up and down the fair, for an example and a terror to others.' },
           { x: 59 * PG.TILE + 4, y: 9 * PG.TILE + 14 }
-        ], scene: 'act3.vanity.stocks' } },
+        ], party: [{ id: 'faithful', behind: 22 }], scene: 'act3.vanity.stocks' } },
         { end: true }
       ]
     }
@@ -186,11 +189,17 @@
         { text: 'Then were they remanded to the cage again, until further order should be taken with them. So they put them in, and made their feet fast in the stocks.', who: 'narrator' },
         // The second hole is Faithful's. He is walked into it beside the dreamer
         // and the two of them stand in one plank, which is what the widened
-        // stocks were cut for. The lid comes down after him, on both pairs of
-        // ankles at once, and stays down.
+        // stocks were cut for. The lid waits for him: a `waitFor` holds the beat
+        // until his last step has landed, so the board comes down on two pairs of
+        // ankles and not on one man and an empty hole.
         { move: { id: 'faithful', x: 61 * PG.TILE + 12, y: 9 * PG.TILE + 14, dir: 'down' } },
+        { waitFor: 'faithful' },
+        // Both of them held in it for a moment before anything else is said: this
+        // is the fair's whole business with them, and a capture that is over in a
+        // frame does not read as one.
+        { wait: 0.6 },
         { prop: { id: 'stocks', frame: 1 } },
-        { wait: 0.4 },
+        { wait: 0.5 },
         { goto: 'mind' }
       ],
       mind: [
@@ -201,9 +210,12 @@
       ],
       forth: [
         { text: 'Then a convenient time being appointed, they brought them forth to their trial, in order to their condemnation.', who: 'narrator' },
-        // Both of them out of the plank and up the street: the irons are off and
-        // the hall is where they are going. The last step is the doorstep, and
-        // the fade takes him through it into the room where the bench is waiting.
+        // Both of them out of the plank and up the street: the irons come off
+        // here, because a man is brought forth to his trial and not led in them
+        // up and down the fair, and the hall is where they are going. The last
+        // step is the doorstep, and the fade takes him through it into the room
+        // where the bench is waiting.
+        { unset: 'chained' },
         { move: { id: 'faithful', x: 79 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },
         { lead: {
           legs: [{ x: 79 * PG.TILE + 8, y: 7 * PG.TILE + 12 }],
@@ -268,19 +280,31 @@
     beats: {
       start: [
         { if: { not: 'faithfulCondemned', then: 'wait' } },
+        // Nothing is kindled over a post he has not reached: the officers walk him
+        // to it first, and the first line is said while he is still coming.
+        { waitFor: 'faithful_stake' },
         { text: 'and, first, they scourged him, then they buffeted him, then they lanced his flesh with knives;', who: 'narrator' },
-        { goto: 'stoned' }
+        { goto: 'catches' }
       ],
-      // The fire is not scenery. Bunyan's sentence is kept word for word and broken
-      // only at the stops he printed, so the pile takes hold of him while the men
-      // work, and the last stop is the one where it closes over him.
-      stoned: [
-        { prop: { id: 'stake_fire', frame: 1 } },
+      // The fire is not scenery and it is not already lit. The pile is cold when
+      // the crowd brings him out, and it takes in three stages as Bunyan's
+      // sentence goes through its stops: it catches at the foot of the post and
+      // stands still while it finds the wood, it climbs and begins to move, and
+      // the last stop is the one where it closes over him.
+      catches: [
+        { prop: { id: 'stake', hidden: true } },
+        { prop: { id: 'stake_fire', hidden: false, frame: 0, anim: 0 } },
+        { set: 'faithfulLit' },
         { text: 'after that, they stoned him with stones, then pricked him with their swords;', who: 'narrator' },
+        { goto: 'takes' }
+      ],
+      takes: [
+        { prop: { id: 'stake_fire', frame: 1, anim: 5 } },
+        { wait: 0.9 },
         { goto: 'burned' }
       ],
       burned: [
-        { prop: { id: 'stake_fire', frame: 2 } },
+        { prop: { id: 'stake_fire', frame: 2, anim: 8 } },
         { text: 'and, last of all, they burned him to ashes at the stake. Thus came Faithful to his end.', who: 'narrator' },
         // The flames come over the man: the pyre is drawn in front of him now, and
         // by the next line there is nothing standing at the stake at all.
@@ -582,10 +606,22 @@
       // fire is cast before him so that at its first three frames he stands in
       // front of it, and the scene brings the flames over him when the sentence
       // gets to the burning.
+      //
+      // The pile is cold from the verdict until the sentence kindles it, which is
+      // why `stake` is gated on `faithfulLit` and not on the verdict: a fire
+      // already burning as the crowd brings him out has no ignition in it, and the
+      // book lights the faggots under a man who is already tied. The post is drawn
+      // `front` of him once he is at it -- a man bound to a stake is behind the
+      // wood, and the board over his middle is what says bound.
       { id: 'stake', sprite: 'stake', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
-        block: false, radius: 0, not: ['faithfulCondemned'], scene: 'look.stake' },
+        block: false, radius: 0, front: 6, not: ['faithfulLit'], scene: 'look.stake' },
+      // The fire is in the cast from the verdict so that a scene can light it by
+      // un-hiding it, but it is not on the frame until it is lit.
       { id: 'stake_fire', sprite: 'stake_fire', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
-        block: false, radius: 0, anim: 12, if: ['faithfulCondemned'] },
+        block: false, radius: 0, hidden: true, anim: 0,
+        if: ['faithfulCondemned'], not: ['faithfulLit'] },
+      { id: 'stake_fire', sprite: 'stake_fire', cellW: 48, x: 101 * PG.TILE + 8, y: 9 * PG.TILE + 8,
+        block: false, radius: 0, anim: 6, if: ['faithfulLit'] },
       // Faithful condemned: he comes out of the hall with the officers and is
       // walked back down the street to the post he was taken from. He starts at
       // the hall door because that is where the sentence leaves him, and the

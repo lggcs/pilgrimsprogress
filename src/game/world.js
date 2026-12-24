@@ -942,6 +942,17 @@
       return true;
     },
 
+    // The two men the fair is leading, while the irons are on them. The chain is
+    // a picture of a sentence and not a physics object: the rails walk both men on
+    // the same legs, and this only says who is on either end of the iron.
+    chainPair() {
+      if (!PG.flags.has('chained')) return null;
+      const p = this.player;
+      const f = this.actors.filter((a) => a.id === 'faithful' && !a.hidden)[0];
+      if (!p || !f) return null;
+      return { a: p, b: f, near: p.y >= f.y ? p : f };
+    },
+
     // And the other kind of walk: a body taken to a mark and left standing on it.
     // Faithful is led out of the hall and put at the post with the crowd round
     // him, and a man being led to his death is not a man sent away -- he is on
@@ -988,6 +999,15 @@
       this.pendingAnswer = null;
       this.rails = {
         legs: legs.slice(),
+        // Whoever walks with him. A pair in irons walk the same legs on the same
+        // road, so neither can arrive first and neither can be left behind: the
+        // chain is only honest if the two of them are actually being walked.
+        party: (spec.party || []).map((q) => ({
+          id: q.id,
+          behind: q.behind == null ? 20 : q.behind,
+          x: q.x == null ? null : q.x,
+          y: q.y == null ? null : q.y
+        })),
         scene: spec.scene || null,
         // Where the walk ends, when it does not end where it began: the stocks
         // are walked out of and into the hall, and the fade carries him through
@@ -997,8 +1017,48 @@
         // him is done with him.
         hold: !!spec.hold
       };
+      this.railParty(true);
       this.railsStep();
       return true;
+    },
+
+    // A companion walked by a scene is walked by the scene and not by his own
+    // feet: his follow is switched off for the length of the walk, or the two of
+    // them fight over the same ground every quarter of a second.
+    railParty(on) {
+      const r = this.rails;
+      if (!r) return;
+      r.party.forEach((q) => {
+        const a = this.actors.filter((x) => x.id === q.id)[0];
+        if (a) a.railed = !!on;
+      });
+    },
+
+    // The mark a party member walks to on a leg: behind the dreamer on the road
+    // he is walking, not beside him, because the fair's street is one cart wide
+    // and a pair abreast puts a man in the stalls. The chain reads front to back
+    // between their wrists, which is how two men in irons come through a crowd.
+    partyMark(q, leg, p) {
+      if (q.x != null) return { x: q.x, y: q.y == null ? leg.y : q.y };
+      const dx = leg.x - p.x;
+      const dy = leg.y - p.y;
+      const len = Math.hypot(dx, dy) || 1;
+      return {
+        x: leg.x - (dx / len) * q.behind,
+        y: leg.y - (dy / len) * q.behind
+      };
+    },
+
+    // The next leg opens when every body on the road has reached its mark: a pair
+    // in irons arrives together or not at all.
+    railsArrived() {
+      const r = this.rails;
+      const p = this.player;
+      if (!r || !p || p.path.length) return false;
+      return r.party.every((q) => {
+        const a = this.actors.filter((x) => x.id === q.id)[0];
+        return !a || !a.path.length;
+      });
     },
 
     // One leg at a time: he walks to the mark, and only when he has reached it
@@ -1589,7 +1649,9 @@
       // Taken somewhere by somebody else: the next leg opens when he stands on
       // the last mark, and the scene that was waiting for him when there are no
       // legs left. Nothing is on a timer -- he arrives or he is still walking.
-      if (this.rails && !p.path.length) this.railsStep();
+      // Whoever walks with him is waited for too: the pair in irons reach the
+      // plank together, or the lid would come down on one man's ankles.
+      if (this.rails && this.railsArrived()) this.railsStep();
 
       this.actors.forEach((a) => {
         // A street with nobody moving in it is a backdrop. The cast may ask to
@@ -1713,8 +1775,13 @@
       // story, not its own history: `if`/`not` read flags and `journal` an entry
       // already written, so a resumed save walks into the thing it has not done
       // yet instead of skipping it, and merely passing a place never spends it.
-      // Nothing fires while a scene is leading him: the rails own the road.
-      const triggers = (this.rails || this.talking) ? [] : (this.zone.triggers || []);
+      // Nothing fires while a scene is leading him: the rails own the road. And
+      // nothing fires under a scene that is already talking, either -- a body
+      // walked to his mark inside a cutscene passes over every band on the way,
+      // and the band that would have opened on his own two feet used to open on
+      // his being walked instead, cutting the cutscene it was standing in.
+      const triggers = (this.rails || this.talking || PG.dlg.active)
+        ? [] : (this.zone.triggers || []);
       for (let i = 0; i < triggers.length; i++) {
         const tr = triggers[i];
         if (tr.once && PG.flags.has(tr.once)) continue;
@@ -2441,6 +2508,11 @@
       }
 
       const all = this.actors.concat([this.player]);
+      // The two men the fair is leading, while the irons are on them. The chain
+      // belongs to the pair and not to either body, so it is laid down when the
+      // nearer of the two has been drawn: a body that walks between them still
+      // covers it, and neither man's own sprite is drawn over his own iron.
+      const chain = this.chainPair();
       // Depth is a number, not a layer: a thing built around a body -- the cage
       // shut on a prisoner, the plank over his ankles, the fire closing over the
       // man tied in it -- sorts as if it stood `front` pixels nearer the glass,
@@ -2452,6 +2524,7 @@
         // wader would be a hole in the water with him standing over it.
         if (!PG.tilemap.depthPx(a.x, a.y)) PG.actor.shadow(ctx, a, cam);
         PG.actor.draw(ctx, a, cam);
+        if (chain && a === chain.near) PG.actor.chain(ctx, chain.a, chain.b, cam);
       });
 
       // Shafts in the air sit over the road and its people: the only thing in the

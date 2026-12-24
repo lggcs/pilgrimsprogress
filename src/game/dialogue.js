@@ -87,6 +87,10 @@
     speaker: null,
     stage: false,
     wait: 0,
+    // A body the scene is waiting to arrive: the other man in the irons has to
+    // reach his hole in the plank before the lid can come down on two pairs of
+    // ankles, and a `wait` beat would be a guess at how long his walk takes.
+    awaitId: null,
     ending: false,
     done: false,
     onFinish: null,
@@ -105,6 +109,7 @@
       this.page = null;
       this.typed = 0;
       this.wait = 0;
+      this.awaitId = null;
       if (scene.onEnter) this.queue.push.apply(this.queue, scene.onEnter);
       this.queue.push({ goto: beatId || scene.entry });
       this.beatId = beatId || scene.entry;
@@ -114,7 +119,7 @@
 
     _pump() {
       let guard = 0;
-      while (this.active && !this.page && !this.choice && this.wait <= 0) {
+      while (this.active && !this.page && !this.choice && this.wait <= 0 && !this.awaitId) {
         // Four hundred steps with no line shown is a goto loop or a runaway onEnd.
         // Leaving the dialogue active with an empty queue used to freeze the game
         // behind an invisible box; failing the scene is the honest outcome.
@@ -182,6 +187,10 @@
       if (step.move && PG.world) { PG.world.moveActor(step.move); return; }
       if (step.lead && PG.world) { PG.world.takeBy(step.lead); return; }
       if (step.wait) { this.wait = step.wait; return; }
+      // A body the scene has just been told to walk somewhere: the lid of the
+      // stocks is not shut until the man it is shut on has reached his hole, and
+      // the pyre is not kindled over a post he has not got to yet.
+      if (step.waitFor) { this.awaitId = step.waitFor; return; }
       if (step.end) { this.end(); return; }
       if (step.call && typeof step.call === 'function') { step.call(this); return; }
     },
@@ -273,6 +282,19 @@
         }
         return;
       }
+      // A body the scene is waiting for: he is on his way, and the beat behind
+      // this one opens when his last step has landed. Nothing is timed -- a walk
+      // takes as long as the ground under it takes, and a man who cannot reach
+      // his mark is stood on it by `moveActor` rather than left walking.
+      if (this.awaitId) {
+        const a = PG.world && PG.world.actors
+          ? PG.world.actors.filter((x) => x.id === this.awaitId)[0] : null;
+        if (!a || !a.path.length) {
+          this.awaitId = null;
+          this._pump();
+        }
+        return;
+      }
       if (this.page && this.typed < this.page.text.length) {
         const speed = PG.state.settings.reduceMotion ? 9999 : 48;
         this.typed = Math.min(this.page.text.length, this.typed + speed * dt);
@@ -285,6 +307,7 @@
       this.page = null;
       this.choice = null;
       this.queue = [];
+      this.awaitId = null;
       this.done = true;
       const f = this.onFinish;
       this.onFinish = null;

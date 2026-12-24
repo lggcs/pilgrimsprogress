@@ -625,29 +625,53 @@ to `{222}`.
   the stocks; the stocks' own plank carries `front: 6` and covers his ankles. A
   `lead` beat lays the road, zeroes the keys, blocks taps, and opens the next
   scene when he stands on the last mark, one leg at a time.
+- **The chain is drawn, and both men are on the same road.** Bunyan's men are led
+  on iron, so `chain.png` is a two-cell strip of 4-pixel links — a ring seen face
+  on with the street through its hole, and the same ring turned a quarter into a
+  bar with the light on its upper edge — laid alternately between their wrists
+  with a sag that grows with the gap, so the iron reads as links at a stride's
+  spacing rather than as a line drawn between two prisoners. `chained` is the
+  flag that puts it there. A `lead` may also carry `party`, and the fair's
+  chaining does: Faithful walks the same legs `behind: 22` pixels along the
+  travel direction, is marked `railed` so his own follower steering cannot fight
+  the scene, and opens the next beat only when both bodies have stopped. Neither
+  man can be raced ahead of the other, which is what a chain is.
 - **The stocks take both of them, and the lid shuts on both pairs of ankles.**
   The plank is 64 pixels wide on two frames: the lid standing open over the lower
   board, its notches cut face up and face down so the gap between the jaws is
   where the legs go, and the same board shut down on one dark joint with the
   padlock through both staples. Faithful is walked into the second hole beside
-  the dreamer, the scene's next beat is the one that drops the lid
-  (`{ prop: { id: 'stocks', frame: 1 } }`), and the frame is a state rather than
-  an animation: `frameHold` keeps it shut while the prop stands still, and a zone
-  loaded with `inStocks` set casts the shut frame from the start, so the two of
-  them are never drawn standing in an open plank.
+  the dreamer, and the lid waits for him: `{ waitFor: 'faithful' }` holds the beat
+  until his own last step has landed, two `wait` beats hold them in the plank
+  with the lid up and then shut, and only then is the frame dropped
+  (`{ prop: { id: 'stocks', frame: 1 } }`). Without the arrival gate the board came
+  down in the same tick the second man was told to walk, so the capture was over
+  before he had taken a step. The frame is a state rather than an animation:
+  `frameHold` keeps it shut while the prop stands still, and a zone loaded with
+  `inStocks` set casts the shut frame from the start, so the two of them are never
+  drawn standing in an open plank.
 - **The hall of judgement does not sit until they have done with him.** Before
   the stocks the door answers through the wood with a refusal scene (`the court
   does not sit for men the fair has not done with yet`), and only after the
   stocks does the same tile open into the court. The trial cannot be reached by
   walking round the detention.
-- **Faithful walks the fair with him.** He is a follower with a 34-pixel gap,
-  like Hopeful later, so the fair has both pilgrims in it and the player sees the
-  man the court is about to take. When the chains come he is sent on ahead to the
-  hall and is out of the street from then on.
+- **Faithful walks the fair with him, and the chain holds them together.** He is
+  a follower with a 34-pixel gap, like Hopeful later, so the fair has both
+  pilgrims in it and the player sees the man the court is about to take. A
+  companion's speed has a floor of the dreamer's own plus six — the dreamer walks
+  at 56 under the load, 72 in the raiment and 76 in the armour, and a follower
+  cast without a speed walks at 58, which let a chained Christian leave Faithful
+  halfway down the fair. When the irons come he is not sent on ahead: the two of
+  them are led on one set of legs with the chain drawn between their wrists, and
+  he is brought out of the hall to stand at the stake only when the court is done
+  with him.
 - **A band of ground reads the story, not its own history.** A trigger may be
   gated with `if`/`not` on flags and `journal` on an entry already written, and
-  nothing fires while a scene is leading him. The fair's bands are gated that
-  way: the examination on the cage entry it writes, the chaining on `caged`
+  nothing fires while a scene is leading him or while a scene is talking: a body
+  walked to his mark inside a cutscene passes over every band on the way, and the
+  chaining band used to open on his being walked instead and cut the cutscene it
+  was standing in. The fair's bands are gated that way: the examination on the
+  cage entry it writes, the chaining on `caged`
   without `inStocks`, the stake on the verdict without the burning, and the road
   out on the martyrdom without Hopeful. A one-shot flag spent by the trigger
   itself was how a resumed save could walk the whole town untried and how merely
@@ -681,14 +705,19 @@ to `{222}`.
 - **The stake is at the east end of the fair, and it burns or it does not.**
   While the court has not spoken it is what the book says it is — a pile of
   faggots stacked dry and cold, the post in it and the iron staple — and the
-  wait beat says so in as many words: the fire is not lit. The verdict lights
-  it. Bunyan has the men fetch Faithful out of the court to burn him, so the
-  player comes back out into the street to a pyre already going and the man
-  already standing under it; the burning then plays in full — scourged,
-  buffeted, lanced, stoned, pricked, burned to ashes — and the chariot behind
-  the multitude takes him up with sound of trumpet. Two cast entries carry the
-  two states (`stake` while `faithfulCondemned` is unset, `stake_fire` once it
-  is set), so the flame is the verdict's and not the burning's.
+  wait beat says so in as many words: the fire is not lit. The verdict does not
+  light it. Bunyan has the men bring the condemned man out to do with him
+  according to their law, so the sentence walks him the street to the post
+  (`front: 6`, so the post is drawn over his body and the ropes read as ropes),
+  the officers hold the dreamer at the crowd's edge, and the pyre kindles on the
+  sentence itself in three stages: it catches at the foot of the post on the
+  scourging line and stands still while it finds the wood, climbs and begins to
+  move on the stoning line, and by "they burned him to ashes at the stake" it is
+  drawn over him at `front: 8` and the man is gone from the post. The fire is
+  cast from the start but `hidden`, with `frame: 0, anim: 0`, and `faithfulLit`
+  is the flag that raises it, so a save dropped into the middle of the burning
+  reloads with the flame already standing rather than a cold pile under a
+  narrative that says it is alight.
 - **The fire keeps its own clock.** A prop's strip normally only steps under a
   moving body, which is right for the dog and the hens and wrong for a pyre: it
   burns with nobody walking in it. A cast entry may name `anim` (frames a
@@ -1306,13 +1335,17 @@ then drives the real game loop. It checks:
   the dreamer to a `lead` beat that walks him into the cage with the keys dead
   and the taps refused; the bars are drawn over him (`front: 8`) while he stands
   inside, and the cage scene opens from in there;
-- the detention: the cage scene's `chain` beat walks him out in irons under
-  Bunyan's sentence, sends Faithful on ahead to the hall, and ends at the stocks
-  (`front: 6` over his ankles), whose scene sets `inStocks`;
+- the detention: the cage scene's `chain` beat sets `chained`, walks both men out
+  in irons on one set of rails (`party`, so Faithful cannot be raced or left), and
+  ends at the stocks (`front: 6` over his ankles), whose scene sets `inStocks`;
+  the chain itself is an 8×4 two-cell strip laid link by link between their
+  wrists, and no companion walks slower than the dreamer`;
 - the stocks: two frames, the lid up and the lid down; the scene walks Faithful
-  into the second hole, shuts the board on both pairs of ankles with a `prop`
-  beat, and the shut frame holds while the prop stands still (`frameHold`), so a
-  zone loaded with `inStocks` set draws it already shut;
+  into the second hole and waits on his own last step (`waitFor`), holds both men
+  a beat with the lid up and another with it shut, then drops the board on both
+  pairs of ankles with a `prop` beat, and the shut frame holds while the prop
+  stands still (`frameHold`), so a zone loaded with `inStocks` set draws it
+  already shut;
 - the court door: before `inStocks` it answers through the wood with a refusal
   scene and does not open the court; after them the same tile enters it;
 - the hall's order: `zone.guide` marks Envy, then Superstition, then Pickthank,
@@ -1330,21 +1363,25 @@ then drives the real game loop. It checks:
   twelve jurymen;
 - the stake: stacked dry and cold while the court has not spoken, and it answers a
   tap with the book's wait ("the fair keeps it ready, and does not keep it
-  burning"); the verdict lights it — the cast swaps `stake` for `stake_fire`,
-  whose three frames turn on an `anim` clock with nobody walking in it; the
-  burning sets `faithfulMartyred` and `faithfulBurned`, journals `a3.faithful`,
+  burning"); the verdict leaves the pile cold and the fire cast but hidden, and
+  the stake scene raises it on the sentence in three stages — `catches` hides the
+  cold post and shows the flame still on frame 0, `takes` climbs it and gives it
+  its `anim` clock, `burned` draws it over the man at `front: 8` and takes him
+  out of the picture — with three frames that turn with nobody walking in it;
+  the burning sets `faithfulMartyred` and `faithfulBurned`, journals `a3.faithful`,
   and plays the chariot;
 - the bands: triggers are gated on the story (`if`/`not` flags, `journal` for an
-  entry already written) and never fire while a scene leads him; a resumed save
-  that holds `caged` is therefore taken in chains at the cage, and walking past a
-  cold stake neither burns it nor spends the burning;
+  entry already written) and never fire while a scene leads him or while one is
+  talking; a resumed save that holds `caged` is therefore taken in chains at the
+  cage, and walking past a cold stake neither burns it nor spends the burning;
 - Hopeful: after the martyrdom the escape sets `hopefulJoined`, journals
   `a3.hopeful`, quotes Christian's song and "another rises out of his ashes", and
   Hopeful is in the cast from then on and in none of the loads before it;
 - Faithful in the fair: walking it with the dreamer on a follower's gap from the
-  north gate, sent on ahead to the hall when the irons go on, gone from the
-  street once condemned and standing bound at the stake instead, with the
-  multitude behind him and the pyre that finally comes over him;
+  north gate and never slower than him, on the same rails and the same chain once
+  the irons go on, gone from the street once condemned and standing bound at the
+  stake instead, with the multitude behind him and the pyre that finally comes
+  over him;
 - the road dresses him three times and only the story changes it: the load until
   the cross, the raiment the Shining Ones put on him there, and the steel of
   palace Beautiful from the arming on; `world.road()` decides, the scenes ask

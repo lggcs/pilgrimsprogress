@@ -902,6 +902,37 @@ def stocks():
     return {'cellw': 64, 'h': 16, 'frames': [build(True), build(False)]}
 
 
+def chain():
+    """One link of the fair's iron, 4x4 in two views: the ring seen face-on with
+    the street showing through the hole, and the same ring turned a quarter so it
+    is a bar with the light on its upper edge. The game lays them alternately
+    between two men's hands, so the iron reads as links at a stride's spacing and
+    not as a drawn line -- a rope between prisoners would be a rope, and Bunyan's
+    men are led on a chain. Pewter with its shadow underneath, so a chain crossing
+    a lit street still reads at phone scale."""
+    def flat():
+        g = canvas(4, 4)
+        rect(g, 1, 0, 2, 0, 'w')
+        px(g, 0, 1, 'w')
+        px(g, 3, 1, 't')
+        px(g, 0, 2, 't')
+        px(g, 3, 2, 'd')
+        rect(g, 1, 3, 2, 3, 't')
+        return rows_of(g)
+
+    def edge():
+        g = canvas(4, 4)
+        rect(g, 1, 0, 2, 0, 'w')
+        px(g, 1, 1, 'w')
+        px(g, 1, 2, 't')
+        px(g, 2, 1, 't')
+        px(g, 2, 2, 'd')
+        rect(g, 1, 3, 2, 3, 'd')
+        return rows_of(g)
+
+    return {'cellw': 4, 'h': 4, 'frames': [flat(), edge()]}
+
+
 def stake():
     """A martyr's stake, 48x56: a charred post standing out of a heap of faggots
     bound with withies, with the fire low at the foot of it. There is no body in it
@@ -1215,6 +1246,7 @@ CREATURES = {
     'bucket': bucket(),
     'cage': cage(),
     'stocks': stocks(),
+    'chain': chain(),
     'stake': stake(),
     'despair': despair(),
 }

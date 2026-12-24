@@ -177,6 +177,13 @@
     followStep(a, dt, world) {
       const p = world.player;
       if (!p || !world.map) return;
+      // A companion is never outwalked. The dreamer's dress sets his pace -- 56
+      // under the load, 72 in the raiment, 76 in the armour -- and a follower cast
+      // without a speed walks at 58, so the gap he was asked to keep opened for as
+      // long as the dreamer kept walking and closed only when he stopped: halfway
+      // down the fair, with a chain on, Christian could simply leave Faithful.
+      // A man walking the same road walks as fast as the man in front.
+      a.speed = Math.max(a.speed || 58, (p.speed || 58) + 6);
       const t = a.trail;
       const last = t[t.length - 1];
       if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 4) {
@@ -244,7 +251,9 @@
         a.sink = Math.max(0, a.sink - dt * 0.6);
         if (a.sink === 0) a.inMire = false;
       }
-      if (a.follow && !a.talking) this.followStep(a, dt, world);
+      // `railed` is a body the scene is walking: the road is laid for him beat by
+      // beat, and a follower's own steering would fight it every quarter second.
+      if (a.follow && !a.talking && !a.railed) this.followStep(a, dt, world);
       if (a.talking) return;
       if (!a.path.length) {
         // A prop with a clock of its own -- the fair's fire -- keeps its frame
@@ -366,6 +375,43 @@
       }
       ctx.restore();
       if (wade > 0) this.surface(ctx, a, cam, z, w, wade);
+    },
+
+    // The iron between two men's hands. Bunyan has them "led in chains up and
+    // down the fair", and the chain is the object that makes the sentence true,
+    // so it is drawn and not narrated: one link sprite laid at a stride's spacing
+    // from one man's wrist to the other's, turned a quarter at every step, and
+    // hanging in a catenary when they are not abreast. It belongs to the pair and
+    // not to either body, so the world draws it at the depth of the nearer man
+    // and a body that walks between them still covers it.
+    chain(ctx, a, b, cam) {
+      const img = PG.assets.img('chain');
+      if (!img) return;
+      const z = (cam && cam.zoom) || 1;
+      const LW = 4;
+      // A wrist is a third of the way down the cell from the shoulders, and each
+      // man holds out the hand on his own side of the iron.
+      const ax = a.x + 5;
+      const ay = a.y - 14;
+      const bx = b.x - 5;
+      const by = b.y - 14;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len = Math.hypot(dx, dy);
+      // Further apart than a chain could reach is not a chain: two men that far
+      // apart are not being led together, whatever the flag says.
+      if (len < 2 || len > 140) return;
+      const sag = Math.min(9, len * 0.16);
+      const links = Math.max(1, Math.round(len / 3));
+      for (let i = 0; i <= links; i++) {
+        const t = i / links;
+        const x = ax + dx * t;
+        const y = ay + dy * t + Math.sin(Math.PI * t) * sag;
+        ctx.drawImage(img, (i % 2) * LW, 0, LW, LW,
+          Math.round((x - LW / 2 - cam.x) * z),
+          Math.round((y - LW / 2 - cam.y) * z),
+          Math.round(LW * z), Math.round(LW * z));
+      }
     },
 
     // The waterline breaking round a body: two short dashes either side of him

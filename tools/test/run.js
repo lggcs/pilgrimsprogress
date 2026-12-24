@@ -404,6 +404,22 @@ function playScene(sceneId, options) {
       continue;
     }
 
+    // A scene waiting for a body to arrive: the walk is real, so the world has to
+    // be ticked for it to land. `moveActor` stands a man on his mark when the road
+    // does not run, so this always resolves.
+    if (g.dlg.awaitId) {
+      let ticks = 0;
+      while (g.dlg.active && g.dlg.awaitId && ticks++ < 2000) {
+        g.world.update(1 / 30);
+        g.dlg.update(1 / 30);
+      }
+      if (g.dlg.awaitId) {
+        return { error: 'waited for ' + g.dlg.awaitId + ' who never arrived at beat ' +
+          g.dlg.beatId, beat: g.dlg.beatId };
+      }
+      continue;
+    }
+
     return { error: 'stalled at beat ' + g.dlg.beatId + ': no page, no choice, no wait',
       beat: g.dlg.beatId };
   }
@@ -1739,6 +1755,32 @@ async function main() {
       const f = g.world.actors.find((a) => a.id === 'faithful');
       return !!f && !f.leaving && !!f.follow;
     })());
+  // The iron itself. Bunyan's men are led on a chain, and a chain nobody draws is
+  // a sentence the reader is told about rather than shown: `chained` puts a run
+  // of links between their wrists, and the second man rides the same rails so he
+  // cannot be walked ahead of the dreamer or left behind on the way.
+  const chainImg = g.assets.img('chain');
+  check('the chain between the two men is a strip of links, not a drawn line',
+    !!chainImg && chainImg.width === 8 && chainImg.height === 4 &&
+    typeof g.actor.chain === 'function',
+    chainImg ? chainImg.width + 'x' + chainImg.height : 'no chain');
+  check('the chaining is on the pair, and both ends of it come back',
+    g.flags.has('chained') &&
+    (function () {
+      const pair = g.world.chainPair();
+      return !!pair && pair.a === g.world.player && pair.b.id === 'faithful';
+    })(),
+    g.flags.has('chained') ? 'chained' : 'no flag');
+  check('both men are walked on one set of rails',
+    !!g.world.rails && (g.world.rails.party || []).length === 1 &&
+    g.world.rails.party[0].id === 'faithful',
+    g.world.rails ? JSON.stringify(g.world.rails.party) : 'no rails');
+  const chainedF = g.world.actors.find((a) => a.id === 'faithful');
+  check('and the scene steers the second man, so his own feet cannot fight it',
+    !!chainedF && chainedF.railed === true);
+  check('a companion is never slower than the dreamer he walks with',
+    !!chainedF && chainedF.speed > g.world.player.speed,
+    chainedF ? chainedF.speed + ' vs ' + g.world.player.speed : 'no follower');
   let chainTicks = 0;
   while (g.world.rails && chainTicks++ < 2400) g.world.update(1 / 30);
   check('the chains end in the stocks',
@@ -1770,7 +1812,8 @@ async function main() {
   check('both men are put in the stocks, side by side',
     rBoth.ok && !!holeBeat && Math.abs(holeBeat.move.x - (61 * g.TILE + 12)) < 2 &&
     (g.flags.has('inStocks')),
-    holeBeat ? Math.round(holeBeat.move.x) + ',' + Math.round(holeBeat.move.y) : 'no walk');
+    (rBoth.error || 'ok') + ' ' +
+    (holeBeat ? Math.round(holeBeat.move.x) + ',' + Math.round(holeBeat.move.y) : 'no walk'));
   check('and the same scene walks him on to the hall door for the trial',
     !!hole && Math.abs(hole.x - (79 * g.TILE + 8)) < 2 &&
     Math.abs(hole.y - (7 * g.TILE + 12)) < 2,
@@ -1789,6 +1832,23 @@ async function main() {
   check('and the plank is left shut while it stands still',
     !!shutStock && shutStock.frameHold === true && shutStock.bobT === 2,
     shutStock ? 'frame ' + (shutStock.bobT / 2) + ', hold ' + shutStock.frameHold : 'no stocks');
+  // A capture has to be seen happening. The board used to come down in the same
+  // tick the second man was told to walk, so the fair was over before he had
+  // taken a step: the beat now waits on the body itself, holds both of them a
+  // moment, and only then shuts the lid -- and stays a moment shut.
+  const arrivalAt = stocksScene.beats.start.findIndex((s) => s.waitFor === 'faithful');
+  const lidAt = stocksScene.beats.start.findIndex((s) =>
+    s.prop && s.prop.id === 'stocks' && s.prop.frame === 1);
+  check('the lid is not shut until the second man has reached his hole',
+    arrivalAt >= 0 && lidAt > arrivalAt,
+    'waitFor at ' + arrivalAt + ', lid at ' + lidAt);
+  check('both men are held a beat in the plank before anything is said',
+    lidAt > arrivalAt + 1 && stocksScene.beats.start[lidAt - 1].wait > 0 &&
+    stocksScene.beats.start[arrivalAt + 1].wait > 0,
+    lidAt > 0 ? 'wait ' + stocksScene.beats.start[lidAt - 1].wait : 'no wait');
+  check('and the plank is held shut a beat before the scene moves on',
+    !!stocksScene.beats.start[lidAt + 1] && stocksScene.beats.start[lidAt + 1].wait > 0,
+    stocksScene.beats.start[lidAt + 1] ? 'wait ' + stocksScene.beats.start[lidAt + 1].wait : 'none');
 
   // And the scene does not stop at a sentence about a court: it walks him out of
   // the irons to the hall door and through it, and the trial opens on the far
@@ -2077,20 +2137,19 @@ async function main() {
   g.flags.set('faithfulCondemned');
   g.world.load('act3.vanity', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
-  const litStake = g.world.actors.find((a) => a.id === 'stake_fire');
-  check('the verdict lights it and no cold stake is left standing',
-    !!litStake && litStake.sprite === 'stake_fire' &&
-    !g.world.actors.some((a) => a.id === 'stake'));
-  // A fire nobody walks in has to turn its own frames: a strip's clock otherwise
-  // only runs under a step, and the pyre stood still in the street.
-  const stakeCell = (a) => (a ? Math.floor(a.bobT / 2) % 3 : -1);
-  const stakeSaw = new Set();
-  for (let i = 0; i < 90; i++) {
-    g.world.update(1 / 30);
-    stakeSaw.add(stakeCell(litStake));
-  }
-  check('the fire runs through all three of its frames by itself',
-    stakeSaw.size === 3, 'frames ' + [...stakeSaw].sort().join(','));
+  // The verdict does not light the fire. The street is handed a cold pile and a
+  // man walked to it, and what kindles the faggots is the sentence: a pyre
+  // already burning as the crowd brings him out has no ignition in it at all.
+  const coldAfterVerdict = g.world.actors.find((a) => a.id === 'stake');
+  const unlitFire = g.world.actors.find((a) => a.id === 'stake_fire');
+  check('the verdict leaves the pile stacked and cold',
+    !!coldAfterVerdict && coldAfterVerdict.sprite === 'stake',
+    coldAfterVerdict ? coldAfterVerdict.sprite : 'no stake');
+  check('and the fire is cast but not on the frame until it is lit',
+    !!unlitFire && unlitFire.hidden === true && (unlitFire.anim || 0) === 0 &&
+    (unlitFire.front || 0) === 0,
+    unlitFire ? 'hidden ' + unlitFire.hidden + ' anim ' + unlitFire.anim : 'no fire');
+  const litStake = unlitFire;
   const stakeScene = g.content.get('act3.vanity.stake');
   const stakeText = Object.keys(stakeScene.beats).reduce((s, b) =>
     s + stakeScene.beats[b].map((st) => st.text || '').join(' '), '');
@@ -2145,11 +2204,23 @@ async function main() {
   if (g.dlg.active) g.dlg.end();
   check('and the arm is taken off him when the fire is done with him',
     g.world.held === false);
-  check('the stake scene walks the fire through its frames on the book\'s stops',
-    stakeScene.beats.stoned.some((s) => s.prop && s.prop.frame === 1) &&
-    stakeScene.beats.burned.some((s) => s.prop && s.prop.frame === 2) &&
+  // Bunyan gives the death three stops and the scene takes them in his order: it
+  // catches on the scourging, roars on the burning, and by the last line there is
+  // nothing at the post but fire. The post itself is drawn over the man held at
+  // it, so the ropes read as ropes and not as a figure behind a pole.
+  check('the post is drawn over the man bound at it',
+    (function () {
+      const zone = g.content.getZone('act3.vanity');
+      const post = (zone.cast || []).filter((p) => p.id === 'stake')[0];
+      return !!post && post.front === 6;
+    })());
+  check('the stake scene kindles the pile in stages, on the book\'s stops',
+    stakeScene.beats.catches.some((s) => s.prop && s.prop.id === 'stake_fire' && s.prop.hidden === false) &&
+    stakeScene.beats.catches.some((s) => s.prop && s.prop.id === 'stake' && s.prop.hidden === true) &&
+    stakeScene.beats.takes.some((s) => s.prop && s.prop.anim > 0) &&
     stakeScene.beats.burned.some((s) => s.prop && s.prop.front === 8) &&
-    stakeScene.beats.burned.some((s) => s.prop && s.prop.hidden === true));
+    stakeScene.beats.burned.some((s) => s.prop && s.prop.id === 'faithful_stake' && s.prop.hidden === true),
+    Object.keys(stakeScene.beats).join(','));
   const rstake = playScene('act3.vanity.stake', { pick: 'first' });
   check('the stake scene completes', rstake.ok, rstake.error || (rstake.steps + ' steps'));
   check('Faithful is burned at the stake', g.flags.has('faithfulMartyred'));
@@ -2161,6 +2232,18 @@ async function main() {
       const man = g.world.actors.find((a) => a.id === 'faithful_stake');
       return !!fire && fire.front === 8 && !!man && man.hidden === true;
     })());
+  check('nothing stands at the post once the fire is over it',
+    !g.world.actors.some((a) => a.id === 'stake' && !a.hidden));
+  // A fire nobody walks into has to turn its own frames: a strip's clock
+  // otherwise only runs under a step, and the pyre stood still in the street.
+  const stakeCell = (a) => (a ? Math.floor(a.bobT / 2) % 3 : -1);
+  const stakeSaw = new Set();
+  for (let i = 0; i < 90; i++) {
+    g.world.update(1 / 30);
+    stakeSaw.add(stakeCell(litStake));
+  }
+  check('the fire runs through all three of its frames by itself',
+    stakeSaw.size === 3, 'frames ' + [...stakeSaw].sort().join(','));
   check('the martyrdom is Bunyan\'s, step by step',
     stakeText.indexOf('they scourged him, then they buffeted him, then they lanced his flesh with knives') >= 0 &&
     stakeText.indexOf('they burned him to ashes at the stake. Thus came Faithful to his end.') >= 0);
