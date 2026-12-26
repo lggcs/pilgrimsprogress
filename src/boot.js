@@ -14,6 +14,18 @@
     return m ? m[1] : null;
   })();
 
+  // A deep scene needs the flags it is gated on and a place to stand near it:
+  // ?zone=act3.vanity&flags=faithfulCondemned&at=96,11 puts the dreamer at the
+  // ring so the sentence can be re-tested without replaying the whole fair.
+  PG.devFlags = (function () {
+    const m = /[?&]flags=([a-z0-9_.,]+)/i.exec(location.search || '');
+    return m ? m[1].split(',').filter(Boolean) : [];
+  })();
+  PG.devAt = (function () {
+    const m = /[?&]at=(\d+),(\d+)/.exec(location.search || '');
+    return m ? { x: parseInt(m[1], 10), y: parseInt(m[2], 10) } : null;
+  })();
+
   // Diagnostics when the game is served over http: a crash message is hard to
   // read on a phone, so mirror errors and progress into the dev server's log.
   PG.trace = function (msg) {

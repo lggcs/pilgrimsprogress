@@ -33,6 +33,12 @@ re-tested on the phone without replaying the earlier zones. It resets flags and
 the journal like a new game but does **not** touch the save, so a run in
 progress survives; walking out of the jumped zone autosaves from there. An
 unknown id is refused with a console warning and the title screen still shows.
+Two more opt-in terms place a deep scene without replaying its gates:
+`?flags=<comma,list>` adds story flags after the reset, and `?at=<tileX>,<tileY>`
+sets the dreamer's feet on that tile (falling back to the zone start if it is
+solid). The stake sentence, for instance, is
+`?zone=act3.vanity&flags=faithfulCondemned&at=96,11`: walk a couple of steps
+east into the ring and the burning scene brings him out to the post.
 
 Android: open the printed URL in Chrome and rotate to landscape. Over plain
 HTTP on a LAN address Chrome does not treat the page as installable (no secure

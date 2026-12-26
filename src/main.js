@@ -76,9 +76,16 @@
       // does not. A jump that skipped the fair has to carry that turn too, or the
       // castle and the road to the gate are entered alone.
       if ((zone.act || 1) >= 4) PG.flags.set('hopefulJoined');
+      // Dev-entry extras: the flags a deep scene is gated on, and a tile to
+      // stand on beside it. Both are opt-in query terms and leave normal play alone.
+      if (PG.devFlags && PG.devFlags.length) PG.flags.setAll(PG.devFlags);
+      const opts = { noSave: true };
+      if (PG.devAt) {
+        opts.player = { x: PG.devAt.x * PG.TILE + 8, y: PG.devAt.y * PG.TILE + 14 };
+      }
       PG.state.settings.mute = PG.audio.muted;
       PG.stack.replace(worldScreen);
-      PG.world.load(zone.id, { noSave: true });
+      PG.world.load(zone.id, opts);
       return true;
     },
 

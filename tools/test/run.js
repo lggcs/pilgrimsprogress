@@ -4704,6 +4704,24 @@ async function main() {
   check('a dev zone jump replaces the title screen', g.stack.top() === g.worldScreen);
   check('a dev zone jump leaves the saved run untouched',
     JSON.stringify(g.save.read()) === savedBeforeJump);
+  g.devFlags = ['faithfulCondemned'];
+  g.devAt = { x: 96, y: 11 };
+  const jumpedStake = g.game.startAtZone('act3.vanity');
+  check('a dev jump can carry the flags and the ring-side start for the stake',
+    jumpedStake && g.world.zone.id === 'act3.vanity' &&
+    g.flags.has('faithfulCondemned') &&
+    Math.abs(g.world.player.x - (96 * g.TILE + 8)) < 2 &&
+    Math.abs(g.world.player.y - (11 * g.TILE + 14)) < 2 &&
+    (function () {
+      const w1 = g.world.actors.find((a) => a.id === 'watcher_1');
+      return !!w1 && w1.held === 'scourge';
+    })(),
+    jumpedStake ? g.world.zone.id + ' ' + Math.round(g.world.player.x) + ',' +
+      Math.round(g.world.player.y) + ' condemned=' + g.flags.has('faithfulCondemned') : 'refused');
+  check('the stake jump also leaves the saved run untouched',
+    JSON.stringify(g.save.read()) === savedBeforeJump);
+  g.devFlags = [];
+  g.devAt = null;
   check('an unknown dev zone is refused and changes no screen',
     g.game.startAtZone('act1.nope') === false && g.stack.top() === g.worldScreen);
 
