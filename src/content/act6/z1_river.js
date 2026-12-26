@@ -228,7 +228,12 @@
       { x: 80 * PG.TILE, w: 5 * PG.TILE, scene: 'act6.river.talk', once: 'heardCityTalk' }
     ],
     props: [
-      { id: 'river', x: 58 * PG.TILE, y: 9 * PG.TILE, look: true,
+      // The water is the thing he stops at, and he stands on the near bank to
+      // look at it: the mark belongs on the bank at his feet, not two tiles out
+      // on the channel where no one stands. `x, y` is the tap square; `mark` is
+      // the point he is asked to stand on.
+      { id: 'river', x: 50 * PG.TILE, y: 10 * PG.TILE, look: true,
+        mark: { x: 50 * PG.TILE + 8, y: 10 * PG.TILE + 12 },
         scene: 'look.deathriver', stand: { x: 50 * PG.TILE + 8, y: 10 * PG.TILE + 12 } }
     ],
     cast: [
@@ -237,6 +242,7 @@
       // has him hold Christian's head at, and he takes it whenever the water is
       // past the dreamer's waist.
       { id: 'hopeful', sprite: 'hopeful', x: 30 * PG.TILE + 8, y: 10 * PG.TILE + 12,
+        if: ['hopefulJoined'],
         follow: { gap: 26, close: 12 }, speed: 62, block: false,
         bark: [
           { say: 'I feel the bottom, and it is good.', if: ['crossedRiver'] },

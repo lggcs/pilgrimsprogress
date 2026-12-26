@@ -988,6 +988,21 @@
       return true;
     },
 
+    // The other half of a walk-in: the body a scene walked to a mark is company
+    // from here. `moveActor` takes a follower's own feet away for the length of
+    // the order, and without this the man who walked in to join Christian stood
+    // on the mark for the rest of the level.
+    followActor(s) {
+      if (!s || !s.id) return false;
+      const a = this.actors.filter((x) => x.id === s.id)[0];
+      if (!a) return false;
+      a.hidden = false;
+      a.leaving = false;
+      a.follow = { gap: s.gap == null ? 26 : s.gap };
+      if (s.close != null) a.follow.close = s.close;
+      return true;
+    },
+
     // The fair does not ask. `takeBy` lays the road to a mark, shuts the steering
     // off until he stands on it, and opens a scene when he gets there: being put
     // into the cage and being led in chains are things done to him, and a man who
@@ -1493,10 +1508,20 @@
 
     // How lit a mark is: nothing at two tiles, full inside a little over one, a
     // fade between, so gold arrives as he walks up to a thing instead of shining
-    // across an empty room.
-    nearness(x, y) {
+    // across an empty room. The measure is from the point a thumb must stand on
+    // when the prop names one: a wall-high slot's mark is two tiles above the
+    // stand, and measuring from the mark put the glint dark exactly where the
+    // player was told to stand.
+    nearness(x, y, at) {
       const d = Math.hypot(x - this.player.x, y - this.player.y);
-      const reach = 32;
+      // A prop with a stand is marked where a thumb must walk to, and the mark
+      // is on the thing itself: a wall-high slot's mark sits two tiles above its
+      // stand, so a flat two-tile reach measured from the mark left the glint
+      // dark at the very spot the player was told to stand. The reach carries
+      // past the mark by the mark-to-stand gap, so it still fades out a couple of
+      // tiles away from the thing.
+      const gap = at ? Math.hypot(x - at.x, y - at.y) : 0;
+      const reach = 32 + gap;
       if (d >= reach) return 0;
       if (d <= reach - 14) return 1;
       return (reach - d) / 14;
@@ -2682,7 +2707,7 @@
           const next = this.guideStep();
           if (next) {
             const at = this.markOf(next);
-            const near = this.nearness(at.x, at.y);
+            const near = this.nearness(at.x, at.y, next.stand);
             if (near > 0) this.drawGuide(ctx, cam, at.x, at.y, near);
           }
         }
@@ -2691,7 +2716,7 @@
           if (!this.propLive(pr)) return;
           if (!(pr.enter || pr.use || pr.look || pr.answer)) return;
           const at = this.markOf(pr);
-          const near = this.nearness(at.x, at.y);
+          const near = this.nearness(at.x, at.y, pr.stand);
           if (near <= 0) return;
           // The mark belongs to the thing it marks: a prop that has scrolled out of
           // the frame carries none. Inside the frame the reticle is drawn on the

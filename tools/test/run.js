@@ -3030,6 +3030,31 @@ async function main() {
     guideId(['dungeoned', 'beaten', 'counselHeard', 'secondVisit', 'sawBones', 'hasKey',
       'cellOpen', 'outwardOpen', 'gateOpen', 'pillarCut']) === '-');
 
+  // A mark is lit where a thumb must walk, not on the pixel it is drawn over:
+  // the slot sits on the wall two tiles above its stand, so a flat 32-px reach
+  // left it dark at the very spot the player was told to stand and the first
+  // day of the dungeon had no glint at all.
+  const darkSteps = [];
+  days.forEach((d) => {
+    g.flags.reset();
+    d[0].forEach((f) => g.flags.set(f));
+    g.world.load('act4.castle', { silent: true, noSave: true });
+    if (g.dlg.active) g.dlg.end();
+    const step = g.world.guideStep();
+    if (!step || !step.stand) return;
+    const at = g.world.markOf(step);
+    const wasX = g.world.player.x;
+    const wasY = g.world.player.y;
+    g.world.player.x = step.stand.x;
+    g.world.player.y = step.stand.y;
+    const near = g.world.nearness(at.x, at.y, step.stand);
+    g.world.player.x = wasX;
+    g.world.player.y = wasY;
+    if (near <= 0) darkSteps.push(step.id);
+  });
+  check('every step of the castle is lit at the stand point it asks for',
+    darkSteps.length === 0, darkSteps.join(' ') || 'all lit');
+
   // The mark is a place, not a hint floating over the wall: the reticle is drawn
   // about the prop's own tap point, and it is gold against the half-light.
   g.flags.reset();
