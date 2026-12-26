@@ -1175,20 +1175,24 @@ def wicket():
 def cross(part):
     g = [list(r) for r in GRASS_A]
     if part == 'arms':
-        # The post runs up past the bar. Without it the wayside cross read as a T
-        # on the skyline, which is a thing you post a notice on and not a cross.
+        # The post runs up past the bar and on to the foot of the tile. A cross
+        # that stopped at the bar read as a T on the skyline -- the thing you post
+        # a notice on -- and stacking it over the shaft left a gap in the timber.
         box(g, 1, 5, 6, 9, 'e')
         box(g, 1, 5, 6, 6, 'c')
         box(g, 1, 5, 9, 9, 's')
         box(g, 6, 8, 1, 14, 'e')
         box(g, 6, 6, 1, 14, 'c')
         box(g, 8, 8, 1, 14, 's')
-        box(g, 9, 9, 1, 14, 'J')
+        box(g, 9, 9, 1, 5, 'J')
+        box(g, 9, 9, 10, 14, 'J')
+        box(g, 9, 15, 6, 8, 'e')
+        box(g, 9, 15, 6, 6, 'c')
+        box(g, 9, 15, 9, 9, 's')
     else:
         box(g, 0, 15, 6, 9, 'e')
         box(g, 0, 15, 6, 6, 'c')
         box(g, 0, 15, 9, 9, 's')
-        box(g, 15, 15, 5, 10, 'J')
     return rows_of(g)
 
 
@@ -1382,10 +1386,17 @@ def coping():
 
 def cross_base():
     g = [list(r) for r in GRASS_A]
+    # The last courses of the shaft, carried through this tile, so the cross
+    # stacked over it is one piece of timber and not a post hovering over a stone.
+    box(g, 0, 8, 6, 9, 'e')
+    box(g, 0, 8, 6, 6, 'c')
+    box(g, 0, 8, 9, 9, 's')
+    # A hewn stone at the foot, with the mortise the shaft is wedged into.
     box(g, 9, 13, 3, 12, 'd')
     box(g, 9, 9, 3, 12, 't')
     box(g, 13, 13, 3, 12, 's')
-    box(g, 10, 12, 7, 8, 'J')
+    box(g, 9, 10, 6, 9, 's')
+    box(g, 10, 11, 7, 8, 'J')
     return rows_of(g)
 
 

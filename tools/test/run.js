@@ -666,6 +666,42 @@ async function main() {
   check('journal entries are unique', uniqueJournal.size === g.state.journal.length,
     uniqueJournal.size + ' unique of ' + g.state.journal.length);
 
+  // The hill's crosses are three crosses, not three piles of parts: every arms
+  // tile has its shaft in the same column, and only the higher, middle cross
+  // carries the stone at its foot. Whether the two atlas tiles actually join --
+  // the arms' lower stem meeting the shaft -- is the tile spec's business, and
+  // `tile-specs.py field` proves it pixel for pixel.
+  section('the hill shows three crosses');
+  g.world.load('act1.hill', { silent: true, noSave: true });
+  const hillRows = g.world.map.zone.rows;
+  const hillAt = (x, y) => (hillRows[y] || '')[x] || ' ';
+  const crossTops = [];
+  hillRows.forEach((line, y) => {
+    for (let x = 0; x < line.length; x++) if (line[x] === 'O') crossTops.push({ x, y });
+  });
+  check('three crosses stand on the hill', crossTops.length === 3 &&
+    new Set(crossTops.map((p) => p.x)).size === 3,
+    crossTops.map((p) => p.x + ',' + p.y).join(' '));
+  check('every cross has its shaft under its arms',
+    crossTops.every((p) => hillAt(p.x, p.y + 1) === 'P'),
+    crossTops.map((p) => hillAt(p.x, p.y + 1)).join(''));
+  const highestCross = crossTops.length
+    ? crossTops.reduce((a, b) => (b.y < a.y ? b : a), crossTops[0])
+    : { x: -1, y: -1 };
+  const footed = crossTops.filter((p) => hillAt(p.x, p.y + 2) === 'Q');
+  check('the higher middle cross carries the stone at its foot',
+    footed.length === 1 && footed[0].x === highestCross.x,
+    footed.map((p) => p.x + ',' + p.y).join(' '));
+  let crossOrphans = 0;
+  hillRows.forEach((line, y) => {
+    for (let x = 0; x < line.length; x++) {
+      if (line[x] === 'P' && hillAt(x, y - 1) !== 'O') crossOrphans++;
+      if (line[x] === 'Q' && hillAt(x, y - 1) !== 'P') crossOrphans++;
+    }
+  });
+  check('no cross piece is left without the piece above it', crossOrphans === 0,
+    crossOrphans + ' orphans');
+
   // The Street is the one zone that has to feel inhabited, so the things that
   // make it inhabited are asserted, not assumed: the terrace is brick with doors
   // and lamps in it, the road is open from where he starts to the rim he leaves
@@ -2843,6 +2879,9 @@ async function main() {
 
   section('Doubting Castle');
   g.flags.reset();
+  // Hopeful has been at his side since the stake in Vanity Fair, and the castle
+  // is his first level as a body in the room rather than a voice in a scene.
+  g.flags.set('hopefulJoined');
   g.world.load('act4.castle', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
   check('the castle is a hand-authored level, not generated screens',

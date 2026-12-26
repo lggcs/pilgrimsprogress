@@ -95,25 +95,25 @@
     camY: -16,
     patches: [
       // Three crosses on the rise, because Golgotha had three: the two thieves
-      // either side and the middle one his. The middle cross is set a course
-      // higher than the others and stands at the opening in the wall, so the road
-      // brings him to that one and not to the pair beside it.
-      { x: 55, y: 6, rows: ['O'] },
-      { x: 55, y: 7, rows: ['P'] },
-      { x: 56, y: 8, rows: ['Q'] },
-      { x: 61, y: 6, rows: ['..,....'] },
-      { x: 61, y: 7, rows: ['.,...,,'] },
-      { x: 61, y: 8, rows: ['..,Q..,'] },
-      { x: 62, y: 5, rows: ['O'] },
-      { x: 62, y: 6, rows: ['P'] },
-      { x: 62, y: 7, rows: ['P'] },
-      { x: 67, y: 6, rows: ['O'] },
-      { x: 67, y: 7, rows: ['P'] },
-      { x: 68, y: 8, rows: ['Q'] },
+      // either side and the middle one his. Each cross is one column of tiles --
+      // arms, shaft, and under the middle one a socketed stone -- because a cross
+      // laid out across columns reads as loose pieces and not as a cross. The
+      // middle one is set a course higher than the pair, and they stand at the
+      // opening in the wall, so the road brings him to that one.
       { x: 54, y: 7, rows: ['.,,'] },
       { x: 66, y: 7, rows: [',,.'] },
       { x: 54, y: 8, rows: [',,...,..,'] },
+      { x: 61, y: 6, rows: ['..,....'] },
+      { x: 61, y: 7, rows: ['.,...,,'] },
+      { x: 61, y: 8, rows: ['..,....'] },
       { x: 60, y: 9, rows: ['.,.....,.'] },
+      { x: 55, y: 6, rows: ['O'] },
+      { x: 55, y: 7, rows: ['P'] },
+      { x: 62, y: 5, rows: ['O'] },
+      { x: 62, y: 6, rows: ['P'] },
+      { x: 62, y: 7, rows: ['Q'] },
+      { x: 67, y: 6, rows: ['O'] },
+      { x: 67, y: 7, rows: ['P'] },
       // The Sepulchre, a little below and in the bottom: rock breaking out of the
       // near bank with the tomb cut into it, its mouth open on the road.
       { x: 70, y: 12, rows: ['\\"\\'] },
