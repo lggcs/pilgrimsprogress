@@ -27,6 +27,20 @@
   const DROP = 3;
   const KEEP = 8;
 
+  // Items a watcher can hold. Every strip is drawn around a hand pivot (`ox`,
+  // `oy` in the cell), folded onto the body's right hand and mirrored with the
+  // body when he faces left: the lash and the club then reach forward, the knife
+  // rises straight up from the man below the post, and the sword lies level in a
+  // thrust.
+  const HELD = {
+    scourge: { cw: 20, ch: 16, ox: 4, oy: 13 },
+    cudgel: { cw: 16, ch: 18, ox: 4, oy: 12 },
+    knife: { cw: 10, ch: 18, ox: 5, oy: 15 },
+    sword: { cw: 18, ch: 20, ox: 4, oy: 16 }
+  };
+  const HAND_X = 7;
+  const HAND_Y = 15;
+
   const actor = {
     SPR_W,
     SPR_H,
@@ -56,6 +70,11 @@
         // frame open and one frame shut on both pairs of legs, and the frame it
         // was put in has to survive standing still.
         frameHold: def.frame != null,
+        // The object the town carries to the stake, and which of its poses is
+        // showing. Kept apart from `bobT`, because a walking body turns `bobT`
+        // and a watched man's sword must not swing without him swinging it.
+        held: def.held || null,
+        heldFrame: def.heldFrame || 0,
         // Pixels this thing stands in front of a body it is built around: the cage
         // whose bars are shut on a prisoner, the plank laid over his ankles. It is
         // a depth, not a layer -- a man who walks past the near side still covers
@@ -400,7 +419,35 @@
         ctx.drawImage(img, sx, sy, w, sh, dx, dy, w * z, sh * z);
       }
       ctx.restore();
+      if (a.held) this.drawHeld(ctx, a, cam, z);
       if (wade > 0) this.surface(ctx, a, cam, z, w, wade);
+    },
+
+    // The thing in a watcher's hand: drawn right after his body and in the same
+    // depth order, so a nearer body still walks in front of his club, while the
+    // lash or the sword can cross the space between him and the man at the post.
+    drawHeld(ctx, a, cam, z) {
+      const def = HELD[a.held];
+      const img = PG.assets.img(a.held);
+      if (!def || !img) return;
+      const frames = Math.max(1, Math.round(img.width / def.cw));
+      const f = Math.max(0, Math.min(frames - 1, a.heldFrame || 0));
+      const sx = f * def.cw;
+      const hx = a.x + (a.flip ? -HAND_X : HAND_X);
+      const hy = a.y - HAND_Y;
+      ctx.save();
+      if (a.flip) {
+        ctx.translate(Math.round((hx - cam.x) * z), Math.round((hy - cam.y) * z));
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, sx, 0, def.cw, def.ch,
+          -def.ox * z, -def.oy * z, Math.round(def.cw * z), Math.round(def.ch * z));
+      } else {
+        ctx.drawImage(img, sx, 0, def.cw, def.ch,
+          Math.round((hx - def.ox - cam.x) * z),
+          Math.round((hy - def.oy - cam.y) * z),
+          Math.round(def.cw * z), Math.round(def.ch * z));
+      }
+      ctx.restore();
     },
 
     // The iron between two men's hands. Bunyan has them "led in chains up and

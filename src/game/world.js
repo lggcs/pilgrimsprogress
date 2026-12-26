@@ -4,6 +4,10 @@
   const T = PG.TILE;
   const ROWS = 17;
   const SCREEN_TILES = 30;
+  // The scene's stones and their landing puffs: one-row strips like every other
+  // strip sprite, sized the same way the blitter reads the rest of them.
+  const STONE = { cw: 6, ch: 6, frames: 4 };
+  const STONE_HIT = { cw: 10, ch: 8, frames: 3 };
 
   const LEGEND = {
     ' ': { solid: true },
@@ -581,6 +585,12 @@
     chimneys: [],
     smoke: [],
     smokeT: 0,
+    // Stones a scene has thrown, the puffs where they land, and the short jolts
+    // they deal the man at the post. They live outside the cast because a stone
+    // is not a body: it has a start, a parabola and an end.
+    thrown: [],
+    puffs: [],
+    jolts: [],
 
     genRows(z) {
       const specs = z.screens || [{ kind: z.kind || 'plain', seed: 1 }];
@@ -704,6 +714,9 @@
       this.chimneys = [];
       this.smoke = [];
       this.smokeT = 0.2;
+      this.thrown = [];
+      this.puffs = [];
+      this.jolts = [];
       const m = this.map;
       // Smoke rises from a stack, and a stack wears the house's weathering, so
       // three tiles count, not one.
@@ -1220,6 +1233,15 @@
         // shut on both pairs of legs from the sentence that shuts them until the
         // zone reloads, and a strip with no clock would drop back to frame one.
         a.frameHold = true;
+        a.heldFrame = b.frame;
+      }
+      if (b.held != null) {
+        a.held = b.held || null;
+        if (b.frame == null) a.heldFrame = 0;
+      }
+      if (b.dir) {
+        a.dir = b.dir;
+        a.flip = b.dir === 'left';
       }
       if (b.front != null) a.front = b.front;
       if (b.hidden != null) a.hidden = !!b.hidden;
@@ -1227,6 +1249,140 @@
       if (b.x != null) a.x = b.x;
       if (b.y != null) a.y = b.y;
       return true;
+    },
+
+    // Scene stones: a throw is a list of throwers, a target and a stagger. Each
+    // stone has a moment before it leaves the hand, then a fixed flight along a
+    // parabola to the target's chest. The scene waits out the beat while the
+    // world ticks these frames under the box, and the impacts jolt the target on
+    // their own clocks instead of being written into the dialogue.
+    throwAt(spec) {
+      if (!spec) return false;
+      const from = spec.from || spec.id;
+      const ids = (Array.isArray(from) ? from : [from]).filter(Boolean);
+      const target = this.actors.filter((a) => a.id === (spec.at || 'faithful_stake'))[0];
+      if (!this.thrown) this.thrown = [];
+      if (!this.puffs) this.puffs = [];
+      if (!this.jolts) this.jolts = [];
+      const stagger = spec.stagger != null ? spec.stagger : 0.18;
+      const dur = spec.dur || 0.62;
+      const arc = spec.arc != null ? spec.arc : 18;
+      let n = 0;
+      ids.forEach((id) => {
+        const a = this.actors.filter((x) => x.id === id)[0];
+        if (!a || a.hidden) return;
+        const spread = [0, 2, -2, 3][n % 4];
+        const sx = a.x + (a.flip ? -4 : 4);
+        const sy = a.y - 16;
+        const tx = target ? target.x + spread : sx;
+        const ty = target ? target.y - 16 : sy;
+        this.thrown.push({
+          at: target ? target.id : null,
+          sx: sx, sy: sy, tx: tx, ty: ty,
+          x: sx, y: sy,
+          t: -(n * stagger),
+          dur: dur,
+          arc: arc + (n % 2) * 4,
+          spin: 14 + (n % 3) * 2,
+          frame: 0
+        });
+        n++;
+      });
+      return n > 0;
+    },
+
+    settleJolt(a) {
+      if (!a || !this.jolts) return;
+      for (let i = this.jolts.length - 1; i >= 0; i--) {
+        const j = this.jolts[i];
+        if (j.actor === a) {
+          a.x = j.x;
+          a.y = j.y;
+          this.jolts.splice(i, 1);
+        }
+      }
+    },
+
+    tickThrown(dt) {
+      if (this.thrown && this.thrown.length) {
+        for (let i = this.thrown.length - 1; i >= 0; i--) {
+          const q = this.thrown[i];
+          q.t += dt;
+          if (q.t < 0) continue;
+          const u = q.t / q.dur;
+          if (u >= 1) {
+            this.puffs.push({ x: q.tx, y: q.ty, t: 0, life: 0.26 });
+            const target = this.actors.filter((a) => a.id === q.at)[0];
+            if (target) {
+              this.settleJolt(target);
+              const dx = q.tx - q.sx;
+              const dy = q.ty - q.sy;
+              let jx = 0;
+              let jy = 0;
+              if (Math.abs(dx) >= Math.abs(dy)) jx = dx >= 0 ? 3 : -3;
+              else jy = dy >= 0 ? 3 : -3;
+              this.jolts.push({ actor: target, x: target.x, y: target.y, t: 0.13 });
+              target.x += jx;
+              target.y += jy;
+            }
+            if (PG.audio) PG.audio.sfx('knock');
+            this.thrown.splice(i, 1);
+            continue;
+          }
+          q.x = q.sx + (q.tx - q.sx) * u;
+          q.y = q.sy + (q.ty - q.sy) * u - Math.sin(Math.PI * u) * q.arc;
+          q.frame = Math.floor(q.t * q.spin) % STONE.frames;
+        }
+      }
+      if (this.puffs) {
+        for (let i = this.puffs.length - 1; i >= 0; i--) {
+          const p = this.puffs[i];
+          p.t += dt;
+          if (p.t >= p.life) this.puffs.splice(i, 1);
+        }
+      }
+      if (this.jolts) {
+        for (let i = this.jolts.length - 1; i >= 0; i--) {
+          const j = this.jolts[i];
+          j.t -= dt;
+          if (j.t <= 0) {
+            if (j.actor) {
+              j.actor.x = j.x;
+              j.actor.y = j.y;
+            }
+            this.jolts.splice(i, 1);
+          }
+        }
+      }
+    },
+
+    drawThrown(ctx) {
+      const cam = PG.camera;
+      const z = (cam && cam.zoom) || 1;
+      if (this.puffs && this.puffs.length) {
+        const img = PG.assets.img('stone_hit');
+        if (img) {
+          this.puffs.forEach((p) => {
+            const f = Math.min(STONE_HIT.frames - 1,
+              Math.floor((p.t / p.life) * STONE_HIT.frames));
+            const dx = Math.round((p.x - STONE_HIT.cw / 2 - cam.x) * z);
+            const dy = Math.round((p.y - STONE_HIT.ch / 2 - cam.y) * z);
+            ctx.drawImage(img, f * STONE_HIT.cw, 0, STONE_HIT.cw, STONE_HIT.ch,
+              dx, dy, Math.round(STONE_HIT.cw * z), Math.round(STONE_HIT.ch * z));
+          });
+        }
+      }
+      if (this.thrown && this.thrown.length) {
+        const img = PG.assets.img('stone');
+        if (!img) return;
+        this.thrown.forEach((q) => {
+          if (q.t < 0) return;
+          const dx = Math.round((q.x - STONE.cw / 2 - cam.x) * z);
+          const dy = Math.round((q.y - STONE.ch / 2 - cam.y) * z);
+          ctx.drawImage(img, q.frame * STONE.cw, 0, STONE.cw, STONE.ch,
+            dx, dy, Math.round(STONE.cw * z), Math.round(STONE.ch * z));
+        });
+      }
     },
 
     // Whoever has to walk in before he can speak. The zone names him, where he
@@ -1659,6 +1815,11 @@
         s.y -= dt * 9;
         s.x += s.drift * dt;
       }
+
+      // Stones in the air and the jolts they deal have to keep their own clocks
+      // while a scene is running: the stoning beat is a `wait` under the box, and
+      // the world returns below as soon as the talking branch is done.
+      this.tickThrown(dt);
 
       if (this.talking || PG.dlg.active) {
         // main.js drives PG.dlg while a scene runs; the world only watches for its end
@@ -2664,6 +2825,7 @@
       // Shafts in the air sit over the road and its people: the only thing in the
       // frame that is neither standing on the ground nor part of the weather.
       PG.arrows.draw(ctx);
+      this.drawThrown(ctx);
 
       this.drawBubble(ctx);
       // The road's own words sit under the people, in the margin of the map.

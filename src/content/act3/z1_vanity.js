@@ -300,30 +300,45 @@
       blow1: [
         { move: { id: 'watcher_1', x: 100 * PG.TILE + 6, y: 9 * PG.TILE + 14, dir: 'right' } },
         { waitFor: 'watcher_1' },
-        { wait: 0.2 },
+        { prop: { id: 'watcher_1', frame: 1 } },
+        { wait: 0.18 },
+        { prop: { id: 'watcher_1', frame: 2 } },
+        { wait: 0.08 },
         { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 11 } },
-        { wait: 0.35 },
+        { sfx: 'knock' },
+        { wait: 0.27 },
         { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 8 } },
+        { prop: { id: 'watcher_1', frame: 0 } },
         { move: { id: 'watcher_1', x: 97 * PG.TILE + 10, y: 11 * PG.TILE + 12, dir: 'down' } },
         { goto: 'blow2' }
       ],
       blow2: [
         { move: { id: 'watcher_2', x: 102 * PG.TILE + 10, y: 9 * PG.TILE + 10, dir: 'left' } },
         { waitFor: 'watcher_2' },
-        { wait: 0.2 },
+        { prop: { id: 'watcher_2', frame: 1 } },
+        { wait: 0.18 },
+        { prop: { id: 'watcher_2', frame: 2 } },
+        { wait: 0.08 },
         { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 5 } },
-        { wait: 0.35 },
+        { sfx: 'knock' },
+        { wait: 0.27 },
         { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 8 } },
+        { prop: { id: 'watcher_2', frame: 0 } },
         { move: { id: 'watcher_2', x: 99 * PG.TILE + 6, y: 11 * PG.TILE + 14, dir: 'down' } },
         { goto: 'blow3' }
       ],
       blow3: [
         { move: { id: 'watcher_3', x: 101 * PG.TILE + 2, y: 10 * PG.TILE + 2, dir: 'up' } },
         { waitFor: 'watcher_3' },
-        { wait: 0.2 },
+        { prop: { id: 'watcher_3', frame: 1 } },
+        { wait: 0.18 },
+        { prop: { id: 'watcher_3', frame: 2 } },
+        { wait: 0.08 },
         { prop: { id: 'faithful_stake', y: 9 * PG.TILE + 5 } },
-        { wait: 0.35 },
+        { sfx: 'knock' },
+        { wait: 0.27 },
         { prop: { id: 'faithful_stake', y: 9 * PG.TILE + 8 } },
+        { prop: { id: 'watcher_3', frame: 0 } },
         { move: { id: 'watcher_3', x: 102 * PG.TILE + 12, y: 11 * PG.TILE + 10, dir: 'down' } },
         { goto: 'stoned' }
       ],
@@ -331,13 +346,43 @@
         { text: 'after that, they stoned him with stones, then pricked him with their swords;', who: 'narrator' },
         { goto: 'stones' }
       ],
+      // The stoning is the whole ring, not one man: all four turn to the post and
+      // throw, the stones leave on a stagger, and each one lands on its own frame
+      // with a puff and a jolt. They are in the air while the box is down between
+      // the two clauses of Bunyan's line.
       stones: [
-        { move: { id: 'watcher_4', x: 103 * PG.TILE + 8, y: 10 * PG.TILE + 2, dir: 'left' } },
+        { prop: { id: 'watcher_1', dir: 'right' } },
+        { prop: { id: 'watcher_2', dir: 'right' } },
+        { prop: { id: 'watcher_3', dir: 'left' } },
+        { prop: { id: 'watcher_4', dir: 'left' } },
+        { throw: { from: ['watcher_1', 'watcher_2', 'watcher_3', 'watcher_4'],
+                   at: 'faithful_stake', stagger: 0.2, dur: 0.62, arc: 20 } },
+        { wait: 1.75 },
+        { goto: 'swords' }
+      ],
+      // The last clause of the sentence: they pricked him with their swords. The
+      // fourth watcher comes in from the ring with his blade and drives it into
+      // him twice, then goes back to his place; only then is the pile kindled.
+      swords: [
+        { move: { id: 'watcher_4', x: 102 * PG.TILE + 8, y: 9 * PG.TILE + 12, dir: 'left' } },
         { waitFor: 'watcher_4' },
+        { prop: { id: 'watcher_4', frame: 1 } },
+        { wait: 0.18 },
+        { prop: { id: 'watcher_4', frame: 2 } },
+        { wait: 0.07 },
+        { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 5 } },
+        { sfx: 'knock' },
         { wait: 0.2 },
-        { prop: { id: 'faithful_stake', y: 9 * PG.TILE + 11 } },
-        { wait: 0.35 },
-        { prop: { id: 'faithful_stake', y: 9 * PG.TILE + 8 } },
+        { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 8 } },
+        { prop: { id: 'watcher_4', frame: 1 } },
+        { wait: 0.14 },
+        { prop: { id: 'watcher_4', frame: 2 } },
+        { wait: 0.07 },
+        { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 5 } },
+        { sfx: 'knock' },
+        { wait: 0.2 },
+        { prop: { id: 'faithful_stake', x: 101 * PG.TILE + 8 } },
+        { prop: { id: 'watcher_4', frame: 0 } },
         { move: { id: 'watcher_4', x: 104 * PG.TILE + 6, y: 11 * PG.TILE + 14, dir: 'down' } },
         { goto: 'catches' }
       ],
@@ -702,16 +747,16 @@
       // The multitude Bunyan puts behind the stake, with their backs to the road:
       // the fair comes out to watch one of the two men it was told not to touch.
       { id: 'watcher_1', sprite: 'street_man', x: 97 * PG.TILE + 10, y: 11 * PG.TILE + 12,
-        block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'],
+        block: false, radius: 0, dir: 'up', held: 'scourge', if: ['faithfulCondemned'],
         bark: [{ say: 'He would not buy. Let him burn.' }] },
       { id: 'watcher_2', sprite: 'street_woman', x: 99 * PG.TILE + 6, y: 11 * PG.TILE + 14,
-        block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'],
+        block: false, radius: 0, dir: 'up', held: 'cudgel', if: ['faithfulCondemned'],
         bark: [{ say: 'He said the truth. Well. Now he has it.' }] },
       { id: 'watcher_3', sprite: 'street_man', x: 102 * PG.TILE + 12, y: 11 * PG.TILE + 10,
-        block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'],
+        block: false, radius: 0, dir: 'up', held: 'knife', if: ['faithfulCondemned'],
         bark: [{ say: 'Buffet him again. He has the devil in his mouth.' }] },
       { id: 'watcher_4', sprite: 'street_woman', x: 104 * PG.TILE + 6, y: 11 * PG.TILE + 14,
-        block: false, radius: 0, dir: 'up', if: ['faithfulCondemned'],
+        block: false, radius: 0, dir: 'up', held: 'sword', if: ['faithfulCondemned'],
         bark: [{ say: 'He could have bought. He could have bought anything.' }] },
       // Hopeful rises out of Faithful's ashes at the east end of the fair, and
       // from that hour he walks the road with Christian. He is cast twice and the

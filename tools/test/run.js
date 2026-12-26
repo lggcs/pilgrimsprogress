@@ -2483,6 +2483,21 @@ async function main() {
     stakeMan ? Math.round(stakeMan.x) + ',' + Math.round(stakeMan.y) : 'no man');
   check('the town is out in the street to see it done',
     watchers.length === 4, watchers.length + ' watchers');
+  const mobCarry = { watcher_1: 'scourge', watcher_2: 'cudgel', watcher_3: 'knife', watcher_4: 'sword' };
+  check('the four watchers carry Bunyan\'s four objects in their hands',
+    Object.keys(mobCarry).every((id) => {
+      const a = g.world.actors.find((x) => x.id === id);
+      return !!a && a.held === mobCarry[id];
+    }),
+    watchers.map((a) => a.id + ':' + a.held).join(' '));
+  const mobStrips = { scourge: [20, 3], cudgel: [16, 3], knife: [10, 3], sword: [18, 3],
+    stone: [6, 4], stone_hit: [10, 3] };
+  const mobBad = Object.keys(mobStrips).filter((n) => {
+    const im = g.assets.img(n);
+    return !im || im.width !== mobStrips[n][0] * mobStrips[n][1];
+  });
+  check('the object, stone and impact strips are real files with their frames',
+    mobBad.length === 0, mobBad.join(' '));
   check('the fire starts behind the post and covers nothing yet', (litStake.front || 0) === 0);
   check('the sentence is carried out in the street, not over the bench',
     burnText.indexOf('brought him out, to do with him according to their law') >= 0);
@@ -2596,6 +2611,20 @@ async function main() {
   let stLastY = stMan().y;
   let stInRing = false;
   let stSawAsh = false;
+  const stMobDrawn = new Set();
+  const stRealImg = g.assets.img;
+  g.assets.img = function (n) {
+    if (/^(scourge|cudgel|knife|sword|stone|stone_hit)$/.test(n)) stMobDrawn.add(n);
+    return stRealImg.call(g.assets, n);
+  };
+  const stHeldFrames = { watcher_1: new Set(), watcher_2: new Set(),
+    watcher_3: new Set(), watcher_4: new Set() };
+  const stStoneTrack = new Map();
+  const stPuffs = [];
+  const stJoltObjs = [];
+  let stThrowAt = -1;
+  let stSwordAt = -1;
+  let stFireAt = -1;
   for (let f = 0; f < 3000; f++) {
     if (g.dlg.page) {
       if (!stFirstLine && /they scourged him/.test(g.dlg.page.text)) {
@@ -2606,6 +2635,7 @@ async function main() {
         const fire = g.world.actors.find((a) => a.id === 'stake_fire');
         const m = stMan();
         stLitWith = { hidden: !!m.hidden, front: fire ? (fire.front || 0) : -1 };
+        stFireAt = f;
       }
       if (/Thus came Faithful to his end/.test(g.dlg.page.text)) stSawAsh = true;
       g.dlg.typed = g.dlg.page.text.length;
@@ -2613,6 +2643,26 @@ async function main() {
     }
     g.game.update(1 / 30);
     g.world.draw(makeCtx({ width: 480, height: 270 }));
+    Object.keys(stHeldFrames).forEach((id) => {
+      const a = g.world.actors.find((x) => x.id === id);
+      if (a) stHeldFrames[id].add(a.heldFrame);
+    });
+    (g.world.thrown || []).forEach((q) => {
+      if (q.t < 0) return;
+      if (stThrowAt < 0) stThrowAt = f;
+      const d = Math.hypot(q.x - q.tx, q.y - q.ty);
+      let tr = stStoneTrack.get(q);
+      if (!tr) { tr = { d0: d, closer: false }; stStoneTrack.set(q, tr); }
+      if (d < tr.d0 - 8) tr.closer = true;
+    });
+    (g.world.puffs || []).forEach((p) => {
+      if (stPuffs.indexOf(p) < 0) stPuffs.push(p);
+    });
+    (g.world.jolts || []).forEach((j) => {
+      if (stJoltObjs.indexOf(j) < 0) stJoltObjs.push(j);
+    });
+    const stW4 = g.world.actors.find((a) => a.id === 'watcher_4');
+    if (stW4 && stW4.heldFrame === 2 && stSwordAt < 0) stSwordAt = f;
     const m = stMan();
     if (Math.abs(m.x - stLastX) > 2 || Math.abs(m.y - stLastY) > 2) stJolts++;
     stLastX = m.x;
@@ -2620,6 +2670,30 @@ async function main() {
     const w1 = g.world.actors.find((a) => a.id === 'watcher_1');
     if (w1 && w1.y < 11 * g.TILE + 4) stInRing = true;
   }
+  g.assets.img = stRealImg;
+  check('the mob objects are drawn in the watchers\' hands',
+    ['scourge', 'cudgel', 'knife', 'sword'].every((n) => stMobDrawn.has(n)),
+    [...stMobDrawn].sort().join(','));
+  check('each watcher\'s object runs through its held, raised and striking frames',
+    Object.keys(stHeldFrames).every((id) =>
+      [0, 1, 2].every((fr) => stHeldFrames[id].has(fr))),
+    Object.keys(stHeldFrames).map((id) =>
+      id + ':' + [...stHeldFrames[id]].sort().join('')).join(' '));
+  check('the stoning throws four stones and all of them close on Faithful',
+    stStoneTrack.size === 4 && [...stStoneTrack.values()].every((t) => t.closer),
+    stStoneTrack.size + ' stones, ' +
+    [...stStoneTrack.values()].filter((t) => t.closer).length + ' closed');
+  check('the stones tumble in and land with puffs',
+    stMobDrawn.has('stone') && stMobDrawn.has('stone_hit') && stPuffs.length === 4,
+    'puffs ' + stPuffs.length + ', strips ' + [...stMobDrawn].sort().join(','));
+  check('each stone jolts Faithful on landing',
+    stJoltObjs.length === 4, stJoltObjs.length + ' jolts');
+  check('the stones fly before the swords, and the swords before the fire',
+    stThrowAt >= 0 && stSwordAt > stThrowAt && stFireAt > stSwordAt,
+    'throw ' + stThrowAt + ' sword ' + stSwordAt + ' fire ' + stFireAt);
+  check('no stone, puff or jolt is left behind when the scene is done',
+    g.world.thrown.length === 0 && g.world.puffs.length === 0 && g.world.jolts.length === 0,
+    g.world.thrown.length + '/' + g.world.puffs.length + '/' + g.world.jolts.length);
   check('he is walked the whole street out of the hall door',
     stStartX < 82 * g.TILE && stFirstLine && stFirstLine.x > 100 * g.TILE,
     'start ' + Math.round(stStartX) + ' -> ' + (stFirstLine ? Math.round(stFirstLine.x) : 'never'));
@@ -2644,6 +2718,25 @@ async function main() {
       return lit >= 0 && b.blow1 && b.blow2 && b.blow3 && b.stones &&
         b.stones.length > 0 && b.catches.some((s) => s.text && /burned him to ashes/.test(s.text));
     })());
+  check('each blow raises its watcher\'s own object to strike',
+    ['blow1', 'blow2', 'blow3'].every((beat, i) => {
+      const id = 'watcher_' + (i + 1);
+      const frames = stakeScene.beats[beat]
+        .filter((s) => s.prop && s.prop.id === id && s.prop.frame != null)
+        .map((s) => s.prop.frame);
+      return frames.indexOf(1) >= 0 && frames.indexOf(2) >= 0 && frames.indexOf(0) >= 0;
+    }));
+  check('the stoning throws from all four watchers at Faithful',
+    (function () {
+      const t = stakeScene.beats.stones.find((s) => s.throw);
+      return !!t && Array.isArray(t.throw.from) && t.throw.from.length === 4 &&
+        t.throw.from.join(',') === 'watcher_1,watcher_2,watcher_3,watcher_4' &&
+        t.throw.at === 'faithful_stake';
+    })());
+  check('the swords are a beat of their own after the stones and before the fire',
+    stakeScene.beats.stones.some((s) => s.goto === 'swords') &&
+    stakeScene.beats.swords.some((s) => s.goto === 'catches') &&
+    stakeScene.beats.swords.some((s) => s.prop && s.prop.id === 'watcher_4' && s.prop.frame === 2));
 
   // A bark is a word said in passing, and passing is the point: it must not call
   // back a man a scene is walking to a mark.

@@ -739,10 +739,15 @@ to `{222}`.
   (`front: 6`, so the post is drawn over his body and the ropes read as ropes)
   with the dreamer walked to the ring of stones and stopped at its edge, and no
   word is said until he is standing in the pile. The sentence is then a list of
-  things done to him, and the town does them: on each stop a watcher steps in
-  out of the crowd, strikes, and goes back to his place, and the blow is the man
-  knocked off the post and straight back onto it. The pile stays cold through all
-  of it and takes on the words that burn him — it catches at his feet on "they
+  things done to him, and the town does them with the objects Bunyan names: the
+  four watchers carry a scourge, a cudgel, a knife and a sword in hand, each
+  steps in on his stop and works the object in frames — lash, swing, upward
+  thrust — with the man knocked off the post and back onto it, and all four
+  throw the stoning in a staggered volley of stones that land with puffs and
+  jolts. A final `swords` beat comes in between the stones and the fire so the
+  fourth watcher pricks him with his blade before the pile is kindled. The pile
+  stays cold through all of it and takes on the words that burn him — it catches
+  at his feet on "they
   burned him to ashes at the stake", climbs while he stands in it, and only on
   "Thus came Faithful to his end" is it drawn over him at `front: 8` and the man
   gone from the post. The fire is cast from the start but `hidden`, with
@@ -763,6 +768,17 @@ to `{222}`.
   second), and the world advances that actor's `bobT` every tick and stops
   resetting it while he stands. The stake's three frames — a per-column sway at
   six frames a second — turn on that clock through the whole scene.
+- **The mob's objects are real strips in the watchers' hands.** `scourge`,
+  `cudgel`, `knife`, `sword`, `stone` and `stone_hit` are owned by
+  `tools/creature-specs.py` and built through Pivxel like `stake`; each item
+  strip is drawn around a hand pivot in `actor.js`, folded onto the body's hand
+  for the facing and stepped by a scene's `prop` frame (kept in `heldFrame`, not
+  `bobT`, so a walking watcher does not swing his sword). The stoning is a scene
+  `throw` beat: `world.throwAt` schedules them, `world.tickThrown` runs before
+  the talking early-return so the stones fly while the box is down, and
+  `world.drawThrown` lays them and their landing puffs over the road. Each
+  impact jolts `faithful_stake` on its own clock and restores him; the stones,
+  puffs and jolts are transient and cleared on zone load.
 - **Hopeful rises out of the ashes.** Christian's song for Faithful, the escape
   from the fair, and the man who was made a believer by watching the two of them
   suffer: "one died to bear testimony to the truth, and another rises out of his

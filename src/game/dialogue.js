@@ -180,6 +180,7 @@
       // did not choose to go. `lead` and not `take`, because `take` above is the
       // flag step that removes an item from the dreamer's hands.
       if (step.prop && PG.world) { PG.world.propBeat(step.prop); return; }
+      if (step.throw && PG.world) { PG.world.throwAt(step.throw); return; }
       if (step.send && PG.world) { PG.world.sendOff(step.send); return; }
       // A body walked to a mark and left standing on it: Faithful brought out of
       // the hall and put at the post. `send` is the man who is going; this is the

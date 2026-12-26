@@ -1232,6 +1232,275 @@ def despair():
             'frames': [build(0), build(1)]}
 
 
+# ------------------------------------------------------------- the mob -----
+
+# The objects the town brings out to the stake. Each is a one-row strip like the
+# rest of the creature sheets, drawn around a hand pivot: the blitter puts the
+# pivot at the watcher's hand for the facing, so a lash reaches forward, a knife
+# rises straight up at the man below the post, and a lifted club sits above the
+# shoulder instead of in the middle of his chest.
+
+def _grid(lines):
+    return rows_of([list(r) for r in lines])
+
+
+def scourge():
+    """A scourge, 20x16, three frames: coiled in the hand, lifted to lash, and
+    laid out across the man at the post. The lash is pale plaited leather on a
+    short dark handle, and the pivot is the hand at (4, 13)."""
+    handle = [
+        ".....J..............",
+        ".....c..............",
+        "....ee..............",
+        "...Jc...............",
+        "..Je................",
+    ]
+    f0 = [
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        ".....J.lnn..........",
+        ".....cn...l.........",
+        "....ee.n...n........",
+        "...Jc...n..n........",
+        "..Je.....ln.........",
+        "....................",
+    ]
+    f1 = [
+        "....................",
+        ".....nnl............",
+        "....n...n...........",
+        "...n.....n..........",
+        "...n.....n..........",
+        "..n.......n.........",
+        "..n.......l.........",
+        "..n.................",
+        "...n................",
+        "....n...............",
+    ] + handle + ["...................."]
+    f2 = [
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "..........nn........",
+        ".........n..n.......",
+        "........n....n......",
+        ".......n......n.....",
+        "......n........n....",
+        ".....J..........nnll",
+    ] + handle[1:] + ["...................."]
+    return {'cellw': 20, 'h': 16, 'frames': [_grid(f0), _grid(f1), _grid(f2)]}
+
+
+def cudgel():
+    """A crab-tree cudgel, 16x18, three frames: held up at the side, raised over
+    the shoulder, and swung forward and down. Knots are lit clay and the shadow
+    is timber dark, so it reads oak and not a second staff."""
+    f0 = [
+        "................",
+        ".......cc.......",
+        "......ccce......",
+        ".....ccceeJ.....",
+        ".....cceeeJ.....",
+        ".....cceeeJ.....",
+        "......ceeeJ.....",
+        ".......eeJ......",
+        ".......eJ.......",
+        "......ceJ.......",
+        "......eJ........",
+        ".....ceJ........",
+        "....ceJ.........",
+        "....eJ..........",
+        "................",
+        "................",
+        "................",
+        "................",
+    ]
+    f1 = [
+        "...cc...........",
+        "..ccce..........",
+        ".ccceeJ.........",
+        ".cceeeJ.........",
+        ".ceeeeJ.........",
+        "..eeeJ..........",
+        "..ceJ...........",
+        "..eJ............",
+        "..cJ............",
+        "..eJ............",
+        "...eJ...........",
+        "...ceJ..........",
+        "....ceJ.........",
+        "....eJ..........",
+        "................",
+        "................",
+        "................",
+        "................",
+    ]
+    f2 = [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "............cce.",
+        "....ceJ.........",
+        ".....ceJ..cceeeJ",
+        "....eJ..ceeeeeeJ",
+        "...........eeeeJ",
+        "............eeJ.",
+        "................",
+    ]
+    return {'cellw': 16, 'h': 18, 'frames': [_grid(f0), _grid(f1), _grid(f2)]}
+
+
+def knife():
+    """A knife, 10x18, three frames drawn upright because the man who uses it
+    stands below the post facing up: held, drawn back, and driven up into him.
+    The pivot is the grip at (5, 15)."""
+    def build(tip):
+        g = canvas(10, 18)
+        for y in range(tip, 11):
+            px(g, 4, y, 'w')
+            if y > tip:
+                px(g, 5, y, 't')
+        rect(g, 3, 11, 6, 11, 'f')
+        px(g, 4, 11, 'y')
+        for y in range(12, 16):
+            px(g, 4, y, 'e')
+            px(g, 5, y, 'J' if y % 2 == 0 else 'e')
+        rect(g, 4, 16, 5, 16, 'f')
+        return rows_of(g)
+    return {'cellw': 10, 'h': 18, 'frames': [build(4), build(6), build(0)]}
+
+
+def sword():
+    """A townsman's arming sword, 18x20, three frames: at rest by his side, lifted
+    high, and thrust out level to the right. Steel is pewter two-tone with brass
+    guard and pommel; the pivot is the grip at (4, 16)."""
+    def upright(top):
+        g = canvas(18, 20)
+        for y in range(top, top + 9):
+            px(g, 4, y, 'w')
+            px(g, 5, y, 't')
+        rect(g, 2, top + 9, 7, top + 9, 'f')
+        px(g, 2, top + 9, 'y')
+        px(g, 7, top + 9, 'y')
+        for y in range(top + 10, top + 14):
+            px(g, 4, y, 'e')
+            px(g, 5, y, 'J' if (y - top) % 2 == 0 else 'e')
+        rect(g, 4, top + 14, 5, top + 14, 'f')
+        return rows_of(g)
+
+    def thrust():
+        g = canvas(18, 20)
+        rect(g, 2, 15, 3, 16, 'f')
+        rect(g, 4, 15, 5, 16, 'e')
+        px(g, 4, 16, 'J')
+        rect(g, 6, 13, 7, 18, 'f')
+        px(g, 6, 13, 'y')
+        px(g, 6, 18, 'y')
+        for x in range(8, 17):
+            px(g, x, 15, 'w')
+            px(g, x, 16, 't')
+        px(g, 17, 15, 'l')
+        return rows_of(g)
+
+    return {'cellw': 18, 'h': 20, 'frames': [upright(4), upright(0), thrust()]}
+
+
+def stone():
+    """A stone in the air, 6x6, four tumble frames: a dark-rimmed cobble with the
+    lit face turning through the throw so it catches the eye against the crowd."""
+    frames = [
+        [
+            "..kk..",
+            ".kwtk.",
+            "kwwttk",
+            "kwttdk",
+            ".ktdk.",
+            "..kk..",
+        ],
+        [
+            "..kk..",
+            ".ktwk.",
+            "kttwwk",
+            "kttwdk",
+            ".ktdk.",
+            "..kk..",
+        ],
+        [
+            "..kk..",
+            ".ktdk.",
+            "kttwdk",
+            "ktwwtk",
+            ".kwtk.",
+            "..kk..",
+        ],
+        [
+            "..kk..",
+            ".kwtk.",
+            "kwwtdk",
+            "ktwtdk",
+            ".ktdk.",
+            "..kk..",
+        ],
+    ]
+    return {'cellw': 6, 'h': 6, 'frames': [_grid(f) for f in frames]}
+
+
+def stone_hit():
+    """Where a stone lands, 10x8, three frames: a puff of pale dust and chips
+    opening out and thinning, drawn at the point of impact."""
+    frames = [
+        [
+            "..........",
+            "...l..w...",
+            "..lwttl...",
+            "..wtllw...",
+            "...lttl...",
+            "....l.....",
+            "...w..l...",
+            "..........",
+        ],
+        [
+            "..l..w..l.",
+            ".w.l.tt.l.",
+            "..lw.tt.lw",
+            ".w.tl..l.w",
+            "..l.ltt.l.",
+            ".w.l.tt.w.",
+            "..l..w..l.",
+            "..........",
+        ],
+        [
+            ".l...w...l",
+            "...l..t...",
+            ".w..l..l..",
+            "...t...w..",
+            ".l..w..l..",
+            "...l..t...",
+            ".w...l...w",
+            "..........",
+        ],
+    ]
+    return {'cellw': 10, 'h': 8, 'frames': [_grid(f) for f in frames]}
+
+
 CREATURES = {
     'dog': dog(),
     'cat': cat(),
@@ -1249,6 +1518,12 @@ CREATURES = {
     'chain': chain(),
     'stake': stake(),
     'despair': despair(),
+    'scourge': scourge(),
+    'cudgel': cudgel(),
+    'knife': knife(),
+    'sword': sword(),
+    'stone': stone(),
+    'stone_hit': stone_hit(),
 }
 
 
