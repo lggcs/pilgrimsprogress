@@ -70,6 +70,11 @@
       const road = zone.road || ((zone.act || 1) >= 2 ? 'armoured' : 'burden');
       if (road === 'armoured') PG.flags.setAll(['crossed', 'raiment', 'armoured']);
       else if (road === 'raiment') PG.flags.setAll(['crossed', 'raiment']);
+      // Hopeful joins at the stake in Vanity Fair and is company from then on,
+      // so every zone after Act III has him in the cast and every zone before it
+      // does not. A jump that skipped the fair has to carry that turn too, or the
+      // castle and the road to the gate are entered alone.
+      if ((zone.act || 1) >= 4) PG.flags.set('hopefulJoined');
       PG.state.settings.mute = PG.audio.muted;
       PG.stack.replace(worldScreen);
       PG.world.load(zone.id, { noSave: true });

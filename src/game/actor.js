@@ -272,7 +272,10 @@
       }
       // `railed` is a body the scene is walking: the road is laid for him beat by
       // beat, and a follower's own steering would fight it every quarter second.
-      if (a.follow && !a.talking && !a.railed) this.followStep(a, dt, world);
+      // A hidden follower is not on the street yet: letting him keep the gap
+      // walked an unseen man down the whole fair behind the dreamer, and the only
+      // thing that ever reached the screen was the shadow under his feet.
+      if (a.follow && !a.hidden && !a.talking && !a.railed) this.followStep(a, dt, world);
       if (a.talking) return;
       // A walk a scene laid stops being an order once it has been walked out: he
       // stands on the mark he was sent to, and the street may talk to him again.
@@ -464,6 +467,7 @@
     },
 
     shadow(ctx, a, cam) {
+      if (a.hidden) return;
       const z = (cam && cam.zoom) || 1;
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.beginPath();

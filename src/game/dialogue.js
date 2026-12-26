@@ -185,6 +185,11 @@
       // the hall and put at the post. `send` is the man who is going; this is the
       // man being taken somewhere and kept in sight.
       if (step.move && PG.world) { PG.world.moveActor(step.move); return; }
+      // The other half of a walk-in. `moveActor` takes a follower's own feet
+      // away for the length of the order; a scene that means him to be company
+      // from here on gives them back, or the man who walked in to join stands
+      // on the mark for the rest of the level.
+      if (step.follow && PG.world) { PG.world.followActor(step.follow); return; }
       if (step.lead && PG.world) { PG.world.takeBy(step.lead); return; }
       if (step.wait) { this.wait = step.wait; return; }
       // A body the scene has just been told to walk somewhere: the lid of the

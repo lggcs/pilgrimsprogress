@@ -406,6 +406,11 @@
         // open. He walks in and stops on the mark, and from here he follows.
         { move: { id: 'hopeful', x: 110 * PG.TILE + 8, y: 10 * PG.TILE + 14, dir: 'left' } },
         { waitFor: 'hopeful' },
+        // The walk in was an order; the road out is his own. `moveActor` takes a
+        // follower's feet away for the length of the order, so without this the
+        // man who just became Hopeful stands at the east end of the fair while
+        // Christian walks out of it.
+        { follow: { id: 'hopeful', gap: 30 } },
         { text: 'I saw what was done to Faithful at the stake, and I will not go back to my booth. Take me with you.', who: 'hopeful' },
         { text: 'Thus, one died to bear testimony to the truth, and another rises out of his ashes, to be a companion with Christian in his pilgrimage. This Hopeful also told Christian, that there were many more of the men in the fair, that would take their time and follow after.', who: 'narrator' },
         { set: 'hopefulJoined' },
@@ -722,7 +727,7 @@
           { say: 'The road goes on past the last booth. It always did.' }
         ] },
       { id: 'hopeful', sprite: 'hopeful', x: 107 * PG.TILE + 8, y: 10 * PG.TILE + 14,
-        hidden: true, follow: { gap: 30 }, speed: 62, block: false,
+        hidden: true, speed: 62, block: false,
         not: ['hopefulJoined'] },
 
       // The keepers. Each has a stall, a ware and a price; the first one asks the

@@ -918,7 +918,9 @@ temperatures: rock, drowsy green, and a country that is nearly heaven.
   them in among the vines (`sawVineyards`), the sight of the city makes Christian
   sick of love (`fellSick`), and the two shining men meet them at the last rise
   with the two difficulties that are left (`metShining`) and the charge that they
-  must obtain it by their own faith. The river is on the other side of that gate,
+  must obtain it by their own faith. Hopeful is at his side through the country,
+  "sick of love" beside him as Bunyan has him, and is cast on `hopefulJoined`
+  like every level after the fair. The river is on the other side of that gate,
   which is where Act VI begins.
 
 
@@ -1482,9 +1484,16 @@ then drives the real game loop. It checks:
   "Christian went not forth alone" is a walk and not a sentence: the after scene
   `move`s that hidden man onto the mark at `110 * TILE + 8` and `waitFor`s his
   arrival before he says "I saw what was done to Faithful at the stake", so the
-  man who speaks is on the street. From the fair he is cast on `act4.road`,
-  `act4.bypath` and `act5.mountains` on `follow: { gap: 26 }`, because those
-  scenes already say "come, good Hopeful" and give him the answer;
+  man who speaks is on the street. The walk in is an order and the road out is
+  his own: `moveActor` takes a follower's feet away for the length of the order,
+  so the scene follows the `move` with `follow: { id: 'hopeful', gap: 30 }` and
+  `world.followActor` hands them back, or the man who just joined stands at the
+  east end of the fair while Christian walks out of it. Every zone after the fair
+  — `act4.road`, `act4.bypath`, `act4.castle`, `act5.mountains`, `act5.ground`,
+  `act5.beulah`, `act6.river` and `act6.city` — casts him on `follow: { gap: 26 }`
+  (the river closes to 12 in the deep) and gates him on `hopefulJoined`, so the
+  cast and the story are one turn. A `?zone=` jump into Act IV or later sets the
+  flag too: a level entered past the fair is entered with him;
 - Faithful in the fair: walking it with the dreamer on a follower's gap from the
   north gate and never slower than him, on the same rails and the same chain once
   the irons go on, gone from the street once condemned and standing bound at the

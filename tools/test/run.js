@@ -2149,6 +2149,43 @@ async function main() {
   const earlyHope = g.world.actors.find((a) => a.id === 'hopeful');
   check('and not before', !earlyHope || earlyHope.hidden,
     earlyHope ? 'hidden=' + earlyHope.hidden : 'absent');
+  // The man out of sight was still given a follower's feet, and `followStep` did
+  // not ask whether he was on the street: he walked the whole fair behind the
+  // dreamer, invisible in the sprite pass but not in the shadow pass, so the only
+  // Hopeful the level showed was a shadow keeping pace with Christian.
+  check('and he does not walk the fair behind the dreamer before the fire',
+    !earlyHope || !earlyHope.follow,
+    earlyHope ? 'follow=' + !!earlyHope.follow : 'absent');
+
+  const unseenCtx = {
+    calls: 0,
+    fillStyle: '',
+    beginPath() {},
+    ellipse() { this.calls++; },
+    fill() {}
+  };
+  g.actor.shadow(unseenCtx, { x: 40 * g.TILE, y: 10 * g.TILE, hidden: true },
+    { x: 0, y: 0, zoom: 2 });
+  g.actor.shadow(unseenCtx, { x: 40 * g.TILE, y: 10 * g.TILE, hidden: false },
+    { x: 0, y: 0, zoom: 2 });
+  check('a hidden actor casts no shadow, a shown one does', unseenCtx.calls === 1,
+    unseenCtx.calls + ' shadows drawn');
+  const unseenWalker = g.actor.make({ id: 'unseen_walker', sprite: 'hopeful',
+    x: g.world.player.x + 60, y: g.world.player.y, hidden: true, follow: { gap: 30 } });
+  const unseenStart = unseenWalker.x;
+  for (let i = 0; i < 20; i++) g.actor.update(unseenWalker, 0.05, g.world);
+  check('a hidden follower keeps his feet still',
+    unseenWalker.x === unseenStart, unseenStart + ' -> ' + unseenWalker.x);
+  unseenWalker.hidden = false;
+  // A companion waits for the dreamer to walk before he takes a step, so the
+  // trail needs two points: move Christian twice, then judge the shown man.
+  g.world.player.x += 20;
+  g.actor.update(unseenWalker, 0.05, g.world);
+  g.world.player.x += 20;
+  g.actor.update(unseenWalker, 0.05, g.world);
+  for (let i = 0; i < 20; i++) g.actor.update(unseenWalker, 0.05, g.world);
+  check('and walks as soon as he is shown',
+    unseenWalker.x < unseenStart - 8, unseenStart + ' -> ' + unseenWalker.x);
 
   // The man the after scene names has to be on the street before he speaks, and
   // he has to walk out of the fair with Christian and be on the next road: a
@@ -2195,6 +2232,35 @@ async function main() {
     g.world.player.x - roadHope.x < 60,
     roadHope ? 'moved=' + Math.round(roadHope.x - hpRoadStart) +
       ' gap=' + Math.round(g.world.player.x - roadHope.x) : 'no Hopeful');
+
+  // The walk to the stake and the walk out of the fair happen between lines,
+  // while the scene waits on a body. The panel used to be drawn whenever the
+  // scene was `stage`, page or no page, so a blank full-screen box sat over the
+  // road for the whole walk: the player read about the burning behind it.
+  const stageCtx = makeCtx({ width: g.W, height: g.H });
+  const dlgNow = g.dlg;
+  const wasStage = { active: dlgNow.active, stage: dlgNow.stage,
+    page: dlgNow.page, choice: dlgNow.choice };
+  const realStageDraw = g.dlgUI._stage;
+  let stageDraws = 0;
+  g.dlgUI._stage = function () { stageDraws++; };
+  dlgNow.active = true;
+  dlgNow.stage = true;
+  dlgNow.choice = null;
+  dlgNow.page = null;
+  g.dlgUI.draw(stageCtx);
+  const blankStageDraws = stageDraws;
+  dlgNow.page = { pages: ['x'], index: 0, text: 'x', stage: true, sc: 1 };
+  g.dlgUI.draw(stageCtx);
+  const pageStageDraws = stageDraws - blankStageDraws;
+  g.dlgUI._stage = realStageDraw;
+  dlgNow.active = wasStage.active;
+  dlgNow.stage = wasStage.stage;
+  dlgNow.page = wasStage.page;
+  dlgNow.choice = wasStage.choice;
+  check('a stage scene between lines leaves the road uncovered',
+    blankStageDraws === 0 && pageStageDraws === 1,
+    blankStageDraws + ' blank panel(s), ' + pageStageDraws + ' with a page');
 
   section('the trial of Faithful');
   g.flags.reset();
@@ -3346,6 +3412,8 @@ async function main() {
   check('the ground is a plain with three screens',
     ground.kind === 'plain' && (ground.screens || []).length === 3);
   check('the ground leads into Beulah', ground.exitTo === 'act5.beulah');
+  // A jump into Act V is a jump past the fair, so it carries Hopeful with it.
+  g.flags.set('hopefulJoined');
   g.world.load('act5.ground', { silent: true, noSave: true });
   check('the ground puts the dreamer on the road',
     !g.world.isSolidPx(g.world.player.x, g.world.player.y));
@@ -3422,6 +3490,23 @@ async function main() {
   check('the gardener is in his vineyards and the shining ones walk with them',
     !!g.world.actors.find((a) => a.id === 'gardener') &&
     (beulah.cast || []).filter((c) => c.id.indexOf('shining_') === 0).length === 2);
+
+  // Bunyan has Hopeful sick of love beside him in this country -- "Hopeful also
+  // had a fit or two of the same disease" -- so Beulah is not the one green
+  // level after the fair that the road crosses alone.
+  const beuHope = (beulah.cast || []).filter((c) => c.id === 'hopeful')[0];
+  check('Hopeful is cast in Beulah and gated on the covenant',
+    !!beuHope && !!beuHope.follow &&
+      (beuHope.if || []).indexOf('hopefulJoined') >= 0,
+    beuHope ? 'follow=' + !!beuHope.follow + ' if=' + (beuHope.if || []).join(',') :
+      'no Hopeful in the Beulah cast');
+  g.flags.set('hopefulJoined');
+  g.world.load('act5.beulah', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const beuHopeActor = g.world.actors.filter((a) => a.id === 'hopeful')[0];
+  check('and he walks the Beulah road behind him',
+    !!beuHopeActor && !!beuHopeActor.follow,
+    beuHopeActor ? 'follow=' + !!beuHopeActor.follow : 'no Hopeful');
 
   const rBeu = playScene('act5.beulah.arrive', { pick: 'first' });
   check('the pilgrims come into Beulah and the scene completes',
@@ -3772,6 +3857,7 @@ async function main() {
   // hand the game to the closing card when the gate lets him in.
   section('walking the last road');
   g.flags.reset();
+  g.flags.set('hopefulJoined');
   g.stack.replace(g.worldScreen);
   if (g.dlg.active) g.dlg.end();
   g.world.load('act6.city', { silent: true, noSave: true });
@@ -4537,6 +4623,7 @@ async function main() {
 
   section('the Enchanted Ground weighs on him');
   g.flags.reset();
+  g.flags.set('hopefulJoined');
   g.world.load('act5.ground', { silent: true, noSave: true });
   pumpFrames(3);
   const gw = g.world;

@@ -173,6 +173,7 @@
       // together -- "these two men went in at the gate". A follower, as he is on
       // the bank: the city is the one street in the book where nobody walks alone.
       { id: 'hopeful', sprite: 'hopeful', x: 2 * PG.TILE + 8, y: 10 * PG.TILE + 12,
+        if: ['hopefulJoined'],
         follow: { gap: 26, close: 12 }, speed: 62, block: false,
         bark: [
           { say: 'Do you hear it, brother? All the bells in the city are ringing.', if: ['metHost'] },

@@ -19,6 +19,13 @@
         return;
       }
 
+      // A scene is not only its pages. Between two lines it walks a man to a
+      // mark, shuts a lid on him, or lights the pile, and those things happen on
+      // the map. An empty page kept the full-screen panel over the world while
+      // the road walked Faithful to the stake and brought Hopeful out of the
+      // fair, so the player read about a thing happening behind the box.
+      if (!d.page) return;
+
       if (d.stage) this._stage(ctx, d);
       else this._inline(ctx, d);
     },

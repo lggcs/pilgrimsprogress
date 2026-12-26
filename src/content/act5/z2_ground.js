@@ -315,6 +315,7 @@
       // mark comes up over him only once the air has got into Christian's eyes:
       // until then he is company, not a station.
       { id: 'hopeful', sprite: 'hopeful', x: 3 * PG.TILE - 32, y: 10 * PG.TILE + 12,
+        if: ['hopefulJoined'],
         follow: { gap: 26 }, speed: 62, block: false,
         scene: 'act5.ground.wake', markWhen: 0.3,
         bark: [

@@ -591,6 +591,7 @@
       // clear of both stands; the line is short because a man paces a dungeon,
       // he does not parade it.
       { id: 'hopeful', sprite: 'hopeful', x: 9 * T + 8, y: 9 * T + 8,
+        if: ['hopefulJoined'],
         speed: 26,
         patrol: { x0: 9 * T + 8, x1: 11 * T + 8, y: 9 * T + 8, dir: 1 },
         scene: 'look.hopeful' }

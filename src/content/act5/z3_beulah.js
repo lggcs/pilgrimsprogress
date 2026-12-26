@@ -169,6 +169,17 @@
         scene: 'look.vines', stand: { x: 14 * PG.TILE + 8, y: 8 * PG.TILE + 12 } }
     ],
     cast: [
+      // He has walked with him since the fair, and Bunyan has him sick of love
+      // here beside Christian -- "Hopeful also had a fit or two of the same
+      // disease" -- so Beulah is not the one green country the road crosses
+      // alone.
+      { id: 'hopeful', sprite: 'hopeful', x: 2 * PG.TILE + 8, y: 10 * PG.TILE + 12,
+        if: ['hopefulJoined'],
+        follow: { gap: 26 }, speed: 62, block: false,
+        bark: [
+          { say: 'I am sick of love too, brother. It is the sight of the city.', if: ['fellSick'] },
+          { say: 'The sun does not go down here. I could walk in this country a long while.' }
+        ] },
       { id: 'gardener', sprite: 'shepherd', x: 54 * PG.TILE + 8, y: 8 * PG.TILE + 12,
         scene: 'act5.beulah.gardener',
         bark: [
