@@ -1667,8 +1667,11 @@ async function main() {
     ['hobgoblin', 'satyr', 'pitdragon'].every((id) =>
       (shadow.cast || []).some((c) => c.id === id && !!c.touch)),
     (shadow.cast || []).map((c) => c.id).join(' '));
-  check('the dragon of the pit is drawn from the dragon strip, not a man cell',
-    (shadow.cast || []).some((c) => c.sprite === 'dragon' && c.cellW === 48));
+  check('the dragon of the pit is drawn from its own 48-px strip, not a man cell',
+    (shadow.cast || []).some((c) => c.sprite === 'pit_dragon' && c.cellW === 48 && c.cellH === 48) &&
+    (shadow.cast || []).some((c) => c.id === 'hobgoblin' && c.sprite === 'hobgoblin') &&
+    (shadow.cast || []).some((c) => c.id === 'satyr' && c.sprite === 'satyr'),
+    (shadow.cast || []).map((c) => c.sprite).join(' '));
   const ditch = shadow.falls.find((f) => f.kind === 'ditch');
   g.world.player.x = ditch.x + ditch.w / 2;
   g.world.player.y = (ditch.y0 + ditch.y1) / 2;
@@ -1694,6 +1697,102 @@ async function main() {
   g.world.update(1 / 60);
   check('a second fall in the same place takes the pip without repeating the scene',
     g.health.hp === 2 && !g.dlg.active, g.health.hp + ' hp');
+  g.flags.reset();
+
+  section('the fiends shove and the morning comes');
+  g.flags.reset();
+  g.world.load('act2.shadow', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const border = g.world.actors.filter((a) => a.id === 'returner_1' || a.id === 'returner_2');
+  check('the two men stand on the border while the meeting is spoken',
+    border.length === 2 && border.every((a) => !a.hidden),
+    border.map((a) => a.id).join(' '));
+  const meetScene = g.content.get('act2.shadow.arrive');
+  const sentOff = meetScene.beats.seen.map((b) => b.send && b.send.id).filter(Boolean);
+  check('and they are walked off when they will not choose his way',
+    sentOff.indexOf('returner_1') >= 0 && sentOff.indexOf('returner_2') >= 0,
+    sentOff.join(' '));
+  const fire = g.world.actors.filter((a) => a.id === 'pitfire')[0];
+  check('the mouth of hell is a fire on its own clock, with light in it',
+    !!fire && fire.anim > 0 && !!fire.light && fire.light.r > 40,
+    fire ? 'anim ' + fire.anim + ', light ' + (fire.light ? fire.light.r : '-') : 'no fire');
+  check('and the fire and the bubbles cast no body shadow',
+    !!fire && fire.noShadow === true,
+    fire ? 'noShadow=' + fire.noShadow : 'no fire');
+  const bubbles = g.world.actors.filter((a) => a.sprite === 'quag_bubbles');
+  check('the quag breathes in more than one place, each on its own clock',
+    bubbles.length >= 3 && bubbles.every((b) => b.anim > 0 && b.noShadow),
+    bubbles.length + ' patches');
+  const lights = g.world.shadowLights();
+  check('the fire opens the dark around it and the dreamer carries his own pool',
+    lights.some((l) => l.glow > 0) && lights.some((l) => !l.glow), lights.length + ' lights');
+
+  // The shove has a wind-up: a fiend at his shoulder draws back before it
+  // lands, so there is a moment to step out of it. The stretch is chosen off
+  // the station triggers, so a scene does not stand the test up mid-lunge.
+  const hb = g.world.actors.filter((a) => a.id === 'hobgoblin')[0];
+  hb.wander = null;
+  hb.speed = 0;
+  g.health.begin(shadow);
+  g.world.player.x = 30 * g.TILE;
+  g.world.player.y = 10 * g.TILE + 14;
+  hb.x = g.world.player.x + 10;
+  hb.y = g.world.player.y;
+  hb.touchT = 0;
+  hb.windT = 0;
+  g.world.update(1 / 60);
+  check('a fiend draws back before it shoves', hb.windT > 0 && g.health.hp === 5,
+    'wind ' + hb.windT.toFixed(2) + ', ' + g.health.hp + ' hp');
+  g.world.player.x = hb.x + 80;
+  g.world.update(1 / 60);
+  check('a lunge he steps out of falls on the dark',
+    g.health.hp === 5 && hb.windT === 0,
+    g.health.hp + ' hp, wind ' + hb.windT.toFixed(2));
+  g.world.player.x = hb.x + 10;
+  hb.touchT = 0;
+  for (let i = 0; i < 60; i++) g.world.update(1 / 60);
+  check('a lunge that lands takes a pip', g.health.hp === 4, g.health.hp + ' hp');
+
+  // A shove that finds the quag is the fall's business: the blow costs nothing
+  // when the edge takes him, or the same step would cost two pips.
+  g.health.begin(shadow);
+  if (g.dlg.active) g.dlg.end();
+  g.world.player.x = 60 * g.TILE;
+  g.world.player.y = 11 * g.TILE + 1;
+  hb.x = g.world.player.x;
+  hb.y = g.world.player.y - 10;
+  hb.windT = 0;
+  hb.striking = false;
+  hb.touchT = 0;
+  for (let i = 0; i < 60 && g.health.hp === 5; i++) g.world.update(1 / 60);
+  check('a shove that finds the quag costs the fall\'s pip and not the blow\'s',
+    g.health.hp === 4 && g.world.splashes.length > 0,
+    g.health.hp + ' hp, ' + g.world.splashes.length + ' splash');
+  if (g.dlg.active) g.dlg.end();
+
+  // The morning is a clock, not a cut: the voice scene starts it and the dark
+  // comes off while the line is read.
+  g.flags.reset();
+  g.world.load('act2.shadow', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const voiceBeats = g.content.get('act2.shadow.voice').beats.morning;
+  check('the voice scene opens the morning instead of cutting to it',
+    voiceBeats.some((b) => b.dawn > 0), voiceBeats[0] && voiceBeats[0].dawn);
+  g.flags.set('shadowDitch');
+  g.flags.set('shadowPit');
+  const respawn = g.world.respawnPoint(shadow);
+  check('a cast-down on this road goes back to the last station, not the rim',
+    respawn.x === 50 * g.TILE + 8 && respawn.y === 10 * g.TILE + 14,
+    Math.round(respawn.x) + ',' + Math.round(respawn.y));
+  g.flags.set('shadowFiends');
+  g.flags.set('shadowVoice');
+  g.world.shadow = g.world.shadowDark();
+  const beforeDawn = g.world.shadow;
+  g.world.startDawn(0.5);
+  for (let i = 0; i < 40; i++) g.world.update(1 / 60);
+  check('and the dark lifts to daylight on its own clock',
+    beforeDawn > 0.1 && g.world.shadow < 0.02,
+    beforeDawn.toFixed(2) + ' -> ' + g.world.shadow.toFixed(2));
   g.flags.reset();
 
   section('vanity fair');

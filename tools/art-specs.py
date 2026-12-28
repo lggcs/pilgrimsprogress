@@ -1068,6 +1068,19 @@ figure('help',
        tunic='#4a6478', tunic2='#33465a', leg='#45301d', boot='#241a12',
        faces=[FACE_KIND])
 
+# The two men who come back out of the Valley of the Shadow with the evil
+# report still on them: ordinary travellers in road-worn coats, one clutching
+# his satchel and one with his face already turned to run.
+figure('returner_1',
+       skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
+       tunic='#6b4a2c', tunic2='#45301d', leg='#45301d', boot='#241a12',
+       satchel=True, faces=[FACE_GRIEVED])
+
+figure('returner_2',
+       skin='#7a4f2e', skin2='#b07a4f', hair='#4a3a2a', hair2='#5f4a34',
+       tunic='#4a5468', tunic2='#2f3646', leg='#45301d', boot='#241a12',
+       faces=[FACE_AFRAID])
+
 figure('wiseman',
        skin='#8a5f3c', skin2='#b58a63', hair='#8e8b86', hair2='#a9a6a0',
        tunic='#6a2f3a', tunic2='#431d25', leg='#45301d', boot='#241a12',

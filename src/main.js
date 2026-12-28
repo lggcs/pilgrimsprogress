@@ -31,7 +31,9 @@
         'street_woman', 'street_man', 'juggler', 'fool', 'ape', 'shining', 'dog', 'cat', 'chicken', 'sheep', 'carriage', 'candle', 'burden',
         'handcart', 'stall', 'hoop', 'bucket', 'apollyon', 'dragon', 'faithful', 'hopeful', 'hategood', 'shepherd',
         'cage', 'stocks', 'chain', 'stake', 'stake_fire', 'despair',
-        'scourge', 'cudgel', 'knife', 'sword', 'stone', 'stone_hit']
+        'scourge', 'cudgel', 'knife', 'sword', 'stone', 'stone_hit',
+        'returner_1', 'returner_2', 'hobgoblin', 'satyr', 'pit_dragon', 'pit_fire',
+        'quag_bubbles']
         .forEach((n) => PG.assets.add(n, 'assets/sprites/' + n + '.png'));
 
       PG.assets.loadAll().then((ok) => {

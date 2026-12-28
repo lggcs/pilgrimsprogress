@@ -33,6 +33,11 @@
         { text: 'Seen! Why, the Valley itself, which is as dark as pitch; we also saw there the hobgoblins, satyrs, and dragons of the pit; we heard also in that Valley a continual howling and yelling, as of a people under unutterable misery, who there sat bound in affliction and irons; and over that Valley hangs the discouraging clouds of confusion. Death also doth always spread his wings over it. In a word, it is every whit dreadful, being utterly without order. [Job 3:5; 10:22]', who: 'men' },
         { text: 'Then, said Christian, I perceive not yet, by what you have said, but that this is my way to the desired haven. [Jer. 2:6]', who: 'christian' },
         { text: 'Be it thy way; we will not choose it for ours.', who: 'men' },
+        // They do not vanish between two lines: they turn and make haste back
+        // west, past him, the way they came, and the flag keeps them off the
+        // border when the valley is walked again.
+        { send: { id: 'returner_1', x: 1 * PG.TILE, y: 10 * PG.TILE + 14, flag: 'menFled' } },
+        { send: { id: 'returner_2', x: 1 * PG.TILE + 12, y: 10 * PG.TILE + 12, flag: 'menFled' } },
         { text: 'So, they parted, and Christian went on his way, but still with his sword drawn in his hand, for fear lest he should be assaulted.', who: 'narrator' },
         { set: 'enteredShadow' },
         { end: true }
@@ -69,6 +74,9 @@
         { text: 'Now, thought Christian, what shall I do? And ever and anon the flame and smoke would come out in such abundance, with sparks and hideous noises, (things that cared not for Christian\'s sword, as did Apollyon before), that he was forced to put up his sword, and betake himself to another weapon called All-prayer. [Eph. 6:18]', who: 'narrator' },
         { text: 'O Lord, I beseech thee, deliver my soul!', who: 'christian', ref: 'Ps. 116:4' },
         { text: 'Thus he went on a great while, yet still the flames would be reaching towards him.', who: 'narrator' },
+        // The pit answers the paragraph: the fire jumps to its leaning-out frame
+        // and its clock steps up, so it keeps thrashing at the road as he passes.
+        { prop: { id: 'pitfire', frame: 3, anim: 11 } },
         { set: 'shadowPit' },
         { end: true }
       ]
@@ -110,6 +118,9 @@
         { goto: 'morning' }
       ],
       morning: [
+        // The dark does not end with a cut to daylight: it comes up while the
+        // line is spoken, so the road he turns back to look at is already lit.
+        { dawn: 2.6 },
         { text: 'And by and by the day broke; then said Christian, He hath turned "the shadow of death into the morning". [Amos 5:8]', who: 'narrator' },
         { text: 'Now morning being come, he looked back, not out of desire to return, but to see, by the light of the day, what hazards he had gone through in the dark.', who: 'narrator' },
         { end: true }
@@ -201,6 +212,15 @@
     // The morning opens on the town: the way out of the shadow of death is the
     // fair, and Act III is on the other side of it.
     exitTo: 'act3.vanity',
+    // A cast-down on this road goes back to the last station he got through, not
+    // to the rim. Three screens of dark walked again would be the punishment, and
+    // the valley is a place he has to get through.
+    checkpoints: [
+      { flag: 'shadowDitch', x: 20 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
+      { flag: 'shadowPit', x: 50 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
+      { flag: 'shadowFiends', x: 60 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
+      { flag: 'shadowVoice', x: 78 * PG.TILE + 8, y: 10 * PG.TILE + 14 }
+    ],
     // The road is a rut with no shoulder. Step off it into the rock on the right
     // hand or the reeds on the left, and there is no bottom: one pip and back on
     // the road, and the first fall gets the scene it has earned.
@@ -234,24 +254,60 @@
     ],
     // The three kinds of thing the men coming back out of the valley named: a
     // hobgoblin on the bank, a satyr in the reeds, and a dragon of the pit by the
-    // mouth of it. They walk their own stretch of the dark and shove him toward
-    // whichever edge he is nearest, and a shove that finds the ditch costs a pip.
+    // mouth of it. Each is drawn from its own strip -- a 32-px crawler, a 32x40
+    // faun and a 48-px wyrm -- because a valley of men in borrowed cells was the
+    // one place in the book where the thing named and the thing shown parted.
+    // They walk their own stretch of the dark and shove him toward whichever edge
+    // he is nearest, and a shove that finds the ditch costs a pip.
     cast: [
-      { id: 'hobgoblin', sprite: 'hategood', x: 33 * PG.TILE, y: 11 * PG.TILE,
+      // The two men on the border, who have been as far as they durst: road-worn
+      // travellers, one with his satchel still shut and one already turned to run.
+      // They stand in the road for the meeting and then make haste back west.
+      { id: 'returner_1', sprite: 'returner_1', x: 8 * PG.TILE + 8, y: 10 * PG.TILE + 14,
+        block: false, radius: 0, dir: 'left', not: ['menFled'] },
+      { id: 'returner_2', sprite: 'returner_2', x: 10 * PG.TILE + 8, y: 10 * PG.TILE + 12,
+        block: false, radius: 0, dir: 'left', not: ['menFled'] },
+      { id: 'hobgoblin', sprite: 'hobgoblin', cellW: 32, cellH: 32,
+        x: 33 * PG.TILE, y: 11 * PG.TILE,
         block: false, radius: 0, speed: 24,
         wander: { x0: 26 * PG.TILE, x1: 40 * PG.TILE, y0: 9 * PG.TILE, y1: 11 * PG.TILE + 8 },
-        touch: { dmg: 1, push: 30, r: 20 },
+        touch: { dmg: 1, push: 30, r: 20, windup: 0.42 },
         bark: [{ say: 'There is a man here, alone, and the dark is ours.' }] },
-      { id: 'satyr', sprite: 'despair', x: 55 * PG.TILE, y: 9 * PG.TILE + 6,
+      { id: 'satyr', sprite: 'satyr', cellW: 32, cellH: 40,
+        x: 55 * PG.TILE, y: 9 * PG.TILE + 6,
         block: false, radius: 0, speed: 30,
         wander: { x0: 48 * PG.TILE, x1: 60 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE },
-        touch: { dmg: 1, push: 32, r: 20 },
+        touch: { dmg: 1, push: 32, r: 20, windup: 0.55 },
         bark: [{ say: 'Turn back. The pit is before thee and the ditch is behind.' }] },
-      { id: 'pitdragon', sprite: 'dragon', cellW: 48, cellH: 48, dir: 'right',
+      { id: 'pitdragon', sprite: 'pit_dragon', cellW: 48, cellH: 48, dir: 'right',
         x: 44 * PG.TILE, y: 8 * PG.TILE + 8,
         block: false, radius: 0, speed: 22,
         wander: { x0: 40 * PG.TILE, x1: 48 * PG.TILE, y0: 7 * PG.TILE, y1: 9 * PG.TILE + 4 },
-        touch: { dmg: 1, push: 26, r: 22 } }
+        touch: { dmg: 1, push: 26, r: 22, windup: 0.62 } },
+      // The mouth of hell is a fire in the road's own dark: four frames on its
+      // own clock, and the only warm light in the valley. The pit scene flares it
+      // when the flames come out at him.
+      { id: 'pitfire', sprite: 'pit_fire', cellW: 48, cellH: 40,
+        x: 45 * PG.TILE, y: 9 * PG.TILE + 2,
+        block: false, radius: 0, anim: 4, noShadow: true,
+        light: { r: 58, glow: 0.26, tint: '250,150,70' } },
+      // The quag breathes where the footing has no bottom: a patch of pale
+      // bubbles on the black water, stepping its three frames on its own clock.
+      { id: 'quag_a', sprite: 'quag_bubbles', cellW: 12, cellH: 8,
+        x: 10 * PG.TILE + 8, y: 12 * PG.TILE + 10,
+        block: false, radius: 0, anim: 3, noShadow: true },
+      { id: 'quag_b', sprite: 'quag_bubbles', cellW: 12, cellH: 8,
+        x: 27 * PG.TILE + 8, y: 12 * PG.TILE + 14,
+        block: false, radius: 0, anim: 4, noShadow: true },
+      { id: 'quag_c', sprite: 'quag_bubbles', cellW: 12, cellH: 8,
+        x: 43 * PG.TILE + 8, y: 12 * PG.TILE + 8,
+        block: false, radius: 0, anim: 3, noShadow: true },
+      { id: 'quag_d', sprite: 'quag_bubbles', cellW: 12, cellH: 8,
+        x: 62 * PG.TILE + 8, y: 12 * PG.TILE + 14,
+        block: false, radius: 0, anim: 5, noShadow: true },
+      { id: 'quag_e', sprite: 'quag_bubbles', cellW: 12, cellH: 8,
+        x: 76 * PG.TILE + 8, y: 12 * PG.TILE + 8,
+        block: false, radius: 0, anim: 4, noShadow: true }
     ],
     props: [
       { id: 'shadow', x: 44 * PG.TILE, y: 9 * PG.TILE, look: true,

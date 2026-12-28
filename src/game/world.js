@@ -579,6 +579,12 @@
     fadeSpot: null,
     fadeThen: null,
     shadow: 0,
+    // The valley's weather: the dark lifts to true daylight over the morning
+    // beat, and the mud bursts where he goes off the road are short-lived.
+    dawn: 0,
+    dawnOn: false,
+    dawnSec: 2.4,
+    splashes: [],
     titleT: 0,
     exitArmed: false,
     endingShown: false,
@@ -679,6 +685,10 @@
       // Pliable leaves once, at the moment Help draws Christian out. This records
       // that the attempt has been made, so the walk west is not ordered again.
       this.pliableSent = false;
+      this.dawn = (z.mechanic === 'shadow' && PG.flags.has('shadowVoice')) ? 1 : 0;
+      this.dawnOn = false;
+      this.dawnSec = 2.4;
+      this.splashes = [];
       this.shadow = z.mechanic === 'shadow' ? this.shadowDark() : 0;
       this.exitWalking = false;
       // The closing card belongs to one visit. Without this a second journey
@@ -863,7 +873,27 @@
       this.fadeDir = 0;
       this.exitArmed = false;
       this.talking = false;
-      return this.load(z.id, { silent: true, player: z.respawn || z.start });
+      return this.load(z.id, { silent: true, player: this.respawnPoint(z) });
+    },
+
+    // The valley remembers the last station he got through, so a cast-down does
+    // not send him back to the rim; other zones keep their own `respawn` or start.
+    respawnPoint(z) {
+      let point = z.respawn || z.start;
+      (z.checkpoints || []).forEach((cp) => {
+        if (!cp.flag || PG.flags.has(cp.flag)) point = { x: cp.x, y: cp.y };
+      });
+      return point;
+    },
+
+    // Is this spot off the rut, in one of the zone's ditch or quag bands?
+    inFall(x, y) {
+      const falls = (this.zone && this.zone.falls) || [];
+      for (let i = 0; i < falls.length; i++) {
+        const f = falls[i];
+        if (x >= f.x && x <= f.x + (f.w || T) && y >= f.y0 && y <= f.y1) return f;
+      }
+      return null;
     },
 
     // Help is a man on the bank before he is a voice in the box. He walks in from
@@ -1225,7 +1255,10 @@
     // a prisoner between two sentences.
     propBeat(b) {
       if (!b || !b.id) return false;
-      const a = this.actors.filter((x) => x.id === b.id)[0];
+      // The dreamer is not in the cast array, but a scene still has to be able to
+      // put a sword in his hand and take it out again.
+      const a = b.id === 'player' ? this.player
+        : this.actors.filter((x) => x.id === b.id)[0];
       if (!a) return false;
       if (b.frame != null) {
         a.bobT = b.frame * 2;
@@ -1235,10 +1268,11 @@
         a.frameHold = true;
         a.heldFrame = b.frame;
       }
-      if (b.held != null) {
+      if (b.held !== undefined) {
         a.held = b.held || null;
         if (b.frame == null) a.heldFrame = 0;
       }
+      if (b.light !== undefined) a.light = b.light;
       if (b.dir) {
         a.dir = b.dir;
         a.flip = b.dir === 'left';
@@ -1352,6 +1386,13 @@
             }
             this.jolts.splice(i, 1);
           }
+        }
+      }
+      if (this.splashes && this.splashes.length) {
+        for (let i = this.splashes.length - 1; i >= 0; i--) {
+          const s = this.splashes[i];
+          s.t += dt;
+          if (s.t >= s.life) this.splashes.splice(i, 1);
         }
       }
     },
@@ -1820,6 +1861,9 @@
       // while a scene is running: the stoning beat is a `wait` under the box, and
       // the world returns below as soon as the talking branch is done.
       this.tickThrown(dt);
+      // The valley's dawn has to keep moving while the morning line is under the
+      // box, for the same reason.
+      this.tickShadow(dt);
 
       if (this.talking || PG.dlg.active) {
         // main.js drives PG.dlg while a scene runs; the world only watches for its end
@@ -1970,22 +2014,46 @@
           PG.flags.set(a.goneFlag || 'pliableGone');
         }
         // The fiends of the valley do not fight: they come at him in the dark and
-        // shove. A shove that finds the ditch is the ditch's business, so the push
-        // is applied here and the fall is caught by the zone's falls below.
+        // shove. The shove has a wind-up so it can be stepped out of; a shove that
+        // finds the ditch is the ditch's business, so the push is applied here and
+        // the fall is caught by the zone's falls below -- and a shove into a fall
+        // costs one pip, not two.
         if (a.touch && !a.hidden && PG.health.dying <= 0) {
-          a.touchT = (a.touchT || 0) - dt;
+          a.touchT = Math.max(0, (a.touchT || 0) - dt);
           const d = Math.hypot(a.x - p.x, a.y - p.y);
-          if (d < (a.touch.r || 18) && a.touchT <= 0) {
-            a.touchT = 1.1;
-            PG.health.hurt(a.touch.dmg || 1);
-            const dx = (p.x - a.x) / (d || 1);
-            const dy = (p.y - a.y) / (d || 1);
-            const push = a.touch.push || 26;
-            const nx = p.x + dx * push;
-            const ny = p.y + dy * push;
-            if (!this.isSolidPx(nx, p.y)) p.x = nx;
-            if (!this.isSolidPx(p.x, ny)) p.y = ny;
-            p.path = [];
+          const r = a.touch.r || 18;
+          if (a.windT > 0) {
+            a.windT -= dt;
+            a.dir = p.x >= a.x ? 'right' : 'left';
+            a.flip = a.dir === 'left';
+            if (d > r + 12) {
+              // He stepped out of the lunge: the blow falls on the dark.
+              a.windT = 0;
+              a.striking = false;
+              a.touchT = 0.45;
+            } else if (a.windT <= 0) {
+              a.windT = 0;
+              a.touchT = 1.1;
+              a.striking = true;
+              const dx = (p.x - a.x) / (d || 1);
+              const dy = (p.y - a.y) / (d || 1);
+              const push = a.touch.push || 26;
+              const nx = p.x + dx * push;
+              const ny = p.y + dy * push;
+              if (!this.isSolidPx(nx, p.y)) p.x = nx;
+              if (!this.isSolidPx(p.x, ny)) p.y = ny;
+              p.path = [];
+              // If the shove lands him in a band the fall takes the pip below.
+              if (!this.inFall(p.x, p.y)) PG.health.hurt(a.touch.dmg || 1);
+            }
+          } else if (d < r && a.touchT <= 0) {
+            // Mark the lunge: the strip holds its strike frame, the eye glints
+            // brighter, and he has the wind-up's worth of time to be elsewhere.
+            a.windT = a.touch.windup != null ? a.touch.windup : 0.45;
+            a.striking = false;
+            a.path = [];
+            a.dir = p.x >= a.x ? 'right' : 'left';
+            a.flip = a.dir === 'left';
           }
         }
       });
@@ -2104,6 +2172,8 @@
         if (p.y < f.y0 || p.y > f.y1) continue;
         const spot = { x: PG.util.clamp(p.x, f.x + 8, f.x + (f.w || T) - 8), y: 10 * T + 12 };
         const first = !PG.flags.has('fell_' + (f.kind || 'edge'));
+        // A short splash where he went over, before the road takes him back.
+        this.splashes.push({ x: p.x, y: p.y, kind: f.kind || 'ditch', t: 0, life: 0.35 });
         PG.health.fall(f.dmg || 1, spot);
         if (first && f.scene && PG.health.dying <= 0) {
           PG.flags.set('fell_' + (f.kind || 'edge'));
@@ -2286,17 +2356,164 @@
     // The Shadow of Death is not a filter over the valley; it is the valley's own
     // weather. Four places lift it a little -- the ditch, the pit, the fiends and
     // the voice -- so the same road is walked darker before them and lighter
-    // after, and coming back in brings the dark back.
+    // after, and coming back in brings the dark back. The morning beat runs a
+    // `dawn` clock that clears the last of it into daylight.
     shadowDark() {
       if (!this.zone || this.zone.mechanic !== 'shadow') return 0;
       let lit = 0;
       ['shadowDitch', 'shadowPit', 'shadowFiends', 'shadowVoice'].forEach((f) => {
         if (PG.flags.has(f)) lit++;
       });
-      return Math.max(0.12, 0.84 - lit * 0.18);
+      const dark = Math.max(0.12, 0.84 - lit * 0.18);
+      if (this.dawn > 0) return Math.max(0, dark * (1 - this.dawn));
+      return dark;
+    },
+
+    startDawn(sec) {
+      if (!this.zone || this.zone.mechanic !== 'shadow') return false;
+      if (this.dawn >= 1) return false;
+      this.dawnSec = sec || 2.4;
+      this.dawnOn = true;
+      return true;
+    },
+
+    tickShadow(dt) {
+      if (this.dawnOn) {
+        this.dawn = Math.min(1, this.dawn + dt / (this.dawnSec || 2.4));
+        if (this.dawn >= 1) { this.dawn = 1; this.dawnOn = false; }
+      }
+      if (this.zone && this.zone.mechanic === 'shadow') this.shadow = this.shadowDark();
     },
 
     lightenShadow() { this.shadow = this.shadowDark(); },
+
+    // The lights the dark is cut open around: the dreamer himself carrying a
+    // small pool of sight, and any prop that declares a light (the mouth of hell).
+    shadowLights() {
+      const out = [];
+      if (!this.zone || this.zone.mechanic !== 'shadow') return out;
+      let lit = 0;
+      ['shadowDitch', 'shadowPit', 'shadowFiends', 'shadowVoice'].forEach((f) => {
+        if (PG.flags.has(f)) lit++;
+      });
+      const p = this.player;
+      if (p) out.push({ x: p.x, y: p.y - 14, r: 42 + lit * 5, glow: 0 });
+      (this.actors || []).forEach((a) => {
+        if (a.hidden || !a.light) return;
+        out.push({
+          x: a.x, y: a.y - 14,
+          r: a.light.r || 56,
+          glow: a.light.glow == null ? 0.22 : a.light.glow,
+          tint: a.light.tint || '240,160,80'
+        });
+      });
+      return out;
+    },
+
+    drawShadow(ctx, cam) {
+      if (!this.zone || this.zone.mechanic !== 'shadow') return;
+      this.shadow = this.shadowDark();
+      const dusk = this.dawn > 0 ? this.dawn
+        : (this.zone && PG.flags.has('shadowVoice') ? 0.75 : 0);
+      if (!(this.shadow > 0) && dusk <= 0) return;
+      const z = (cam && cam.zoom) || 1;
+      const lights = this.shadowLights();
+      const a = Math.min(0.9, this.shadow + Math.sin(PG.loop.time * 5.3) * 0.012);
+      if (a > 0.002) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, PG.W, PG.H);
+        lights.forEach((l) => {
+          const sx = (l.x - cam.x) * z;
+          const sy = (l.y - cam.y) * z;
+          const r = l.r * z;
+          if (sx + r < 0 || sx - r > PG.W || sy + r < 0 || sy - r > PG.H) return;
+          ctx.moveTo(sx + r, sy);
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        });
+        ctx.fillStyle = 'rgba(6,5,9,' + a.toFixed(3) + ')';
+        ctx.fill('evenodd');
+        // Feather the hole edges back into the dark so each pool has a soft rim.
+        lights.forEach((l) => {
+          const sx = (l.x - cam.x) * z;
+          const sy = (l.y - cam.y) * z;
+          const r = l.r * z;
+          if (sx + r < 0 || sx - r > PG.W || sy + r < 0 || sy - r > PG.H) return;
+          if (ctx.createRadialGradient) {
+            const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+            g.addColorStop(0, 'rgba(6,5,9,0)');
+            g.addColorStop(0.55, 'rgba(6,5,9,' + (a * 0.28).toFixed(3) + ')');
+            g.addColorStop(1, 'rgba(6,5,9,' + a.toFixed(3) + ')');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(sx, sy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        // Warm light spills out of a lit prop into the dark around the hole.
+        lights.forEach((l) => {
+          if (!l.glow) return;
+          const sx = (l.x - cam.x) * z;
+          const sy = (l.y - cam.y) * z;
+          const r = (l.r || 56) * z * 1.15;
+          if (!ctx.createRadialGradient) return;
+          const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
+          g.addColorStop(0, 'rgba(' + (l.tint || '240,160,80') + ',' + l.glow.toFixed(3) + ')');
+          g.addColorStop(1, 'rgba(' + (l.tint || '240,160,80') + ',0)');
+          ctx.fillStyle = g;
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+        });
+        ctx.restore();
+        // Eyes in the dark: fiends carry two glints over the veil and burn
+        // brighter while they draw back for a shove.
+        if (a > 0.35 && cam) {
+          this.actors.forEach((fa) => {
+            if (fa.hidden || !fa.touch) return;
+            const sp = cam.toScreen(fa.x, fa.y - 15);
+            if (sp.x < -8 || sp.x > PG.W + 8 || sp.y < -8 || sp.y > PG.H + 8) return;
+            const hot = fa.windT > 0 ? 1 : 0.62;
+            ctx.fillStyle = 'rgba(240,207,106,' + hot.toFixed(2) + ')';
+            ctx.fillRect(Math.round(sp.x) - 3, Math.round(sp.y), 2, 2);
+            ctx.fillRect(Math.round(sp.x) + 1, Math.round(sp.y), 2, 2);
+          });
+        }
+      }
+      if (dusk > 0) {
+        // The morning comes up warm from the east once the dark has lifted.
+        ctx.save();
+        ctx.fillStyle = 'rgba(240,170,90,' + (0.10 * dusk).toFixed(3) + ')';
+        ctx.fillRect(0, 0, PG.W, PG.H);
+        if (ctx.createRadialGradient) {
+          const g = ctx.createRadialGradient(PG.W, PG.H * 0.36, 0, PG.W, PG.H * 0.36, PG.W * 0.9);
+          g.addColorStop(0, 'rgba(250,200,120,' + (0.24 * dusk).toFixed(3) + ')');
+          g.addColorStop(1, 'rgba(250,200,120,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, PG.W, PG.H);
+        }
+        ctx.restore();
+      }
+    },
+
+    drawSplashes(ctx) {
+      if (!this.splashes || !this.splashes.length) return;
+      const cam = PG.camera;
+      const z = (cam && cam.zoom) || 1;
+      this.splashes.forEach((s) => {
+        const k = s.t / (s.life || 0.35);
+        const sp = { x: (s.x - cam.x) * z, y: (s.y - 10 - cam.y) * z };
+        const col = s.kind === 'quag' ? '196,185,163' : '107,74,44';
+        ctx.fillStyle = 'rgba(' + col + ',' + (0.75 * (1 - k)).toFixed(3) + ')';
+        const spread = Math.round((4 + k * 10) * z);
+        const lift = Math.round((1 - k) * 7 * z);
+        ctx.fillRect(Math.round(sp.x) - spread, Math.round(sp.y), Math.round(3 * z), Math.round(2 * z));
+        ctx.fillRect(Math.round(sp.x) + spread, Math.round(sp.y), Math.round(3 * z), Math.round(2 * z));
+        ctx.fillRect(Math.round(sp.x) - 2, Math.round(sp.y) - lift, Math.max(2, Math.round(4 * z)), Math.round(2 * z));
+      });
+    },
 
     tryBark(p) {
       let best = null;
@@ -2573,6 +2790,9 @@
     // reads as work and not as drift. All three go through the same pathfinder
     // the player uses, so a villager never walks through a wall or off the kerb.
     roam(a, dt, p) {
+      // A fiend drawing back to shove holds its ground: the lunge is a pose the
+      // player can read, not another drift across the dark.
+      if (a.windT > 0) return;
       // Hens, and anything else with no errand: it does not go anywhere in
       // particular until something comes at it, and then it goes quickly.
       if (a.flee && p) {
@@ -2826,6 +3046,7 @@
       // frame that is neither standing on the ground nor part of the weather.
       PG.arrows.draw(ctx);
       this.drawThrown(ctx);
+      this.drawSplashes(ctx);
 
       this.drawBubble(ctx);
       // The road's own words sit under the people, in the margin of the map.
@@ -2906,23 +3127,10 @@
       if (PG.battle && PG.battle.active) PG.battle.draw(ctx);
       if (PG.lock && PG.lock.active) PG.lock.draw(ctx);
 
-      // The valley's weather, laid over the road and the man on it. The whisper
-      // is not a jump scare: it fades in on its own clock, low and in his own
-      // voice, which is exactly what Bunyan says it sounded like.
-      if (this.shadow > 0) {
-        const C = PG.render.C;
-        this.shadow = this.shadowDark();
-        const a = Math.min(0.9, this.shadow + Math.sin(PG.loop.time * 5.3) * 0.015);
-        ctx.fillStyle = 'rgba(6,5,9,' + a.toFixed(3) + ')';
-        ctx.fillRect(0, 0, PG.W, PG.H);
-        if (this.shadow > 0.3) {
-          const whispers = ['Go back.', 'Thou art alone in this place.', 'He will not hear thee.'];
-          const i = Math.floor(PG.loop.time / 7) % whispers.length;
-          ctx.globalAlpha = 0.4 + 0.25 * Math.sin(PG.loop.time * 2.2);
-          PG.text.centered(ctx, whispers[i], PG.W / 2, PG.H - 46, C.bloodLit, 1);
-          ctx.globalAlpha = 1;
-        }
-      }
+      // The valley's weather, laid over the road and the man on it: a sight pool
+      // around Christian, warm light from the pit, glints of fiend eyes, and the
+      // morning opening at the end of the dark.
+      this.drawShadow(ctx, cam);
 
       // A phone has no arrow keys and its screen edge belongs to the browser, so
       // the way on gets a button: tap it and the dreamer walks out.

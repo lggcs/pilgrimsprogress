@@ -511,6 +511,34 @@ same figure from the flag, so a save made in armour reloads in armour.
   at 0.84 and drops 0.18 at each of four places (the ditch, the mouth of hell, the
   fiends, the voice). It is derived from the flags, not stored, so walking back in
   brings the dark back and the same road is lighter after each place than before.
+  The dark is not a flat wash: `world.shadowLights` punches a sight pool around the
+  dreamer (wider after each place he passes) and around any cast entry that
+  declares a `light` — the pit fire spills warm light into the ring — and the veil
+  is drawn evenodd over those pools with a feathered rim, so the road is seen
+  through a hole rather than tinted. A fiend carries two gold eye-glints at the
+  pool's edge and burns brighter through its wind-up.
+- **The valley is walked through its own creatures.** The two men on the border
+  are cast as `returner_1` / `returner_2` (road-worn travellers, one with a shut
+  satchel, one already turned to run) and walked back west with a `send` beat when
+  they will not choose his way, gated on `menFled`. The hobgoblin (`32×32`), satyr
+  (`32×40`) and dragon of the pit (`48×48`) each come from their own strip in
+  `tools/creature-specs.py` rather than borrowed man cells. `touch: { dmg, push, r,
+  windup }` gives every one a wind-up, so the shove can be stepped out of — the
+  strike frame holds, the eye glints, and a lunge he leaves falls on the dark. A
+  shove that lands him in a ditch or the quag costs the fall's pip and not the
+  blow's, so one edge is one pip, and a short splash marks where he went over.
+- **The mouth of hell is a fire, not a caption.** `pit_fire` (`48×40`, four frames
+  on a prop's own `anim` clock) stands at the pit with `light: { r, glow, tint }`,
+  and the pit scene jumps it to its leaning-out frame and steps its clock up on
+  the line about the flames reaching toward him. The quag breathes in five patches
+  of `quag_bubbles`
+  (`12×8`, three frames). Fire and bubbles carry `noShadow`: a body's shadow under
+  a fire or a patch of water is a hole in the ground.
+- **The morning is a clock.** The voice scene opens with `{ dawn: 2.6 }` — a beat
+  `dialogue.js` hands to `world.startDawn` — and the dark lifts to daylight under
+  the line rather than cutting to it. Walking back in with `shadowVoice` set loads
+  the valley already at daybreak. A cast-down goes back to the last station it got
+  through (`checkpoints` keyed on the four once-flags), not to the rim.
 - The four scenes are the chapter's spine: the two men coming back out with the
   news, the ditch and the quag and the narrow path, the mouth of hell and
   All-prayer ("O Lord, I beseech thee, deliver my soul!"), the whisper that sounds

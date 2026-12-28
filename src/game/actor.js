@@ -123,6 +123,18 @@
         // A man on a wall with a bow: the interval, the range and what a hit
         // costs. The shafts themselves live in PG.arrows.
         shoot: def.shoot || null,
+        // A thing that touches the dreamer and shoves him, with a wind-up so
+        // the shove is something he can step out of rather than a surprise.
+        touch: def.touch || null,
+        touchT: 0,
+        windT: 0,
+        striking: false,
+        // A prop that carries light through the valley's dark: the veil opens
+        // around it and its colour spills a little way into the surrounding dark.
+        light: def.light || null,
+        // A fire and a patch of bubbles are not bodies on ground, so they do not
+        // throw a body's shadow: the pool a thing stands over is its own.
+        noShadow: !!def.noShadow,
         fireT: undefined
       };
     },
@@ -376,7 +388,13 @@
       let lift = 0;
       if (strip) {
         const frames = Math.max(1, Math.round(img.width / cw));
-        sx = (frames > 1 ? Math.floor(a.bobT / 2) % frames : 0) * cw;
+        // A fiend winding up for a shove holds its last frame: the strip's second
+        // cell is the lean-in, and letting the walk clock turn under it would make
+        // the blow look like another step.
+        const held = frames > 1 &&
+          (a.windT > 0 || (a.striking && a.touchT > 0.65)) ? frames - 1 : -1;
+        const fi = held >= 0 ? held : (frames > 1 ? Math.floor(a.bobT / 2) % frames : 0);
+        sx = fi * cw;
       } else if (sheet) {
         // Whoever is speaking wears their trouble on their face for the length of
         // the scene; the rest of the room stays neutral.
@@ -514,7 +532,7 @@
     },
 
     shadow(ctx, a, cam) {
-      if (a.hidden) return;
+      if (a.hidden || a.noShadow) return;
       const z = (cam && cam.zoom) || 1;
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.beginPath();

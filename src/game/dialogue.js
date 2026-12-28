@@ -34,7 +34,7 @@
     discretion: { name: 'Discretion', sprite: 'street_woman' },
     piety: { name: 'Piety', sprite: 'street_woman' },
     charity: { name: 'Charity', sprite: 'street_woman' },
-    men: { name: 'The Two Men', sprite: 'street_man' },
+    men: { name: 'The Two Men', sprite: 'returner_1' },
     // The three who come to him at the cross, and speak in the order Bunyan
     // gives them: the first forgives, the second clothes, the third marks and
     // hands him the roll.
@@ -180,6 +180,7 @@
       // did not choose to go. `lead` and not `take`, because `take` above is the
       // flag step that removes an item from the dreamer's hands.
       if (step.prop && PG.world) { PG.world.propBeat(step.prop); return; }
+      if (step.dawn && PG.world) { PG.world.startDawn(step.dawn); return; }
       if (step.throw && PG.world) { PG.world.throwAt(step.throw); return; }
       if (step.send && PG.world) { PG.world.sendOff(step.send); return; }
       // A body walked to a mark and left standing on it: Faithful brought out of

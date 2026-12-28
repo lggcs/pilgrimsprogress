@@ -66,6 +66,13 @@ def ring(g, cx, cy, r, ch):
                 px(g, x, y, ch)
 
 
+def blob(g, cx, cy, rx, ry, ch):
+    for y in range(max(0, int(cy - ry)), min(len(g), int(cy + ry) + 1)):
+        for x in range(max(0, int(cx - rx)), min(len(g[0]), int(cx + rx) + 1)):
+            if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1:
+                px(g, x, y, ch)
+
+
 def rows_of(g):
     return [''.join(r) for r in g]
 
@@ -1501,6 +1508,294 @@ def stone_hit():
     return {'cellw': 10, 'h': 8, 'frames': [_grid(f) for f in frames]}
 
 
+def hobgoblin():
+    """One of the valley's hobgoblins, 32x32, two frames: a hunched, long-armed
+    thing with pointed ears and two coal-red eyes. Facing right; the world flips
+    him when he walks west."""
+    def build(step):
+        g = canvas(32, 32)
+        # the arm and leg on the far side, drawn first
+        blob(g, 10 - step, 20, 3, 6, 'J')
+        blob(g, 9 - step, 26, 3, 2, 'J')
+        px(g, 7 - step, 28, 'l')
+        px(g, 9 - step, 28, 'l')
+        lx = 11 - step * 2
+        rect(g, lx, 24, lx + 3, 29, 'e')
+        rect(g, lx - 1, 29, lx + 4, 31, 'J')
+        px(g, lx - 1, 31, 'l')
+        px(g, lx + 4, 31, 'l')
+        rx = 19 + step * 2
+        rect(g, rx, 24, rx + 3, 29, 'e')
+        rect(g, rx - 1, 29, rx + 4, 31, 'J')
+        px(g, rx - 1, 31, 'l')
+        px(g, rx + 4, 31, 'l')
+        # the hunched trunk and the hump behind the shoulders
+        blob(g, 16, 20, 8, 7, 'J')
+        blob(g, 16, 20, 7, 6, 'e')
+        blob(g, 18, 20, 4, 5, 'c')
+        blob(g, 10, 17, 4, 5, 'J')
+        blob(g, 10, 17, 3, 4, 'e')
+        for sx, sy in [(6, 14), (6, 16), (7, 12), (8, 15), (8, 18), (5, 18)]:
+            px(g, sx, sy, 'J')
+        # head, ears and horns
+        blob(g, 22, 11, 6, 5, 'J')
+        blob(g, 22, 11, 5, 4, 'e')
+        blob(g, 24, 11, 3, 3, 'c')
+        for ex, ey in [(17, 6), (18, 7), (16, 8), (27, 5), (26, 6), (28, 7)]:
+            px(g, ex, ey, 'J')
+        px(g, 17, 5, 'e')
+        px(g, 27, 4, 'e')
+        # glowing eyes and a toothy jaw
+        px(g, 21, 10, 'r')
+        px(g, 22, 10, 'y')
+        px(g, 25, 10, 'r')
+        px(g, 26, 10, 'f')
+        rect(g, 21, 14, 26, 14, 'J')
+        px(g, 22, 14, 'l')
+        px(g, 24, 14, 'l')
+        px(g, 26, 14, 'l')
+        # the near arm swinging with the step
+        ax = 22 + step
+        blob(g, ax, 18, 3, 5, 'J')
+        blob(g, ax + 1, 22, 3, 5, 'e')
+        blob(g, ax + 3, 25 + step, 3, 2, 'J')
+        px(g, ax + 5, 27 + step, 'l')
+        px(g, ax + 3, 27 + step, 'l')
+        return rows_of(g)
+    return {'cellw': 32, 'h': 32, 'frames': [build(0), build(1)]}
+
+
+def satyr():
+    """One of the satyrs in the reeds, 32x40, two frames: a dark faun on goat
+    legs, bone horns curling back and pale amber eyes. Facing right."""
+    def build(step):
+        g = canvas(32, 40)
+        # tail tuft behind the haunch
+        blob(g, 5, 26, 3, 2, 'J')
+        px(g, 3, 25, 'n')
+        px(g, 4, 24, 'c')
+        # goat legs, bent, with cloven hooves
+        bx = 10 - step * 2
+        fx = 19 + step * 2
+        for x0 in (bx, fx):
+            blob(g, x0 + 2, 33, 3, 4, 'J')
+            rect(g, x0 + 1, 35, x0 + 3, 38, 'e')
+            rect(g, x0, 38, x0 + 4, 39, 'J')
+            px(g, x0 + 1, 39, 'l')
+            px(g, x0 + 3, 39, 'l')
+        # shaggy haunch and body
+        blob(g, 13, 28, 7, 6, 'J')
+        blob(g, 13, 28, 6, 5, 'c')
+        blob(g, 18, 23, 6, 7, 'J')
+        blob(g, 18, 23, 5, 6, 'e')
+        blob(g, 20, 22, 3, 4, 'c')
+        for sx, sy in [(7, 27), (8, 30), (10, 32), (13, 33), (16, 33), (19, 32)]:
+            px(g, sx, sy, 'n')
+        # head
+        blob(g, 23, 12, 5, 5, 'J')
+        blob(g, 23, 12, 4, 4, 'e')
+        blob(g, 25, 12, 3, 3, 'c')
+        # horns curling up and back
+        for hx, hy in [(20, 8), (19, 7), (18, 6), (17, 5), (17, 4), (16, 3),
+                       (25, 7), (25, 5), (26, 4), (26, 3)]:
+            px(g, hx, hy, 'l')
+        px(g, 16, 2, 'n')
+        px(g, 26, 2, 'n')
+        # pointed ear and amber eye
+        px(g, 18, 11, 'J')
+        px(g, 17, 12, 'J')
+        px(g, 24, 11, 'y')
+        px(g, 25, 11, 'r')
+        # long beard
+        for y, x0, x1 in [(15, 21, 24), (16, 21, 24), (17, 21, 23), (18, 21, 23), (19, 22, 23), (20, 22, 22)]:
+            for x in range(x0, x1 + 1):
+                px(g, x, y, 'l' if (x + y) % 2 else 'n')
+        # near arm reaching forward
+        ax = 23 + step
+        blob(g, ax, 21, 3, 4, 'J')
+        blob(g, ax + 1, 23, 3, 3, 'e')
+        blob(g, ax + 3, 25, 2, 2, 'J')
+        px(g, ax + 4, 26, 'l')
+        px(g, ax + 2, 26, 'l')
+        return rows_of(g)
+    return {'cellw': 32, 'h': 40, 'frames': [build(0), build(1)]}
+
+
+def pit_dragon():
+    """A dragon of the pit, 48x48, two frames: a low wingless wyrm with an
+    ember-lit maw and smoke behind the jaw. Facing right; the mouth opens on the
+    second frame."""
+    def build(step):
+        g = canvas(48, 48)
+        # tail curling out behind
+        blob(g, 7, 40, 5, 3, 'J')
+        blob(g, 3, 42, 3, 2, 'J')
+        blob(g, 7, 40, 4, 2, 'd')
+        px(g, 2, 43, 't')
+        # crouched body
+        blob(g, 21, 38, 15, 7, 'J')
+        blob(g, 21, 38, 14, 6, 'd')
+        blob(g, 20, 36, 10, 3, 't')
+        # dark spines along the back
+        for sx in (10, 15, 20, 25, 30):
+            px(g, sx, 31, 'J')
+            px(g, sx + 1, 30, 'J')
+            px(g, sx, 32, 't')
+        # belly plates
+        for px_, py_ in [(12, 42), (16, 42), (20, 42), (24, 42), (28, 42),
+                         (14, 41), (18, 41), (22, 41), (26, 41)]:
+            px(g, px_, py_, 'e')
+            px(g, px_ + 1, py_, 'c')
+        # neck rising to the head
+        blob(g, 34, 29, 6, 9, 'J')
+        blob(g, 34, 29, 5, 8, 'd')
+        # front leg and claws
+        rect(g, 28, 40, 32, 45, 'J')
+        rect(g, 29, 40, 31, 44, 'd')
+        for cx in (27, 30, 33):
+            px(g, cx, 46, 'J')
+            px(g, cx, 45, 'l')
+        # head
+        blob(g, 41, 15, 6, 5, 'J')
+        blob(g, 41, 15, 5, 4, 'd')
+        # horns and ridge
+        for hx, hy in [(38, 10), (38, 8), (39, 6), (39, 4), (43, 9), (43, 7), (44, 5)]:
+            px(g, hx, hy, 'J')
+        px(g, 39, 3, 'l')
+        px(g, 44, 4, 'l')
+        # ember eye
+        px(g, 42, 13, 'y')
+        px(g, 43, 13, 'r')
+        if step == 0:
+            # maw shut with a seam of embers
+            rect(g, 39, 18, 46, 19, 'J')
+            px(g, 41, 18, 'r')
+            px(g, 43, 18, 'y')
+            px(g, 45, 18, 'r')
+        else:
+            # maw open, furnace light inside
+            rect(g, 38, 18, 47, 21, 'J')
+            rect(g, 40, 19, 46, 20, 'r')
+            rect(g, 41, 19, 45, 20, 'f')
+            rect(g, 42, 19, 44, 20, 'y')
+            # teeth
+            for tx in (39, 42, 45):
+                px(g, tx, 18, 'l')
+            px(g, 46, 22, 'r')
+            px(g, 47, 21, 'y')
+            px(g, 47, 23, 'f')
+        return rows_of(g)
+    return {'cellw': 48, 'h': 48, 'frames': [build(0), build(1)]}
+
+
+def pit_fire():
+    """The mouth of hell, 48x40, four frames: smouldering coals, a rising flare,
+    two tall sheets of flame and smoke, and the fire leaning out toward the road.
+    The frames step on the prop's own `anim` clock."""
+    def tongue(g, cx, base, height, width, lean, phase):
+        for t in range(height):
+            y = base - t
+            frac = t / max(1, height - 1)
+            wobble = (1 if (t + phase) % 5 < 2 else 0) - (1 if (t + phase) % 7 == 0 else 0)
+            center = cx + int(round(lean * frac)) + wobble
+            half = max(0, int(round((width / 2.0) * (1 - frac) ** 0.65)))
+            for x in range(center - half, center + half + 1):
+                px(g, x, y, 'r')
+            if half >= 1:
+                for x in range(center - half + 1, center + half):
+                    px(g, x, y, 'f')
+            if half >= 2 and frac < 0.72:
+                for x in range(center - half + 2, center + half - 1):
+                    px(g, x, y, 'y')
+
+    def build(frame):
+        g = canvas(48, 40)
+        # the coal bed at the pit's lip
+        blob(g, 24, 38, 16, 3, 'J')
+        blob(g, 24, 38, 14, 2, 'r')
+        for x in range(13, 36, 3):
+            px(g, x, 38, 'f')
+            px(g, x + 1, 38, 'y')
+        if frame == 0:
+            tongue(g, 17, 37, 8, 5, -1, 0)
+            tongue(g, 24, 37, 11, 6, 0, 2)
+            tongue(g, 31, 37, 7, 5, 1, 4)
+            px(g, 22, 25, 'y')
+            px(g, 27, 23, 'f')
+        elif frame == 1:
+            tongue(g, 15, 37, 13, 6, -2, 1)
+            tongue(g, 23, 37, 18, 8, 0, 0)
+            tongue(g, 32, 37, 12, 6, 2, 3)
+            px(g, 19, 18, 'y')
+            px(g, 28, 16, 'r')
+            px(g, 35, 19, 'f')
+        elif frame == 2:
+            tongue(g, 13, 37, 20, 7, -3, 2)
+            tongue(g, 22, 37, 28, 10, -1, 0)
+            tongue(g, 31, 37, 23, 8, 2, 4)
+            tongue(g, 38, 37, 16, 6, 3, 1)
+            # smoke lifting off the tops
+            blob(g, 16, 9, 6, 4, 't')
+            blob(g, 27, 5, 7, 4, 'd')
+            blob(g, 36, 10, 5, 3, 't')
+            px(g, 24, 3, 'l')
+            px(g, 31, 2, 'l')
+            for sx, sy in [(12, 4), (20, 2), (33, 6), (40, 5)]:
+                px(g, sx, sy, 'y')
+                px(g, sx + 1, sy + 2, 'f')
+        else:
+            tongue(g, 15, 37, 22, 7, -7, 1)
+            tongue(g, 25, 37, 30, 10, -9, 3)
+            tongue(g, 34, 37, 24, 8, -6, 0)
+            tongue(g, 40, 37, 17, 6, 2, 2)
+            blob(g, 18, 8, 6, 4, 'd')
+            blob(g, 28, 4, 7, 4, 't')
+            blob(g, 37, 9, 5, 3, 'd')
+            for sx, sy in [(10, 16), (12, 12), (8, 21), (20, 7), (29, 1), (38, 4), (42, 13)]:
+                px(g, sx, sy, 'y')
+                px(g, sx - 1, sy + 2, 'f')
+        return rows_of(g)
+    return {'cellw': 48, 'h': 40, 'frames': [build(0), build(1), build(2), build(3)]}
+
+
+def quag_bubbles():
+    """A patch of the quag breathing, 12x8, three frames: pale bubbles and mud
+    ripples over the black water."""
+    frames = [
+        [
+            "............",
+            "............",
+            "...ll..ll...",
+            "..l..ll..l..",
+            "...ee..ee...",
+            "....ssss....",
+            "............",
+            "............",
+        ],
+        [
+            "............",
+            "...l....l...",
+            "..l..ll..l..",
+            "..l.l..l.l..",
+            "...l.e..l...",
+            "....eeee....",
+            ".....ss.....",
+            "............",
+        ],
+        [
+            "............",
+            "............",
+            "..l..l..l...",
+            ".l..l..l..l.",
+            "..e..e..e...",
+            "....ssss....",
+            "............",
+            "............",
+        ],
+    ]
+    return {'cellw': 12, 'h': 8, 'frames': [_grid(f) for f in frames]}
+
+
 CREATURES = {
     'dog': dog(),
     'cat': cat(),
@@ -1524,6 +1819,11 @@ CREATURES = {
     'sword': sword(),
     'stone': stone(),
     'stone_hit': stone_hit(),
+    'hobgoblin': hobgoblin(),
+    'satyr': satyr(),
+    'pit_dragon': pit_dragon(),
+    'pit_fire': pit_fire(),
+    'quag_bubbles': quag_bubbles(),
 }
 
 
