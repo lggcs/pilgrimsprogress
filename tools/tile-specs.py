@@ -2715,6 +2715,169 @@ FNAMES[31] = 'drystone wall, burnt'
 FTILES[31] = drystone(ground=BURNT)
 
 
+# ---------------------------------------------------------------------------
+# The wilderness -- row fifteen
+#
+# Between the valley and the fair Bunyan gives a wilderness and no crop: "now
+# they went through a wilderness", wide enough that "there was room enough for
+# them all to walk". It is a third ground, neither the field's grass nor the
+# valley's burning: pale dry earth under a high sun, thinner than either, with
+# the road beaten across it. Rows one to fourteen of the field page are full, so
+# the wilderness takes the fifteenth.
+
+def wild_ground(seed, stones=False):
+    """Dry wilderness earth: clay with the sand showing through, and the soil
+    dark where it is trodden. Deliberately the same value as its stony variant --
+    two grounds of different tone quilt the level into sixteen-pixel squares
+    wherever the generator changes its mind, so a pebble is a shape here and not
+    a different earth."""
+    g = blank('c')
+    for y in range(16):
+        for x in range(16):
+            p = pick(x, y, seed)
+            if p < 0.24:
+                g[y][x] = 'e'
+            elif p > 0.66:
+                g[y][x] = 'n'
+            if pick(x, y, seed + 3) > 0.978:
+                g[y][x] = 's'
+    if stones:
+        for x, y in ((2, 4), (11, 6), (6, 11)):
+            g[y][x] = 'w'
+            g[y][x + 1] = 't'
+            g[y + 1][x] = 't'
+            g[y + 1][x + 1] = 'd'
+    return rows_of(g)
+
+
+WILD_A = wild_ground(101)
+# The same seed, not another one: two grounds that differ in their speckle quilt
+# the level into sixteen-pixel squares just as surely as two grounds of different
+# tone, so the stony cell is the dry cell with a few pebbles laid on it.
+WILD_B = wild_ground(101, stones=True)
+
+
+def dry_tuft(seed):
+    """The wilderness's one plant: three dry stalks with the seed still standing
+    on them. Nothing in it is green -- a tuft that kept its colour would be the
+    field's grass growing out of a place the book calls a wilderness -- and it is
+    walkable, because pushing through a stalk does not stop a man."""
+    g = [list(r) for r in WILD_A]
+    for x0, top in ((5, 8), (8, 5), (10, 9)):
+        g[top][x0] = 'n'
+        for y in range(top + 1, 14):
+            g[y][x0] = 'g' if (y + x0 + seed) % 4 else 'e'
+        lean = 1 if (x0 + seed) % 2 else -1
+        g[top + 1][x0 + lean] = 'g'
+        g[top + 2][x0 + lean * 2] = 'g'
+    return rows_of(g)
+
+
+def thorn_scrub(seed):
+    """A thorn gone over: a low mound of dead branches with the spines still on
+    them, rooted in the dust. Solid -- the wilderness has to have something in it
+    that a man walks round, or it is only the road with a different colour on
+    it."""
+    g = [list(r) for r in WILD_A]
+    for y in range(8, 14):
+        half = 5 - (y - 8) // 2
+        for x in range(8 - half, 8 + half + 1):
+            if pick(x, y, seed) > 0.26:
+                g[y][x] = 'J' if pick(x, y, seed + 1) > 0.45 else 's'
+    for x, y in ((3, 10), (4, 9), (6, 7), (8, 6), (10, 7), (12, 9), (13, 10)):
+        g[y][x] = 'g'
+        g[y + 1][x] = 'J'
+    for x in range(3, 13):
+        if pick(x, 13, seed + 5) > 0.45:
+            g[13][x] = 's'
+    return rows_of(g)
+
+
+def cave_mouth():
+    """The cave at the valley's end, where Pope and Pagan dwelt: a shoulder of
+    rock with a black arch cut under it, authored 32 px wide and cut across two
+    cells. Bunyan's giants only sit in the mouth and grin, being too old and too
+    stiff to come out, so the cave has to carry the whole place on its own. The
+    sky above the rock is the wilderness's own ground, not a hole: a tile is
+    opaque and a rock that floated on nothing would be a rock in the air."""
+    g = [list(r) for r in bg(WILD_A, 32)]
+    for y in range(16):
+        for x in range(32):
+            top = 1 + int(abs(x - 15.5) * 0.62)
+            if y >= top:
+                g[y][x] = ('t' if y < top + 1
+                           else ('w' if pick(x, y, 137) > 0.88 else 'd'))
+    for y in range(6, 16):
+        half = 3 + (y - 6) // 3
+        for x in range(16 - half, 16 + half):
+            g[y][x] = 'k'
+    return rows_of(g)
+
+
+CAVE = cave_mouth()
+
+
+def valley_bones(seed):
+    """What the valley leaves at its end: the dried blood of pilgrims in the dust
+    and their bones, which is Bunyan's blood and bones and ashes. Walkable -- his
+    man goes over it -- and it is the last of the dark behind him before the road
+    opens out."""
+    g = [list(r) for r in WILD_A]
+    # The stain and not the ground: a patch of it under the bones, so the cell
+    # still reads as the wilderness with something spilled on it.
+    for y in range(8, 13):
+        for x in range(2, 13):
+            if pick(x, y, seed) > 0.70:
+                g[y][x] = 'm'
+    for y in range(2, 5):
+        for x in range(6, 9):
+            g[y][x] = 'l'
+    g[3][6] = 'k'
+    g[3][8] = 'k'
+    for x, y, n in ((1, 9, 3), (10, 6, 4), (8, 12, 3)):
+        for i in range(n):
+            g[y][x + i] = 'l'
+    return rows_of(g)
+
+
+def ascent_bank(seed):
+    """The little ascent, "cast up on purpose that pilgrims might see before
+    them": a heap of the wilderness's own earth with stones in it, one tile of
+    bank, high in the middle and running out to both edges so it meets the ground
+    instead of floating. Solid, because a bank a man can walk through is not a
+    bank."""
+    g = [list(r) for r in WILD_A]
+    tops = {}
+    for x in range(16):
+        top = 4 + int(abs(x - 7.5))
+        tops[x] = top
+        for y in range(top, 16):
+            g[y][x] = 'e' if pick(x, y, seed) < 0.55 else 'c'
+        g[top][x] = 'n'
+    for x, y in ((4, 9), (5, 9), (10, 11), (9, 12)):
+        if tops[x] <= y:
+            g[y][x] = 'd'
+    return rows_of(g)
+
+
+FNAMES[113] = 'wilderness, dry ground'
+FTILES[113] = WILD_A
+FNAMES[114] = 'wilderness, stony'
+FTILES[114] = WILD_B
+FNAMES[115] = 'dry tuft'
+FTILES[115] = dry_tuft(151)
+FNAMES[116] = 'thorn scrub'
+FTILES[116] = thorn_scrub(163)
+FNAMES[117] = 'cave mouth, left'
+FTILES[117] = cut(CAVE, 0)
+FNAMES[118] = 'cave mouth, right'
+FTILES[118] = cut(CAVE, 1)
+FNAMES[119] = 'bones and ashes'
+FTILES[119] = valley_bones(173)
+FNAMES[120] = 'little ascent'
+FTILES[120] = ascent_bank(181)
+
+
 def shape(tiles, names, tid):
     rows = tiles[tid]
     assert len(rows) == 16, 'tile %d (%s) has %d rows' % (tid, names[tid], len(rows))
