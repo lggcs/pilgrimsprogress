@@ -5036,26 +5036,38 @@ async function main() {
     !g.world.actors.some((a) => a.id === 'wiseman'),
     'greeter=' + !!g.world.greetActor + ' scene=' + (g.dlg.active ? g.dlg.scene.id : 'none'));
 
-  // The Road Again: Evangelist is on the road before he is a voice in the box. He
-  // comes to meet him along the way, the meeting opens when the two are abreast,
-  // the charge is the page he says it on, and then he goes on his way.
+  // The Road Again: he comes out onto the road and walks a stretch of it before
+  // anybody is on it. "As he went, he saw Evangelist coming to meet him" is a
+  // meeting at the end of a walk, so the man is gated on the dreamer reaching a
+  // tile of his own, and only then does the ordinary walk-in begin.
   section('the road again');
   g.flags.reset();
   g.stack.replace(g.worldScreen);
   g.world.load('act1.evangelist', { noSave: true });
-  pumpFrames(30);
+  pumpFrames(90);
   const rr = g.world;
-  const preacher = rr.greetActor;
+  check('the road is empty when he walks back onto it',
+    !rr.greetActor && !g.dlg.active &&
+    !rr.actors.some((a) => a.id === 'evangelist'),
+    'greeter=' + !!rr.greetActor + ' scene=' + (g.dlg.active ? g.dlg.scene.id : 'none'));
   check('the zone casts no figure of him to stand in the road afterwards',
     !(rr.zone.cast || []).some((c) => c.id === 'evangelist'),
     (rr.zone.cast || []).map((c) => c.id).join(' '));
-  check('Evangelist is on the road before the first line is spoken',
+
+  const gateX = rr.zone.greeting.gate * 16;
+  g.input.keys.ArrowRight = true;
+  let rrWalk = 0;
+  while (!rr.greetActor && rrWalk++ < 1200) pumpFrames(1);
+  g.input.keys.ArrowRight = false;
+  const preacher = rr.greetActor;
+  check('Evangelist is on the road only after a stretch of it has been walked',
     !!preacher && !preacher.hidden && !g.dlg.active &&
+    rr.player.x >= gateX && rr.player.x < gateX + 4 * 16 &&
     Math.abs(preacher.y - rr.player.y) < 4 &&
     Math.hypot(preacher.x - rr.player.x, preacher.y - rr.player.y) > 40,
     preacher ? 'x=' + preacher.x.toFixed(0) + ' y=' + preacher.y.toFixed(0) +
-      ' player x=' + rr.player.x.toFixed(0) + ' scene=' +
-      (g.dlg.active ? g.dlg.scene.id : 'none') : 'no figure on the road');
+      ' player x=' + rr.player.x.toFixed(0) + ' gate=' + gateX +
+      ' after ' + rrWalk + ' frames' : 'no figure on the road');
 
   let rrFrames = 0;
   while (!g.dlg.active && rrFrames++ < 900) pumpFrames(1);

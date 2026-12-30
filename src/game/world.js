@@ -811,7 +811,13 @@
       // A zone whose story begins with someone walking in: the meeting opens when
       // he is standing there, not on a timer over an empty road. `flag` records
       // that it happened, so a later visit is just a road with nobody on it.
-      if (z.greeting && !opts.silent && !PG.flags.has(z.greeting.flag)) {
+      // A greeting with a `gate` is not on a timer at all: the other man waits for
+      // the dreamer to have walked to that tile, because "as he went, he saw
+      // Evangelist coming to meet him" is a meeting at the end of a stretch of
+      // road, and a figure already crossing the field as the zone opens is a man
+      // who was standing behind the door.
+      if (z.greeting && !opts.silent && !PG.flags.has(z.greeting.flag) &&
+          z.greeting.gate == null) {
         const g = z.greeting;
         const self = this;
         setTimeout(() => {
@@ -2119,6 +2125,16 @@
             else this.greetersDepart();
           });
         }
+      }
+
+      // A greeting that waits for the road: the zone names the tile the dreamer
+      // has to have reached, and until he reaches it there is nobody out there to
+      // walk in. The walk-in itself is the ordinary one -- he is spied afar off and
+      // closes the distance -- so what the gate changes is only when it starts.
+      const gz = this.zone && this.zone.greeting;
+      if (gz && gz.gate != null && !this.greetParty.length && !this.greetLine.length &&
+          !PG.flags.has(gz.flag) && p.x >= gz.gate * T) {
+        this.greeterArrives(gz);
       }
 
       // The meeting is over and the road is empty again: the frame comes back to

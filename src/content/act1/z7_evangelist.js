@@ -106,8 +106,13 @@
     // to meet him along the way, and the meeting opens only once the two are
     // abreast. He goes on his way when the charge is said, and the flag keeps him
     // off the road on every later visit.
+    // The gate is the walk. "As he went, he saw Evangelist coming to meet him" is a
+    // meeting at the end of a stretch of road; a man already crossing the field the
+    // instant the zone opens is a man who had been waiting behind the door, and it
+    // leaves the mountain no room to be walked away from.
     greeting: {
       id: 'evangelist', sprite: 'evangelist', from: 'road', at: 150, leave: 'east',
+      gate: 64,
       scene: 'act1.evangelist.return',
       then: 'act1.evangelist.charge',
       flag: 'metEvangelist',

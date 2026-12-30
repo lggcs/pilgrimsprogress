@@ -1391,11 +1391,18 @@ greeting: {
   for a companion.
 - The meeting opens only when every actor is within 16 px of his mark with an
   empty path. Nothing is spoken over an empty road.
+- `gate` names a tile the dreamer must have reached before the figure exists at
+  all. Without it a greeting starts 380 ms after the zone loads; with it the road
+  stays empty until he walks to that tile, because a man already on the road the
+  instant the zone opens is a man who was standing behind the door.
 - `frameLift` drops to `12` for the whole walk-in and the meeting, so both men's
   feet sit at y≈166 over a box that starts at 194.
 
-The Road Again: Evangelist walks in from the east and stops abreast of him;
-`act1.evangelist.return` is the inline meeting, `act1.evangelist.charge` is the
+The Road Again: Evangelist walks in from the east and stops abreast of him, and he
+is gated on tile 64 — two dozen tiles of road past where the dreamer comes onto it
+— so the mountain is walked away from before it is talked about, and "as he went,
+he saw Evangelist coming to meet him" happens after a stretch of road rather than
+at its mouth. `act1.evangelist.return` is the inline meeting, `act1.evangelist.charge` is the
 `stage` page for the three things, and the kiss and the God-speed moved to the end
 of the charge, where the book has them — the scene used to bid him farewell before
 the charge was said, which made chaining impossible. When the charge closes he
