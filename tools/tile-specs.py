@@ -717,6 +717,53 @@ MANGLE = over(bg_floor(), [
 NAMES[57] = 'mangle'
 TILES[57] = MANGLE
 
+# The armoury's stands. Bunyan hangs the room with the furniture of the Lord, so
+# the stands are not shop mannequins but forms dressed out in proof armour, a
+# sword hung at the side of each, and the one he takes his harness off leaves a
+# bare wooden form with the straps still hanging from the shoulders.
+SUIT_ON_FORM = over(bg_floor(), [
+    ' ' * 16,
+    '      wwww      ',
+    '     wttttw     ',
+    '     wtbbtw  ff ',
+    '     wttttw  ee ',
+    '   wwt tt twwee ',
+    '    wttttttbffff',
+    '    wttrrttb wt ',
+    '    wtrrrrtb wt ',
+    '    wttrrttb wt ',
+    '    bttttttb wt ',
+    '    bttttttb wt ',
+    '     bttttb  wt ',
+    '       ee       ',
+    '    cccccccc    ',
+    '    s      s    ',
+], 'suit of proof, on a form')
+
+BARE_FORM = over(bg_floor(), [
+    ' ' * 16,
+    ' ' * 16,
+    ' ' * 16,
+    ' ' * 16,
+    '    nnnnnnnn    ',
+    '    cccccccc    ',
+    '     s ce s     ',
+    '     s ce s     ',
+    '       ce       ',
+    '       ce       ',
+    '       ce       ',
+    '       ce       ',
+    '       ce       ',
+    '       ce       ',
+    '    cccccccc    ',
+    '    s      s    ',
+], 'dress form, bare')
+
+NAMES[58] = 'suit of proof, on a form'
+TILES[58] = SUIT_ON_FORM
+NAMES[59] = 'dress form, bare'
+TILES[59] = BARE_FORM
+
 
 # ------------------------------------------------------------------ field --
 # The outdoor atlas never had a spec: ids 1..28 were painted straight into the
