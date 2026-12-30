@@ -1742,6 +1742,21 @@ async function main() {
   check('the harness hangs on a stand he can stand in front of',
     !!harnessStand && !g.world.isSolidPx(harnessStand.stand.x, harnessStand.stand.y),
     harnessStand ? harnessStand.stand.x + ',' + harnessStand.stand.y : 'no stand');
+  // Bunyan hangs the room with "sword, shield, helmet, breastplate ... and shoes",
+  // and the room used to say all of it with one shop mannequin: a stand in armour
+  // has to be the tile under each of the three forms, or the pieces are narration.
+  check('all three stands are dressed out in a whole harness',
+    armouryZone.legend.U.t[0] === 1 && armouryZone.legend.U.t[1] === 7 &&
+    g.world.map.rows[4][1] === 'U' && g.world.map.rows[4][5] === 'U' &&
+    g.world.map.rows[4][9] === 'U',
+    g.world.map.rows[4]);
+  const damsels = g.world.actors.filter((a) =>
+    ['discretion', 'piety', 'charity', 'prudence'].indexOf(a.id) >= 0);
+  check('the four damsels of the palace keep the room, and each of them has a page',
+    damsels.length === 4 &&
+    damsels.every((a) => a.scene && !!g.content.get(a.scene)) &&
+    ['discretion', 'piety', 'charity', 'prudence'].every((k) => !!(g.dlg.SPEAKERS[k] || {}).name),
+    damsels.map((a) => a.id).join(' '));
   check('the door into the valley is the one the room is for',
     armouryZone.exitTo === 'act2.humiliation', armouryZone.exitTo);
   // Unarmed, the chevron does not fade: it starts the scene that says why.
@@ -1759,6 +1774,13 @@ async function main() {
     g.world.player.sprite === 'christian_armoured' &&
     g.world.player.speed === 76,
     g.world.player.sprite + ' at ' + g.world.player.speed);
+  // Taking the harness off the middle stand is the point of the room: the helmet
+  // he collects has to leave the stand, and it is the middle one only.
+  check('the middle stand is a bare form once the harness is gone, and only that one',
+    armouryZone.legend.V.t[0] === 2 && armouryZone.legend.V.t[1] === 7 &&
+    g.world.map.rows[4][5] === 'V' &&
+    g.world.map.rows[4][1] === 'U' && g.world.map.rows[4][9] === 'U',
+    g.world.map.rows[4]);
   // The table is the book's cast list, not the dreamer's wardrobe: a scene that
   // wrote `SPEAKERS.christian.sprite` outlived the run it dressed him for, and a
   // new game kept the steel on the title card.

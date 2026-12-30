@@ -35,6 +35,7 @@
     discretion: { name: 'Discretion', sprite: 'street_woman' },
     piety: { name: 'Piety', sprite: 'street_woman' },
     charity: { name: 'Charity', sprite: 'street_woman' },
+    prudence: { name: 'Prudence', sprite: 'street_woman' },
     men: { name: 'The Two Men', sprite: 'returner_1' },
     // The three who come to him at the cross, and speak in the order Bunyan
     // gives them: the first forgives, the second clothes, the third marks and

@@ -487,16 +487,26 @@ drops, narrowing to a single rut at the place where Apollyon stands.
 
 Bunyan does not let him into the valley in the coat he was converted in. Before
 the road drops, it goes through a room: `act1.armoury`, an authored 13×9 interior
-with three dress forms against the wall, the middle one carrying the harness. The
-room is not optional — the door at the end of it declares `needFlag: 'armoured'`,
-and the chevron starts a refusal scene instead of a fade until the harness has
-been taken. Tapping the middle stand (`act1.armoury.take`) plays the inventory
-whole — "sword, shield, helmet, breastplate, All-prayer, and shoes that would not
-wear out", the furniture of their Lord, and then "they harnessed him from head to
-foot with what was of proof" — sets `armoured`, and swaps the player's sprite to
-`christian_armoured`, 76 px/s against the coat's 72. `world.load()` prefers the
-same figure from the flag, so a save made in armour reloads in armour.
+with three stands against the wall, a whole harness out on every one of them —
+helmet, breastplate, the red cross, and a sword hung at the side — and the middle
+stand carrying the suit that is his. The room is not optional — the door at the
+end of it declares `needFlag: 'armoured'`, and the chevron starts a refusal scene
+instead of a fade until the harness has been taken. Tapping the middle stand
+(`act1.armoury.take`) plays the inventory whole — "sword, shield, helmet,
+breastplate, All-prayer, and shoes that would not wear out", the furniture of
+their Lord, and then "they harnessed him from head to foot with what was of
+proof" — sets `armoured`, and swaps the player's sprite to `christian_armoured`,
+76 px/s against the coat's 72. `world.load()` prefers the same figure from the
+flag, so a save made in armour reloads in armour.
 
+- The stands are two interior tiles, not a shop mannequin: id 58 is the form in
+  plate (`suit of proof, on a form`) with the sword hung at its side, id 59 is the
+  bare wooden form with the straps still hanging off its shoulders. The room
+  declares `U` (dressed) and `V` (bare), and the middle cell is re-dressed from the
+  `armoured` flag through the same `doors` list the castle uses, so the helmet he
+  takes is off the stand when he takes it and still off it when he comes back
+  through. The other two stands keep their harnesses: the room emptied one form,
+  not three.
 - The armoury's harness is a walking plate, and a walking plate cannot draw a
   drawn sword or a shield held up without looking like a man carrying shopping.
   So the duel uses a figure of its own, `christian_champion`: the same body, the
@@ -508,7 +518,11 @@ same figure from the flag, so a save made in armour reloads in armour.
   the back view is the same spans mirrored, so the shield stays on his left and
   the sword in his right when he turns. `battle.js` asks for it first and falls
   back to `christian_armoured`, then to the coat, so a run that somehow reaches
-  the valley unarmed still draws a man.
+  the valley unarmed still draws a man. `christian_armoured` carries the same
+  sword in the same hand, but point down at his side (`carry_sword()`), because
+  Bunyan gives it to him "because a man should carry it in his hand and not on
+  his back": the raised blade is the difference between a man walking and a man
+  fighting, and nothing else about the two figures differs.
 
 - Apollyon is in the road, not in a menu. Walking up the valley fires the meeting
   once; tapping him afterwards starts it again, and after the duel is won he is

@@ -17,14 +17,18 @@
       ],
       first: [
         { text: 'The hill lets down into a stone room at the bottom of it, which no one built there and which has a door at the far end and no window at all.', who: 'narrator' },
-        { text: 'Three women keep it, and the room is hung with the furniture of their Lord: sword, shield, helmet, breastplate, and shoes that will not wear out.', who: 'narrator' },
+        { text: 'Four women keep it, and the room is hung with the furniture of their Lord: sword, shield, helmet, breastplate, and shoes that will not wear out.', who: 'narrator' },
+        { text: 'Three stands wait along the wall, a harness out on each of them and a sword hung at the side of it.', who: 'narrator' },
+        { text: 'There is enough behind them in this room to harness out as many men for the service of their Lord as there be stars in the heaven for multitude.', who: 'narrator' },
         { text: 'You are the pilgrim the gate spoke of. We have had the armour out since morning, and wondered when you would come for it.', who: 'discretion' },
         { text: 'The valley is on the other side of that door. It is not a place to go into in a coat.', who: 'piety' },
+        { text: 'I keep this door, and I have kept it open all the morning for you. Take what is on the middle stand and I will shut nothing behind you.', who: 'prudence' },
         { journal: 'a1.armoury' },
         { end: true }
       ],
       armed: [
-        { text: 'The armoury is as it was: three stands, the third of them empty now, and the door at the end of the room standing open on the dark.', who: 'narrator' },
+        { text: 'The armoury is as it was, except the middle stand, which is a bare wooden form now with the straps hanging off its shoulders.', who: 'narrator' },
+        { text: 'The other two are harnessed out and waiting, and the door at the end of the room stands open on the dark.', who: 'narrator' },
         { text: 'You are harnessed. Go down, and do not take it off in the valley because it is heavy.', who: 'charity' },
         { end: true }
       ]
@@ -43,6 +47,7 @@
       show: [
         { text: 'They had him into the armoury, where they showed him all manner of furniture, which their Lord had provided for pilgrims, as sword, shield, helmet, breastplate, All-prayer, and shoes that would not wear out.', who: 'narrator' },
         { text: 'And there was here enough of this to harness out as many men for the service of their Lord as there be stars in the heaven for multitude.', who: 'narrator' },
+        { text: 'The three stands are dressed out alike, a whole harness on each and a sword hung at the side of it, and the middle one is his.', who: 'narrator' },
         { text: 'Discretion fitted the breastplate and buckled it at the side; Piety put the helmet on and turned it until he could see; Charity knelt and laced the shoes that would not wear out.', who: 'narrator' },
         { goto: 'pray' }
       ],
@@ -50,7 +55,10 @@
         { text: 'The sword they gave him last, because a man should carry it in his hand and not on his back.', who: 'narrator' },
         { text: 'Take All-prayer with the rest of it. It is the only piece here that never wants mending.', who: 'discretion' },
         { set: 'armoured' },
-        { call: function () { PG.world.dress(); } },
+        // The room is rebuilt from its rows on every load, so the middle stand is
+        // stripped by the flag and not by this one stamp: the helmet he takes is
+        // gone from it now, and stays gone when he comes back through.
+        { call: function () { PG.world.setDoor('armoured', true); PG.world.dress(); } },
         { sfx: 'door' },
         { text: 'Then they harnessed him from head to foot with what was of proof, lest, perhaps, he should meet with assaults in the way.', who: 'narrator' },
         { text: 'He being therefore thus accoutred, walketh out with his friends to the gate, and there he asked the porter if he saw any pilgrims pass by.', who: 'narrator' },
@@ -58,7 +66,7 @@
         { end: true }
       ],
       done: [
-        { text: 'The stand is empty and the straps are hanging. There is nothing else in the room that will fit him.', who: 'narrator' },
+        { text: 'The middle stand is a bare wooden form now, the straps hanging off its shoulders. The other two are harnessed out as they were, and there is nothing on either of them that would fit him.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -133,13 +141,33 @@
     }
   });
 
+  PG.content.scene('act1.armoury.prudence', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'armoured', then: 'armed', else: 'plain' } }
+      ],
+      armed: [
+        { text: 'So it fits. Go down through the valley and do not stop to argue with anything in it. That is the whole of prudence, and I have nothing better to give you.', who: 'prudence' },
+        { end: true }
+      ],
+      plain: [
+        { text: 'I keep the door of this room, and I have kept it open since morning. What is on the middle stand has your name in it. Take it, and I will shut nothing behind you.', who: 'prudence' },
+        { end: true }
+      ]
+    }
+  });
+
   // One room, hand-authored like the draper's house: the wall band is solid, the
-  // floor is boards, and the three suits stand against the wall with the middle
-  // one waiting. The door out is above the stands, so tapping the chevron walks
-  // him under it and down into the valley.
+  // floor is boards, and the three stands wait against the wall in a whole
+  // harness each, the middle one holding the suit he is to take. When he takes
+  // it the middle stand becomes a bare form and the other two are left alone.
+  // The door out is above the stands, so tapping the chevron walks him under it
+  // and down into the valley.
   //
   //   W ceiling  f plaster  + wainscot  > boards  r rug  R window
-  //   N n door  U dress form in armour  e chair  c coffer  u stool
+  //   N n door  U stand in armour  V stand, bare  e chair  c coffer  u stool
   const ROOM = [
     'WWWWWWWWWWWWW',
     'fffNffRfffRff',
@@ -181,13 +209,20 @@
       'r': { t: [3, 2], kind: 0 },                         // rug
       'N': { t: [0, 3], solid: true },                     // door, top
       'n': { t: [1, 3], solid: true },                     // door, bottom
-      'U': { t: [1, 6], solid: true },                     // dress form, in armour
+      'U': { t: [1, 7], solid: true },                     // stand, harness on it
+      'V': { t: [2, 7], solid: true },                     // stand, bare
       'c': { t: [0, 5], solid: true },                     // coffer
       'o': { t: [1, 5], solid: true },                     // barrel
       'e': { t: [6, 5], solid: true },                     // chair
       'u': { t: [7, 4], solid: true }                      // stool
     },
     rows: ROOM,
+    // The middle stand loses its harness and stays lost: the room is rebuilt from
+    // its rows on every load, so the bare form is stamped from the flag rather
+    // than from the tap that took it.
+    doors: [
+      { flag: 'armoured', open: 'V', shut: 'U', x: 5, y: 4 }
+    ],
     // He comes in at the door and stands out on the floor of the room, clear of
     // the doorway button, so arriving is not the same tap as leaving.
     start: { x: 4 * PG.TILE + 8, y: 6 * PG.TILE + 14 },
@@ -199,7 +234,11 @@
       { id: 'piety', sprite: 'street_woman', x: 7 * PG.TILE + 8, y: 6 * PG.TILE + 14,
         scene: 'act1.armoury.piety' },
       { id: 'charity', sprite: 'street_woman', x: 11 * PG.TILE + 8, y: 6 * PG.TILE + 14,
-        scene: 'act1.armoury.charity' }
+        scene: 'act1.armoury.charity' },
+      // Prudence keeps the door he came in by, so she stands at the near end of
+      // the room with her back to it and the stands in front of her.
+      { id: 'prudence', sprite: 'street_woman', x: 3 * PG.TILE + 8, y: 6 * PG.TILE + 14,
+        scene: 'act1.armoury.prudence' }
     ],
     props: [
       // The middle stand. Tapping it walks him round in front of it and arms him.
