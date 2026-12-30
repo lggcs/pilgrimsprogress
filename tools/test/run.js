@@ -1631,6 +1631,25 @@ async function main() {
   check('the meeting gives him the shield answer Bunyan gives him',
     meetText.indexOf('Christian had a shield in his hand, with which he caught it') >= 0);
 
+  // The sword is out of the sheath for the one meeting the book fights. The
+  // stance is the road's own, not a scene's: `drawn` sets the figure, the meeting
+  // sets it before a word is spoken, and the scene that lays the fiend puts it
+  // back, so no scene ever writes a sheet.
+  check('the meeting draws the sword before either of them speaks',
+    (meet.onEnter || []).some((st) => st.set === 'drawn'));
+  g.flags.setAll(['crossed', 'raiment', 'armoured', 'drawn']);
+  check('with the fiend in the road the sword is drawn and levelled at him',
+    g.world.road().sprite === 'christian_drawn', g.world.road().sprite);
+  g.flags.clear('drawn');
+  check('and it goes back on the hip when the road is clear',
+    g.world.road().sprite === 'christian_armoured', g.world.road().sprite);
+  const wonScene = g.content.get('act2.humiliation.won');
+  const wonSteps = wonScene ? Object.keys(wonScene.beats)
+    .reduce((a, b) => a.concat(wonScene.beats[b]), []) : [];
+  check('the scene that puts the fiend to flight sheathes the sword again',
+    wonSteps.some((st) => st.unset === 'drawn'));
+  g.flags.reset();
+
   // The duel, played the way the book plays it: shield against the dart, sword
   // against the rush, three times.
   check('the duel starts in the valley', g.battle.start());
@@ -1743,13 +1762,26 @@ async function main() {
     !!harnessStand && !g.world.isSolidPx(harnessStand.stand.x, harnessStand.stand.y),
     harnessStand ? harnessStand.stand.x + ',' + harnessStand.stand.y : 'no stand');
   // Bunyan hangs the room with "sword, shield, helmet, breastplate ... and shoes",
-  // and the room used to say all of it with one shop mannequin: a stand in armour
-  // has to be the tile under each of the three forms, or the pieces are narration.
-  check('all three stands are dressed out in a whole harness',
-    armouryZone.legend.U.t[0] === 1 && armouryZone.legend.U.t[1] === 7 &&
-    g.world.map.rows[4][1] === 'U' && g.world.map.rows[4][5] === 'U' &&
-    g.world.map.rows[4][9] === 'U',
-    g.world.map.rows[4]);
+  // and the room used to say all of it with one shop mannequin half the height of
+  // the women standing beside it. A stand is now a man's height: two cells wide
+  // and two tall, all three of them, so the room's furniture matches its cast.
+  check('all three stands are dressed out in a whole harness, two cells by two',
+    armouryZone.legend.A.t.join() === '3,7' && armouryZone.legend.B.t.join() === '4,7' &&
+    armouryZone.legend.C.t.join() === '3,8' && armouryZone.legend.D.t.join() === '4,8' &&
+    ['1', '5', '9'].every((c) =>
+      g.world.map.rows[3][c] === 'A' && g.world.map.rows[3][+c + 1] === 'B' &&
+      g.world.map.rows[4][c] === 'C' && g.world.map.rows[4][+c + 1] === 'D'),
+    g.world.map.rows[3] + ' / ' + g.world.map.rows[4]);
+  // The stand is four cells, so a thumb on any of them has to find the harness.
+  check('the middle stand is one button across both of its cells',
+    !!harnessStand && harnessStand.hit &&
+    harnessStand.hit.x === harnessStand.x && harnessStand.hit.y === harnessStand.y &&
+    harnessStand.hit.w === 32 && harnessStand.hit.h === 32 &&
+    harnessStand.mark.x === harnessStand.x + 16 &&
+    harnessStand.mark.y === harnessStand.y + 16,
+    harnessStand && harnessStand.hit
+      ? harnessStand.hit.w + 'x' + harnessStand.hit.h + ' at ' + harnessStand.hit.x + ',' + harnessStand.hit.y
+      : 'no hit');
   const damsels = g.world.actors.filter((a) =>
     ['discretion', 'piety', 'charity', 'prudence'].indexOf(a.id) >= 0);
   check('the four damsels of the palace keep the room, and each of them has a page',
@@ -1775,12 +1807,15 @@ async function main() {
     g.world.player.speed === 76,
     g.world.player.sprite + ' at ' + g.world.player.speed);
   // Taking the harness off the middle stand is the point of the room: the helmet
-  // he collects has to leave the stand, and it is the middle one only.
+  // he collects has to leave the stand, and it is the middle one only. All four
+  // of its cells go, top and bottom, or half a harnessed stand stays standing.
   check('the middle stand is a bare form once the harness is gone, and only that one',
-    armouryZone.legend.V.t[0] === 2 && armouryZone.legend.V.t[1] === 7 &&
-    g.world.map.rows[4][5] === 'V' &&
-    g.world.map.rows[4][1] === 'U' && g.world.map.rows[4][9] === 'U',
-    g.world.map.rows[4]);
+    armouryZone.legend.E.t.join() === '5,7' && armouryZone.legend.H.t.join() === '6,8' &&
+    g.world.map.rows[3][5] === 'E' && g.world.map.rows[3][6] === 'F' &&
+    g.world.map.rows[4][5] === 'G' && g.world.map.rows[4][6] === 'H' &&
+    g.world.map.rows[3][1] === 'A' && g.world.map.rows[4][1] === 'C' &&
+    g.world.map.rows[3][9] === 'A' && g.world.map.rows[4][9] === 'C',
+    g.world.map.rows[3] + ' / ' + g.world.map.rows[4]);
   // The table is the book's cast list, not the dreamer's wardrobe: a scene that
   // wrote `SPEAKERS.christian.sprite` outlived the run it dressed him for, and a
   // new game kept the steel on the title card.

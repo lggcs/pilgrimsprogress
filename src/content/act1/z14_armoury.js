@@ -52,7 +52,7 @@
         { goto: 'pray' }
       ],
       pray: [
-        { text: 'The sword they gave him last, because a man should carry it in his hand and not on his back.', who: 'narrator' },
+        { text: 'The sword they gave him last, and hung it in its scabbard at his left hip, where a knight of that age wears it: hilt under the hand, point clear of the ground.', who: 'narrator' },
         { text: 'Take All-prayer with the rest of it. It is the only piece here that never wants mending.', who: 'discretion' },
         { set: 'armoured' },
         // The room is rebuilt from its rows on every load, so the middle stand is
@@ -167,13 +167,14 @@
   // and down into the valley.
   //
   //   W ceiling  f plaster  + wainscot  > boards  r rug  R window
-  //   N n door  U stand in armour  V stand, bare  e chair  c coffer  u stool
+  //   N n door  A-D stand in armour (two cells each way)  E-H bare stand
+  //   e chair  c coffer  u stool
   const ROOM = [
     'WWWWWWWWWWWWW',
     'fffNffRfffRff',
     '+++n+++++++++',
-    '>>>>>>>>>>>>>',
-    '>U>>>U>>>U>>>',
+    '>AB>>AB>>AB>>',
+    '>CD>>CD>>CD>>',
     '>>>>>>>>>>>>>',
     '>c>>>>e>>>>u>',
     '>r>>>r>>>r>>>',
@@ -209,8 +210,18 @@
       'r': { t: [3, 2], kind: 0 },                         // rug
       'N': { t: [0, 3], solid: true },                     // door, top
       'n': { t: [1, 3], solid: true },                     // door, bottom
-      'U': { t: [1, 7], solid: true },                     // stand, harness on it
-      'V': { t: [2, 7], solid: true },                     // stand, bare
+      // A stand is a man's height, so it is a 2 x 2 of cells: the harness's
+      // helm and breastplate in the upper row, its tassets, post and plinth in
+      // the lower. Four chars rather than one because a tile is 16 px and a
+      // harness is 32, and the same four cells stand in for the bare form.
+      'A': { t: [3, 7], solid: true },                     // stand, harness, top left
+      'B': { t: [4, 7], solid: true },                     // stand, harness, top right
+      'C': { t: [3, 8], solid: true },                     // stand, harness, bottom left
+      'D': { t: [4, 8], solid: true },                     // stand, harness, bottom right
+      'E': { t: [5, 7], solid: true },                     // stand, bare, top left
+      'F': { t: [6, 7], solid: true },                     // stand, bare, top right
+      'G': { t: [5, 8], solid: true },                     // stand, bare, bottom left
+      'H': { t: [6, 8], solid: true },                     // stand, bare, bottom right
       'c': { t: [0, 5], solid: true },                     // coffer
       'o': { t: [1, 5], solid: true },                     // barrel
       'e': { t: [6, 5], solid: true },                     // chair
@@ -219,9 +230,13 @@
     rows: ROOM,
     // The middle stand loses its harness and stays lost: the room is rebuilt from
     // its rows on every load, so the bare form is stamped from the flag rather
-    // than from the tap that took it.
+    // than from the tap that took it. All four cells of it, or the room would
+    // keep half a harnessed stand standing there.
     doors: [
-      { flag: 'armoured', open: 'V', shut: 'U', x: 5, y: 4 }
+      { flag: 'armoured', open: 'E', shut: 'A', x: 5, y: 3 },
+      { flag: 'armoured', open: 'F', shut: 'B', x: 6, y: 3 },
+      { flag: 'armoured', open: 'G', shut: 'C', x: 5, y: 4 },
+      { flag: 'armoured', open: 'H', shut: 'D', x: 6, y: 4 }
     ],
     // He comes in at the door and stands out on the floor of the room, clear of
     // the doorway button, so arriving is not the same tap as leaving.
@@ -242,8 +257,13 @@
     ],
     props: [
       // The middle stand. Tapping it walks him round in front of it and arms him.
-      { id: 'harness', x: 5 * PG.TILE, y: 4 * PG.TILE, use: 'harness',
+      // The stand is four cells, so it names the rectangle its art fills and the
+      // point in the middle of the breastplate: a thumb on either of its two
+      // cells takes the harness, and the glint sits on the thing itself.
+      { id: 'harness', x: 5 * PG.TILE, y: 3 * PG.TILE, use: 'harness',
         scene: 'act1.armoury.take',
+        hit: { x: 5 * PG.TILE, y: 3 * PG.TILE, w: 2 * PG.TILE, h: 2 * PG.TILE },
+        mark: { x: 5 * PG.TILE + PG.TILE, y: 3 * PG.TILE + PG.TILE },
         stand: { x: 5 * PG.TILE + 8, y: 6 * PG.TILE + 10 },
         look: true }
     ]

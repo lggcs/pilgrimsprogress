@@ -764,6 +764,106 @@ TILES[58] = SUIT_ON_FORM
 NAMES[59] = 'dress form, bare'
 TILES[59] = BARE_FORM
 
+# A stand is two tiles wide and two tall, because a harness on a form is a
+# man's height and half a shop mannequin's was the wrong thing to stand in a
+# room with four women in it. One 32 x 32 piece, cut into four cells: the top
+# two carry the helm and the breastplate, the bottom two the tassets, the
+# form's post and its plinth, and the sword hangs down the right-hand side of
+# the whole piece so it reads as one object across the seam.
+ARMOURED_STAND = over(bg_floor(32, 32), [
+    '                                ',
+    '              wwww              ',
+    '             wttttw             ',
+    '             wkkkkw             ',
+    '             wttttw             ',
+    '            bwttttwb            ',
+    '        wwt  bttttb  tww        ',
+    '        wttbttttttttbttw        ',
+    '        wtbwtttrrtttwbtw        ',
+    '        wtbwttrrrrttwbtw        ',
+    '        wtbwtttrrtttwbtw        ',
+    '        wtbwtttrrtttwbtwgff     ',
+    '        wtbbtttrrtttbbtwgee     ',
+    '        wtbbtttrrtttbbtwgee     ',
+    '        wtbbttttttttbbtwffff    ',
+    '        wtbeeeeffeeeebtw tb     ',
+    '        wtbbtbttttbtbbtw tb     ',
+    '        wtbbtbttttbtbbtw tb     ',
+    '        wtbbtbttttbtbbtw tb     ',
+    '        wtbbtbttttbtbbtw tb     ',
+    '        wtwbtbttttbtbwtw tb     ',
+    '           btbttttbtb    tb     ',
+    '            bttttttb     tb     ',
+    '               cn        tb     ',
+    '               cn        tb     ',
+    '               cn        tb     ',
+    '               cn         b     ',
+    '               cn               ',
+    '          cnnnnnnnnnnc          ',
+    '         cnnnnnnnnnnnnc         ',
+    '         ecccccccccccce         ',
+    '          ssssssssssss          ',
+], 'suit of proof, on a form')
+
+BARE_STAND = over(bg_floor(32, 32), [
+    '                                ',
+    '                                ',
+    '                                ',
+    '                                ',
+    '                                ',
+    '                                ',
+    '           cnnnnnnnnc           ',
+    '           cnnnnnnnnc           ',
+    '            s  cn  s            ',
+    '            s  cn  s            ',
+    '            s  cn  s            ',
+    '            s  cn  s            ',
+    '            s  cn  s            ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '               cn               ',
+    '          cnnnnnnnnnnc          ',
+    '         cnnnnnnnnnnnnc         ',
+    '         ecccccccccccce         ',
+    '          ssssssssssss          ',
+], 'dress form, bare')
+
+NAMES[58] = 'suit of proof, on a form'
+TILES[58] = SUIT_ON_FORM
+NAMES[59] = 'dress form, bare'
+TILES[59] = BARE_FORM
+
+# The four cells of each piece, left to right and top to bottom, laid out so a
+# room can name them 'A'..'D' across its two rows and be read as one stand.
+NAMES[60] = 'suit of proof, top left'
+TILES[60] = cut(ARMOURED_STAND, 0, 0)
+NAMES[61] = 'suit of proof, top right'
+TILES[61] = cut(ARMOURED_STAND, 1, 0)
+NAMES[62] = 'dress form, top left'
+TILES[62] = cut(BARE_STAND, 0, 0)
+NAMES[63] = 'dress form, top right'
+TILES[63] = cut(BARE_STAND, 1, 0)
+NAMES[68] = 'suit of proof, bottom left'
+TILES[68] = cut(ARMOURED_STAND, 0, 1)
+NAMES[69] = 'suit of proof, bottom right'
+TILES[69] = cut(ARMOURED_STAND, 1, 1)
+NAMES[70] = 'dress form, bottom left'
+TILES[70] = cut(BARE_STAND, 0, 1)
+NAMES[71] = 'dress form, bottom right'
+TILES[71] = cut(BARE_STAND, 1, 1)
+
 
 # ------------------------------------------------------------------ field --
 # The outdoor atlas never had a spec: ids 1..28 were painted straight into the
