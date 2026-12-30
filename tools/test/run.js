@@ -4600,23 +4600,48 @@ async function main() {
     mireTaps.length === 0, mireTaps.map((p) => p.id).join(' '));
   g.flags.reset();
   g.stack.replace(g.worldScreen);
-  g.world.load('act1.slough', { silent: true });
+  g.world.load('act1.slough', { noSave: true });
+  // Arriving is not falling in. The zone used to open the narration on a 380 ms
+  // timer, while the pair were still four screens of plain short of any mud.
+  pumpFrames(40);
+  check('the slough is silent on arrival, and the fall waits for the mire',
+    !mireZone.entry && !g.dlg.active,
+    (mireZone.entry ? 'entry ' + mireZone.entry : 'no entry') + ', ' +
+      (g.dlg.active ? g.dlg.scene.id : 'no scene'));
   const mireBefore = g.world.tileKind(60, 10);
-  g.input.keys.ArrowRight = true;
+  const sloughMate = g.world.actors.filter((a) => a.id === 'pliable')[0];
   let sank = false;
   let bogAt = -1;
   let stuckAt = -1;
   let slowed = false;
   let sloughFrames = 0;
-  while (sloughFrames < 2400 && !g.dlg.active && g.world.zone.id === 'act1.slough') {
-    pumpFrames(1);
-    sloughFrames++;
-    if (g.slough.sink > 0) sank = true;
-    if (bogAt < 0 && g.slough.bog) bogAt = sloughFrames;
-    if (stuckAt < 0 && g.slough.stuck) stuckAt = sloughFrames;
-    if (g.slough.bog && g.world.player.speedMul < 0.8) slowed = true;
+  const walkMire = () => {
+    g.input.keys.ArrowRight = true;
+    while (sloughFrames < 2400 && !g.dlg.active && g.world.zone.id === 'act1.slough') {
+      pumpFrames(1);
+      sloughFrames++;
+      if (g.slough.sink > 0) sank = true;
+      if (bogAt < 0 && g.slough.bog) bogAt = sloughFrames;
+      if (stuckAt < 0 && g.slough.stuck) stuckAt = sloughFrames;
+      if (g.slough.bog && g.world.player.speedMul < 0.8) slowed = true;
+    }
+    g.input.keys.ArrowRight = false;
+  };
+  walkMire();
+  check('the fall is spoken where it happens, once the pair are in the mire',
+    g.dlg.active && g.dlg.scene && g.dlg.scene.id === 'act1.slough.fall' &&
+      g.world.player.x > 30 * g.TILE,
+    (g.dlg.active ? g.dlg.scene.id : 'no scene') + ' at x=' +
+      g.world.player.x.toFixed(0) + ' after ' + sloughFrames + ' frames');
+  let fallGuard = 0;
+  while (g.dlg.active && fallGuard++ < 60) {
+    if (g.dlg.page) g.dlg.typed = g.dlg.page.text.length;
+    g.dlg.advance();
   }
-  g.input.keys.ArrowRight = false;
+  check('the fall is spent by being read, not by being walked into',
+    !g.dlg.active && g.flags.has('fellInSlough'),
+    g.flags.has('fellInSlough') ? 'spent' : 'no fellInSlough flag');
+  walkMire();
   const sloughPlayer = g.world.player;
   check('wading into the mire slows the player', slowed,
     'speedMul=' + g.world.player.speedMul);
@@ -4631,8 +4656,7 @@ async function main() {
     g.dlg.active ? g.dlg.scene.id : 'no scene after ' + sloughFrames + ' frames');
 
   // Pliable's part: he walked in with him, goes down beside him, and is sent
-  // home on the same page that draws Christian out of the mire.
-  const sloughMate = g.world.actors.filter((a) => a.id === 'pliable')[0];
+  // home on the line that says he went -- not on the hand that took Christian out.
   check('Pliable walks the mire beside Christian rather than standing at a post',
     !!sloughMate && !!sloughMate.follow && sloughMate.trail.length > 0 &&
     sloughMate.x < sloughPlayer.x && sloughPlayer.x - sloughMate.x < 90,
@@ -4674,14 +4698,33 @@ async function main() {
     g.world.tileKind(60, 9) === 1 && g.world.tileKind(60, 11) === 1,
     'kinds ' + g.world.tileKind(60, 9) + '/' + g.world.tileKind(60, 11));
 
+  let pliableCue = null;
   let helpGuard = 0;
   while (g.dlg.active && helpGuard++ < 120) {
     if (g.dlg.choice) g.dlg.choose(1);
     else {
-      if (g.dlg.page) g.dlg.typed = g.dlg.page.text.length;
+      if (g.dlg.page) {
+        g.dlg.typed = g.dlg.page.text.length;
+        if (!pliableCue && g.dlg.page.text.indexOf('Pliable gave a desperate struggle') === 0) {
+          pliableCue = {
+            inMire: !!sloughMate.inMire, sink: sloughMate.sink,
+            leaving: !!sloughMate.leaving, steps: sloughMate.path.length
+          };
+        }
+      }
       g.dlg.advance();
     }
   }
+  // The mud holds him before the page lets him go: he is down in it beside
+  // Christian, and the line that says he got out is the line that walks him out.
+  check('Pliable is stuck in the mire before the line that sends him home',
+    !!pliableCue && pliableCue.inMire && pliableCue.sink > 0.8,
+    pliableCue ? 'inMire=' + pliableCue.inMire + ' sink=' + pliableCue.sink.toFixed(2)
+      : 'the line never came up');
+  check('Pliable leaves on the line that says he went home',
+    !!pliableCue && pliableCue.leaving && pliableCue.steps > 0,
+    pliableCue ? 'leaving=' + pliableCue.leaving + ' steps=' + pliableCue.steps
+      : 'the line never came up');
   check('Help\'s hand sets both men free on the same beat',
     g.flags.has('pulledOut') && g.flags.has('sawSteps') && g.slough.helped,
     'pulledOut=' + g.flags.has('pulledOut') + ' sawSteps=' + g.flags.has('sawSteps') +

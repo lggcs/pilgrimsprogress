@@ -74,9 +74,12 @@
       ],
       ground: [
         { text: 'He gave him his hand, and drew him out, and set him upon sound ground, and bid him go on his way. [Ps. 40:2]', who: 'narrator' },
-        // Pliable is drawn out at the same moment, on his own side, and goes home
-        // -- the figure walks west off the map as this page is read.
+        // Pliable is down in the mire beside him, sunk to the shoulders since the
+        // fall. The line below is the cue for his going, not the hand that took
+        // Christian out: the splash is him heaving clear, and he is walking west
+        // out of the mud while the sentence that sends him home is on the page.
         { sfx: 'splash' },
+        { call: function () { PG.world.sendOffPliable(); } },
         { text: 'Pliable gave a desperate struggle or two, and got out of the mire on that side of the slough which was next to his own house: so away he went, and Christian saw him no more.', who: 'narrator' },
         { choice: {
           prompt: 'Help is still holding your arm.',
@@ -177,8 +180,17 @@
       { x: 120, y: 2, rows: ['1111111111'] }
     ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
-    entry: 'act1.slough.fall',
     exitTo: 'act1.wiseman',
+    // The fall is spoken where it happens, not on the way there. The plain is four
+    // screens of walking from the start, and the narration used to open over it on
+    // a timer, with the two men still a long way from any mud. Walking into the
+    // mire opens it instead -- a couple of paces in, so Pliable has come in on
+    // Christian's trail behind him -- and the flag it spends keeps a road already
+    // walked from speaking again.
+    triggers: [
+      { x: 32 * PG.TILE, y: 9 * PG.TILE, w: 2 * PG.TILE, h: 3 * PG.TILE,
+        scene: 'act1.slough.fall', once: 'fellInSlough' }
+    ],
     // Nothing in the slough answers a tap. The old causeway at the entrance is
     // drawn by the map and marked by Help's scene; a hotspot over it put a gold
     // reticle in the mire before the steps had been named.

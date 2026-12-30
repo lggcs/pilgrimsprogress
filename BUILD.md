@@ -1227,6 +1227,14 @@ The road across the mire is now mire (`;` / `~`), `world` publishes
 Walking east into the mire now sinks, holds, and brings `act1.slough.help` on
 its own.
 
+Falling in is walked into (2026-12-30). The zone used to carry an `entry`, so
+`act1.slough.fall` opened on a 380 ms timer while the pair were still four
+screens of plain short of any mud. There is no `entry` now: a `triggers` band two
+paces into the mire (tiles 32–33 on the road) opens the scene, far enough in that
+Pliable has followed him onto the mud behind him, and the `fellInSlough` once-flag
+is spent when the scene finishes. The harness loads the zone, proves it is silent,
+and walks it in to see where the fall actually speaks.
+
 Feel pass (2026-12-22, after the user reported the walk "felt fast" and the hold
 "like the game freezing"): the meter no longer counts steps. Wading fills it
 continuously at `0.30`/s — about 3.3 s of pushing — while the mire drags speed to

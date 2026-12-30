@@ -2245,10 +2245,13 @@
         PG.slough.onTile(tx, ty, this.tileKind(tx, ty));
         PG.slough.update(dt, p);
       }
-      // Help's hand comes out at the same moment as Christian's: Pliable climbs
-      // his own bank when `pulledOut` is set, not before the hand is given, and
-      // walks west off the map while the scene says he does.
-      if (!this.pliableSent && this.zone.mechanic === 'slough' && PG.flags.has('pulledOut')) {
+      // Pliable goes home on the line that says he did, not on the hand that took
+      // Christian out: the scene calls `sendOffPliable` on that page, with both men
+      // on the frame and the mud still round him. This is only the catch for a save
+      // resumed after the hand and before the line -- and a scene is talking, so it
+      // cannot fire early and take him out from under the page.
+      if (!this.pliableSent && !this.talking && this.zone.mechanic === 'slough' &&
+          PG.flags.has('pulledOut')) {
         this.sendOffPliable();
       }
 
