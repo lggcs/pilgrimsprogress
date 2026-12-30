@@ -97,6 +97,7 @@
         { text: 'But at such time as this place doth much spew out its filth, these steps are hardly seen. Yet the ground is good when you are once got in at the gate.', who: 'help' },
         { if: { flag: 'loadedTrue', then: 'cartTrue' } },
         { if: { flag: 'loadedQuick', then: 'cartQuick' } },
+        { if: { flag: 'ateBread', then: 'bread' } },
         { journal: 'a1.steps' },
         { goto: 'thanks' }
       ],
@@ -108,6 +109,17 @@
       ],
       cartQuick: [
         { text: 'The carts that do not reach it are no loss to it. It is the Slough still.', who: 'help' },
+        { journal: 'a1.steps' },
+        { goto: 'thanks' }
+      ],
+      // The town's provision, carried onto the road. The neighbour wrapped the
+      // loaf in a cloth and put it in his coat without asking whether he was
+      // going; the mire takes it the way it takes the carts. Nothing preaches:
+      // Help names the loss and lets the ruin of the bread make the point.
+      bread: [
+        { text: 'Something came out of the mire with him that did not go in. The loaf she wrapped in a cloth and put in his coat. The cloth is black to the elbow and the bread inside it is water.', who: 'narrator' },
+        { take: 'bread' },
+        { text: 'You carried your dinner into the Slough. It has gone the way of the carts, and it will not be the last thing this road takes off you.', who: 'help' },
         { journal: 'a1.steps' },
         { goto: 'thanks' }
       ],

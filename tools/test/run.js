@@ -1290,7 +1290,9 @@ async function main() {
   check('washing one thing in the town sets its flag', g.flags.has('sawWashhouse'));
   check('the shirt on the peg has its own scene', !!g.content.get('look.linen'));
 
-  // The kitchen: the loaf is a real item, not a line of dialogue.
+  // The kitchen: the town's soft argument. The parlour dared him to answer the
+  // book; this room does not want an answer, it wants him to stay. Three answers,
+  // three different flags, and one of them costs him something on the road.
   g.flags.reset();
   g.world.load('act1.kitchen', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
@@ -1299,17 +1301,73 @@ async function main() {
   const kitchenStuck = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
   check('the goodwife and her cat stand on open boards',
     kitchenStuck.length === 0, kitchenStuck.map((a) => a.id).join(' '));
+  const kitchenFirst = (g.content.get('act1.kitchen.arrive').beats.first || [])
+    .filter((s) => s.text).map((s) => s.text).join(' ');
+  check('the goodwife offers him his family back, the way the Wiseman did',
+    /send for your wife and children/i.test(kitchenFirst));
+  check('she is not the town\u2019s one good person: she has heard the news',
+    !/has not heard the news/i.test(kitchenFirst));
+  check('the loaf that was never written down is a journal entry now',
+    !!g.content.getEntry('a1.bread'));
   g.dlg.start('act1.kitchen.arrive');
   let kitGuarded = 0;
   while (g.dlg.active && !g.dlg.choice && kitGuarded++ < 40) g.dlg.advance();
   check('the kitchen puts the loaf in front of him', !!g.dlg.choice);
   if (g.dlg.choice) g.dlg.choose(0);
   while (g.dlg.active && kitGuarded++ < 80) g.dlg.advance();
-  check('taking the bread gives him bread to carry',
-    g.flags.item('bread') && g.flags.has('tookBread'));
+  check('eating at her table gives him bread to carry, and the street hears it',
+    g.flags.item('bread') && g.flags.has('ateBread'));
+  check('the eating is written in the journal', g.journal.has('a1.bread'));
+
+  // Asking after his children is not the same as being given the loaf.
+  g.flags.reset();
+  g.dlg.start('act1.kitchen.arrive');
+  let kitAsk = 0;
+  while (g.dlg.active && !g.dlg.choice && kitAsk++ < 40) g.dlg.advance();
+  if (g.dlg.choice) g.dlg.choose(1);
+  while (g.dlg.active && kitAsk++ < 80) g.dlg.advance();
+  check('asking her to feed his children is answered, not granted',
+    g.flags.has('askedLoaf') && !g.flags.item('bread') && !g.flags.has('ateBread'));
+  g.dlg.start('act1.kitchen.arrive');
+  let kitBack = 0;
+  while (g.dlg.active && g.dlg.beatId === 'start' && kitBack++ < 10) g.dlg.advance();
+  check('a kitchen where he asked after the children says so on the way back',
+    g.dlg.beatId === 'againAsked', g.dlg.beatId);
+  if (g.dlg.active) g.dlg.end();
+
+  // Refusing is remembered too, and it is not the same flag as eating.
+  g.flags.reset();
+  g.dlg.start('act1.kitchen.arrive');
+  let kitGo = 0;
+  while (g.dlg.active && !g.dlg.choice && kitGo++ < 40) g.dlg.advance();
+  if (g.dlg.choice) g.dlg.choose(2);
+  while (g.dlg.active && kitGo++ < 80) g.dlg.advance();
+  check('refusing her table leaves him without bread and says so',
+    g.flags.has('refusedBread') && !g.flags.item('bread'));
+  g.dlg.start('act1.kitchen.arrive');
+  let kitRefused = 0;
+  while (g.dlg.active && g.dlg.beatId === 'start' && kitRefused++ < 10) g.dlg.advance();
+  check('a refused kitchen is a cold kitchen when he comes back',
+    g.dlg.beatId === 'againRefused', g.dlg.beatId);
+  if (g.dlg.active) g.dlg.end();
   check('the dresser of loaves has its own scene', !!g.content.get('look.bread'));
   check('the kitchen is not a dead end: he can leave it',
     !!g.world.exitSpot(), g.world.exitSpot() ? 'exit marked' : 'no exit');
+  g.flags.reset();
+
+  // The town's bread does not travel. What she wrapped in a cloth comes out of
+  // the mire as water, and Help names the loss.
+  g.flags.set('ateBread');
+  g.flags.give('bread');
+  check('Help takes up the ruined loaf for a man who ate at her table',
+    g.dlg.start('act1.slough.help', 'why') === true);
+  let breadTicks = 0;
+  while (g.dlg.active && g.dlg.beatId !== 'bread' && breadTicks++ < 80) g.dlg.advance();
+  check('the loaf comes out of the Slough with him',
+    g.dlg.active && g.dlg.beatId === 'bread', g.dlg.beatId);
+  while (g.dlg.active && breadTicks++ < 200) g.dlg.advance();
+  check('the mire takes the town\u2019s bread off him', !g.flags.item('bread'));
+  if (g.dlg.active) g.dlg.end();
   g.flags.reset();
 
   section('the valley of humiliation');
@@ -5177,15 +5235,19 @@ async function main() {
 
   // The road dresses him three times, in the book's order: the load until the
   // cross, the change of raiment the Shining Ones give him there, and the armour
-  // of palace Beautiful. A jump into a later zone used to hand him the load again
-  // -- the fallback read a missing roll as a burden -- so the castle could be
-  // tested with a man still carrying what he left on the hill.
+  // of palace Beautiful. The street and every room off it are behind the wicket
+  // gate and short of the cross, so a jump into any of them finds him still
+  // carrying what he has not yet lost; only the armoury dresses him.
   section("the road's clothes");
   const dress = [
     ['act1.home', 'christian_burden'],
+    ['act1.street', 'christian_burden'],
+    ['act1.parlour', 'christian_burden'],
+    ['act1.stable', 'christian_burden'],
+    ['act1.washhouse', 'christian_burden'],
+    ['act1.kitchen', 'christian_burden'],
     ['act1.hill', 'christian_burden'],
     ['act1.armoury', 'christian_raiment'],
-    ['act1.kitchen', 'christian_raiment'],
     ['act2.humiliation', 'christian_armoured'],
     ['act4.castle', 'christian_armoured'],
     ['act6.city', 'christian_armoured']

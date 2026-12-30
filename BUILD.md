@@ -1566,8 +1566,10 @@ then drives the real game loop. It checks:
   the cross, the raiment the Shining Ones put on him there, and the steel of
   palace Beautiful from the arming on; `world.road()` decides, the scenes ask
   `dress()`, carrying or losing the roll changes nothing he wears, and a
-  `?zone=` jump lands in the clothes that act has him in (the harness fails if a
-  zone past palace Beautiful starts him under the load);
+  `?zone=` jump lands in the clothes that act has him in — the street and every
+  room off it are behind the gate and short of the cross, so a jump into the
+  parlour, the yard, the washhouse or the kitchen still finds him under the load,
+  and only the armoury dresses him;
 - dialogue paginates at 1× and 2× text size and stays inside the font atlas;
 - save → read → apply round-trips flags, items, journal and zone;
 - the world builds a tilemap, the player walks without entering solids, and
@@ -1615,10 +1617,15 @@ then drives the real game loop. It checks:
   neither can be reached twice;
 - the town's other rooms: a door opens into the washhouse and another into the
   neighbour's kitchen, both authored 26×9 interiors at 2× that return him to their
-  own doorstep; the washerwoman stands at her copper on open boards, the shirt
-  question sets `sawWashhouse` whichever answer is given, and the loaf in the
-  kitchen is a real item — `bread` in the pack and `tookBread` on the flags — not a
-  line of dialogue;
+  own doorstep; the washerwoman stands at her copper on open boards, and the shirt
+  question sets `sawWashhouse` whichever answer is given; the kitchen is the town's
+  soft argument, not its hard one — the goodwife has heard the news, offers him a
+  bed, a loaf and his wife and four children sent for, and turns the draper's jest
+  about "bread enough and to spare" into the offer itself, so that each answer
+  writes its own flag (`ateBread` with `bread` in the pack, `askedLoaf` with the
+  loaf refused on his children's behalf, `refusedBread` with the kitchen cold on
+  every later visit), and the loaf he ate for is a journal entry (`a1.bread`) that
+  the mire later takes off him;
 - walking east into the Slough sinks the player and brings Help without the
   player seeking it;
 - wading into the mire slows the player, and sinking takes seconds of walking

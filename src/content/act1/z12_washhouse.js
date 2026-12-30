@@ -95,8 +95,9 @@
   PG.content.zone('act1.washhouse', {
     name: 'The Washhouse',
     act: 1,
-    // Past the cross and before the arming: the raiment, not the load.
-    road: 'raiment',
+    // Off the street and before the wicket gate: still the load. The armoury past
+    // the cross is the one interior that dresses him in the raiment.
+    road: 'burden',
     kind: 'interior',
     music: 'washhouse',
     tileset: 'interior',
