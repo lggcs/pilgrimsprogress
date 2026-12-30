@@ -182,17 +182,6 @@
     }
   });
 
-  PG.content.scene('look.shadow', {
-    mode: 'inline',
-    entry: 'start',
-    beats: {
-      start: [
-        { text: 'The ditch is on the right hand and the quag on the left, and between them the path is one foot wide. In the dark it was not possible to see either.', who: 'narrator' },
-        { end: true }
-      ]
-    }
-  });
-
   PG.content.zone('act2.shadow', {
     name: 'The Valley of the Shadow of Death',
     act: 2,
@@ -316,6 +305,17 @@
       { x: 44 * PG.TILE, w: 11 * PG.TILE, y0: 11 * PG.TILE + 4, y1: 13 * PG.TILE,
         scene: 'act2.shadow.quagfall', kind: 'quag' }
     ],
+    // The road says what it is while it is walked. This was a look-glint on the
+    // pit's cooled crust, which is the one place in the valley a man would look at
+    // the fire and not at the ditch and the quag behind him; but the sentence is
+    // the valley's whole geometry and not a thing to be examined, so it belongs to
+    // the stretch of rut between the two of them, said and not tapped. It waits for
+    // the ditch to have been spoken, so the box that names the ditch and the quag
+    // has closed before the road says it again in fewer words.
+    say: [
+      { x: 22 * PG.TILE, once: 'shadowSaidWay', if: ['shadowDitch'],
+        text: 'The ditch is on the right hand and the quag on the left, and between them the path is one foot wide. In the dark it was not possible to see either.' }
+    ],
     triggers: [
       { x: 14 * PG.TILE, w: 3 * PG.TILE, scene: 'act2.shadow.ditch', once: 'shadowDitch' },
       { x: 41 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.pit', once: 'shadowPit' },
@@ -424,12 +424,6 @@
       { id: 'quag_e', sprite: 'quag_bubbles', cellW: 12, cellH: 8,
         x: 76 * PG.TILE + 8, y: 12 * PG.TILE + 8,
         block: false, radius: 0, anim: 4, noShadow: true }
-    ],
-    props: [
-      // The one place to stand and look at it: the crust at the pit's eastern end,
-      // where the fire has cooled enough to carry a man's weight.
-      { id: 'shadow', x: 61 * PG.TILE, y: 9 * PG.TILE, look: true,
-        stand: { x: 62 * PG.TILE + 8, y: 10 * PG.TILE + 14 } }
     ]
   });
 })(window.PG);

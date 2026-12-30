@@ -1806,6 +1806,30 @@ async function main() {
     stray.length === 0,
     stray.length ? Array.from(new Set(stray)).join(' ') + ' at ' + stray.length + ' cells'
       : 'char, ash and dead stands');
+  // The way between the ditch and the quag is said on the road and not tapped. It
+  // was a look-glint standing on the pit's cooled crust, which is the one place in
+  // the valley a man would look at the fire rather than at the two things either
+  // side of the rut behind him; the sentence is the valley's geometry, so it is a
+  // caption that comes up as he walks the stretch between them.
+  const way = (shadow.say || [])[0];
+  const looked = (shadow.props || []).some((pr) => pr.look);
+  // Walking a station's flag lowers the veil and the veil does not come back up
+  // when the flags are taken away, so the dark is put back by hand: the checks
+  // below are about the valley he walks into, not about the one this one lit.
+  const darkWas = g.world.shadow;
+  const standWas = g.world.player.x;
+  g.flags.set('shadowDitch');
+  g.world.player.x = 22 * g.TILE + 8;
+  g.world.update(1 / 60);
+  check('the way between the ditch and the quag is said as he walks it, not tapped',
+    !!way && !looked && !g.dlg.active && !!g.world.caption &&
+    g.world.caption.text.indexOf('quag on the left') >= 0,
+    (looked ? 'still a glint; ' : '') + (way ? '' : 'no say band; ') +
+    (g.world.caption ? g.world.caption.text.slice(0, 44) : 'nothing said'));
+  g.world.caption = null;
+  g.world.player.x = standWas;
+  g.flags.reset();
+  g.world.shadow = darkWas;
   // At the mouth of the pit the pinch is no longer rock above the rut: the fire
   // is drawn down to the shoulder and the quag climbs up under it, so the rut is
   // one row wide between two bands that both cost him. Rock that stopped his
