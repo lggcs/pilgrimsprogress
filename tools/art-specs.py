@@ -374,6 +374,105 @@ CHILD_SIDE = [
     '........................',
 ]
 
+# The ape of the fair. Bunyan lists apes among the sights of Vanity, and the scene
+# puts one on a chain in a red coat taking pennies; what stands on that chain is a
+# monkey, and a monkey is a small animal. The smallness is the read: it is nineteen
+# rows against the child's twenty-five, and a head wider than its own shoulders, so
+# that beside the boys who run about the fair it is plainly a beast and not one of
+# them. A man's body in fur -- which is what this used to be -- keeps a boy's
+# proportions and only changes colour.
+#
+# Four things make the animal at this size. The head is sunk on a six-pixel neck
+# and carries a pale muzzle that fills the lower half of the face, so the face is a
+# mask rather than a face. The ears stand off the skull as dark bands at the sides.
+# The trunk is four rows of coat with the hands pale at the hem, where the pennies
+# go. And the tail rises from the hip up past the shoulder to above the crown,
+# where it turns back on itself -- it is the longest thing on the figure and the
+# only part of it that could not be a boy.
+MONKEY_FRONT = [
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '..................kHk...',
+    '..................kHhk..',
+    '.........kkkkkk..kHhk...',
+    '........kHHHHHHk..kHhk..',
+    '.......kHHHHHHHHk..kHhk.',
+    '......khHHHHHHHHhk.kHhk.',
+    '......khSSSSSSSShk.kHhk.',
+    '......khwpwSSwpwhk.kHhk.',
+    '......khSmSSSSmShk.kHhk.',
+    '......khSSmmmmSShk.kHhk.',
+    '......khsssssssshk.kHhk.',
+    '.........khhhhk....kHhk.',
+    '......khTTTTTTTThk.kHhk.',
+    '......khTTTTTTTThk.kHhk.',
+    '......khTTTTTTTThkkHhk..',
+    '......khTSSTTSSTTkHhk...',
+    '.......kLLk..kLLk.......',
+    '.......kLLk..kLLk.......',
+    '......kBBBk..kBBBk......',
+    '......kkkkk..kkkkk......',
+]
+
+# In profile the same animal, facing right: the muzzle breaks out past the brow,
+# the eye sits at the front of a pale face, the ear is a dark patch behind it, and
+# the tail falls from the rump to the ground and curls up behind the back. Only one
+# leg is drawn, because a profile can only show one.
+MONKEY_SIDE = [
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '..khk.....kkkkk.........',
+    '.kHh.....kHHHHHk........',
+    '.kHhk...kHHHHHHHk.......',
+    '.kHhk...khHHHHHHHk......',
+    '..kHhk.khHHHHHHHHk......',
+    '..kHhk.khHHHHHHwpSk.....',
+    '..kHhk.khHHHHHSSSSk.....',
+    '..kHhk.khHSmmmmmSk......',
+    '..kHhk..khssssssk.......',
+    '..kHhk...khhhhk.........',
+    '...kHhk.khTTTTTk........',
+    '...kHhk.khTTTTTTk.......',
+    '....kHhkkhTTTTTTk.......',
+    '.....kHkkhTTTTTTk.......',
+    '.....kHkkhTSSSTTk.......',
+    '..........kLLk..........',
+    '..........kLLk..........',
+    '.........kBBBBk.........',
+    '.........kkkkkk.........',
+]
+
+# The face cell: the same head with the mouth open and the throat dark, which is
+# what a monkey on a chain does at a coin. Cut from the standing head, so the
+# outline -- ears, crown and all -- is identical and the figure does not jump when
+# it is asked to speak.
+MONKEY_FACE = MONKEY_FRONT[:19] + [
+    '......khSmmmmmmShk.kHhk.',
+    '......khSSmmmmSShk.kHhk.',
+    '......khsssssssshk.kHhk.',
+] + MONKEY_FRONT[22:]
+
 # Apollyon, the fiend of the Valley of Humiliation: scales, dragon's wings, bear's
 # feet, a lion's mouth and a furnace in the belly. He is not a man and cannot wear
 # a man's body, so he gets his own -- a hunched mass whose shoulders swallow the
@@ -956,6 +1055,13 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         front, side = CHILD_FRONT, CHILD_SIDE
         head_rows = (6, 14)
         leg_start, side_leg_start = 25, 23
+    elif body == 'monkey':
+        front, side = MONKEY_FRONT, MONKEY_SIDE
+        head_rows = (13, 23)
+        # The tail is drawn in the body rows and stops at the hip, so the stride
+        # below row 28 moves the two legs and nothing else: the tail hangs where
+        # the rump left it instead of swinging with a foot.
+        leg_start = side_leg_start = 28
     elif body == 'monster':
         front, side = MONSTER_FRONT, MONSTER_SIDE
         head_rows = (6, 12)
@@ -1534,43 +1640,13 @@ figure('fool',
 motley('fool')
 
 
-# The ape is the child's body turned animal: the skin above the muzzle becomes
-# fur, the muzzle stays pale, and it is put in one of the fair's coats because a
-# dressed ape on a chain is what a fair kept to be stared at. The silhouette is
-# untouched, so the face cell still matches the standing cell -- only the colours
-# change. The tail is painted after the walk, like a staff: it is not a limb, and
-# the steps go on underneath it.
-def ape_face():
-    rows = list(CHILD_FRONT[:14])
-    for y in range(7, 12):
-        rows[y] = ''.join('H' if c == 'S' else c for c in rows[y])
-    return rows
-
-
-APE_TAIL = {
-    'front': [(23, 19, 21, 'h'), (24, 20, 21, 'h'),
-              (25, 19, 20, 'h'), (26, 18, 19, 'h')],
-    'back': [(23, 19, 21, 'h'), (24, 20, 21, 'h'),
-             (25, 19, 20, 'h'), (26, 18, 19, 'h')],
-    'side': [(22, 3, 5, 'h'), (23, 2, 4, 'h'), (24, 1, 3, 'h'),
-             (25, 2, 4, 'h'), (26, 3, 5, 'h')]
-}
-
-
-def tailed(name):
-    cells = FIGURES[name]['cells']
-    for view in ('back', 'side'):
-        for key in (view + '-stand', view + '-step', view + '-step2'):
-            cells[key] = stencil(cells[key], APE_TAIL[view])
-    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
-        cells[key] = stencil(cells[key], APE_TAIL['front'])
-
-
+# The ape of the fair, in the red coat the scene gives it: fur over a pale muzzle,
+# on a body that is a monkey's from the ground up rather than a child's in a new
+# palette. The face cell opens the mouth, which is what it does for a penny.
 figure('ape',
-       skin='#c9b48c', skin2='#e2d3b0', hair='#6b4a2c', hair2='#8f6a42',
-       tunic='#a3262b', tunic2='#5e1418', leg='#6b4a2c', boot='#3a2620',
-       body='child', faces=[ape_face()])
-tailed('ape')
+       skin='#c4a273', skin2='#e3cba6', hair='#7d5533', hair2='#4a3020',
+       tunic='#a3262b', tunic2='#5e1418', leg='#6b4526', boot='#3a2418',
+       body='monkey', faces=[MONKEY_FACE])
 
 
 # ---------------------------------------------------------------------------
@@ -1847,6 +1923,33 @@ def check():
                     print('  %s face cell changes the silhouette on row %d' % (name, y))
                     bad += 1
                     break
+    # The ape of the fair is shown among the town's children, so it has to be a
+    # different animal at a glance. Comparing colours is not enough: the first
+    # version of this figure was the child's cells recoloured with a tail, and a
+    # boy's outline in fur is a boy. It must neither stand in the child's shape
+    # nor stand as tall.
+    def solid(cell):
+        return {(x, y) for y, row in enumerate(cell)
+                for x, ch in enumerate(row) if ch != '.'}
+
+    def height(cell):
+        rows = [y for y, row in enumerate(cell) if row.strip('.')]
+        return rows[-1] - rows[0] + 1
+
+    child_stand = FIGURES['child']['cells']['front-stand']
+    ape_stand = FIGURES['ape']['cells']['front-stand']
+    shared = len(solid(child_stand) & solid(ape_stand))
+    # Three quarters is the line between "built on the same body" and "drawn
+    # beside it": the old recoloured child shared all of it, this one shares the
+    # middle of the figure and nothing of the tail, the neck or the crown.
+    if shared > len(solid(child_stand)) * 3 // 4:
+        print('  ape stands in the child\'s silhouette (%d of %d shared pixels)'
+              % (shared, len(solid(child_stand))))
+        bad += 1
+    if height(ape_stand) >= height(child_stand):
+        print('  ape is %d rows tall, no smaller than the child\'s %d'
+              % (height(ape_stand), height(child_stand)))
+        bad += 1
     print('%d figures, %d items, %d problems' % (len(FIGURES), len(ITEMS), bad))
     return bad == 0
 

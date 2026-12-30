@@ -76,9 +76,14 @@ image and centres it in the new cell, but no figure in the atlas is one anymore.
 The fair adds three that are not pilgrims at all, taken from Bunyan's own list of
 what is to be seen there: a **juggler** with three cloth balls in the air, a
 **fool** with a motley coat and two bells on his hood, and an **ape** in a red
-coat with a tail, built on the child's body. The balls and the tail are painted
-after the walk is derived, like a staff, because neither is a limb — the legs step
-underneath them and the trick never drops.
+coat. The ape is the one figure in the atlas that is not a person: a monkey
+nineteen rows tall against the child's twenty-five, with a head wider than its
+shoulders, a pale muzzle filling the lower half of its face, ears standing off the
+skull, and a tail that climbs from the hip past the crown. It has its own body —
+a boy's outline in fur is still a boy, which is what the first version of this
+sprite was. The juggler's balls are painted after the walk is derived, like a
+staff, because they are not a limb; the monkey's tail sits in the body rows above
+the legs, so the stride below row 28 moves the feet and never the tail.
 
 ### The strip sprite
 
