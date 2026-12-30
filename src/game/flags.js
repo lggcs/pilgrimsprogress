@@ -4,6 +4,9 @@
   PG.state = {
     flags: new Set(),
     items: new Set(),
+    // What the road took, and the line that says what became of it: the satchel
+    // keeps the place, so a loss is neither silent nor forgotten.
+    lost: Object.create(null),
     trust: { faithful: 0, hopeful: 0, pliable: 0 },
     journal: [],
     zone: null,
@@ -16,6 +19,7 @@
     reset() {
       PG.state.flags = new Set();
       PG.state.items = new Set();
+      PG.state.lost = Object.create(null);
       PG.state.trust = { faithful: 0, hopeful: 0, pliable: 0 };
       PG.state.journal = [];
       PG.state.zone = null;
@@ -31,8 +35,25 @@
     clear(name) { if (name) PG.state.flags.delete(name); },
 
     item(name) { return PG.state.items.has(name); },
-    give(name) { PG.state.items.add(name); },
-    take(name) { PG.state.items.delete(name); },
+    // Both steps take a name or a list: the companions on the hill put bread,
+    // wine and raisins in his hands in one sentence.
+    give(name) {
+      (Array.isArray(name) ? name : [name]).forEach((n) => {
+        if (!n) return;
+        if (PG.items) PG.items.give(n);
+        else PG.state.items.add(n);
+      });
+    },
+
+    take(name, why) {
+      (Array.isArray(name) ? name : [name]).forEach((n) => {
+        if (!n) return;
+        if (PG.items) PG.items.take(n, why);
+        else PG.state.items.delete(n);
+      });
+    },
+
+    lost(name) { return !!(PG.state.lost && PG.state.lost[name]); },
 
     trust(who, amount) {
       if (amount === undefined) return PG.state.trust[who] || 0;

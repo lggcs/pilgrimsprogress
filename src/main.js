@@ -7,6 +7,7 @@
     draw(ctx) {
       PG.world.draw(ctx);
       PG.hud.draw(ctx);
+      if (PG.toast) PG.toast.draw(ctx);
     },
     tap(p) {
       if (PG.hud.tap(p)) return true;
@@ -27,6 +28,7 @@
       PG.assets.add('tiles_city', 'assets/tiles_city.png');
       PG.assets.add('tiles_interior', 'assets/tiles_interior.png');
       PG.assets.add('tiles_castle', 'assets/tiles_castle.png');
+      PG.assets.add('items', 'assets/sprites/items.png');
       ['christian_burden', 'christian', 'christian_raiment', 'christian_armoured', 'christian_champion', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'child',
         'street_woman', 'street_man', 'juggler', 'fool', 'ape', 'shining', 'dog', 'cat', 'chicken', 'sheep', 'carriage', 'candle', 'burden',
         'handcart', 'bale', 'stall', 'hoop', 'bucket', 'apollyon', 'dragon', 'faithful', 'hopeful', 'hategood', 'shepherd',
@@ -122,8 +124,14 @@
       PG.stack.push(PG.journalUI);
     },
 
+    openSatchel() {
+      if (PG.stack.top() === PG.satchelUI) return;
+      PG.stack.push(PG.satchelUI);
+    },
+
     update(dt) {
       if (!this.started) return;
+      if (PG.toast) PG.toast.update(dt);
 
       if (PG.dlg.active) {
         // The world keeps ticking under the box. A scene is not only words: it
@@ -155,6 +163,7 @@
 
       if (PG.input.key('Escape')) { this.openPause(); return; }
       if (PG.input.key('j') || PG.input.key('J')) { this.openJournal(); return; }
+      if (PG.input.key('i') || PG.input.key('I')) { this.openSatchel(); return; }
 
       const top = PG.stack.top();
       if (top === worldScreen) {

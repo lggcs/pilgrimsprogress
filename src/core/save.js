@@ -13,6 +13,7 @@
       act: s.act,
       flags: Array.from(s.flags),
       items: Array.from(s.items),
+      lost: Object.assign({}, s.lost || {}),
       trust: Object.assign({}, s.trust),
       journal: s.journal.map((e) => ({ id: e.id, line: e.line, src: e.src, act: e.act })),
       settings: Object.assign({}, s.settings),
@@ -60,6 +61,11 @@
       s.act = data.act || 1;
       s.flags = new Set(data.flags || []);
       s.items = new Set(data.items || []);
+      s.lost = Object.assign(Object.create(null), data.lost || {});
+      // A run saved before the key was a thing in the satchel still has it: the
+      // castle's flag is the same fact, and it must not leave an empty hand where
+      // the dungeon door expects a key.
+      if (s.flags.has('hasKey')) s.items.add('key');
       s.trust = Object.assign({ faithful: 0, hopeful: 0, pliable: 0 }, data.trust || {});
       s.journal = (data.journal || []).slice();
       s.settings = Object.assign({ mute: false, text: 1, readAloud: false, reduceMotion: false, contrast: false }, data.settings || {});

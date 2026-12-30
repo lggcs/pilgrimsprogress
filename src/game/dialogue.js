@@ -158,7 +158,7 @@
       if (step.unset) { (Array.isArray(step.unset) ? step.unset : [step.unset]).forEach((f) => PG.state.flags.delete(f)); return; }
       if (step.trust) { PG.flags.trust(step.trust[0], step.trust[1]); return; }
       if (step.give) { PG.flags.give(step.give); return; }
-      if (step.take) { PG.flags.take(step.take); return; }
+      if (step.take) { PG.flags.take(step.take, step.lost); return; }
       if (step.journal) {
         const j = typeof step.journal === 'string' ? PG.content.getEntry(step.journal) : step.journal;
         if (j) PG.journal.add(j.id, j.line, j.src, j.act);
@@ -170,6 +170,10 @@
         if (c.flag) ok = PG.flags.has(c.flag);
         if (c.not) ok = ok && !PG.flags.has(c.not);
         if (c.journal) ok = ok && PG.journal.has(c.journal);
+        // The satchel can gate a scene: a door that wants the key wants the thing
+        // in his hand, not the memory of having found it.
+        if (c.item) ok = ok && PG.flags.item(c.item);
+        if (c.noItem) ok = ok && !PG.flags.item(c.noItem);
         const target = ok ? c.then : c.else;
         if (target) this.queue.unshift({ goto: target });
         return;
