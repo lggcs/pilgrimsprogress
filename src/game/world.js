@@ -3160,13 +3160,23 @@
       this.drawShadow(ctx, cam);
 
       // A phone has no arrow keys and its screen edge belongs to the browser, so
-      // the way on gets a button: tap it and the dreamer walks out.
+      // the way on gets a mark: tap the door it sits on and the dreamer walks out.
+      // It is a glint, not a panel. The panel was an opaque black tile, and it sat
+      // on the one doorway in the room, so the door the mark exists to point at
+      // was the thing it hid.
       const btn = this.exitButton();
       if (btn) {
         const cx = btn.x + btn.w / 2;
         const cy = btn.y + btn.h / 2;
-        PG.render.panel(btn.x, btn.y, btn.w, btn.h, 'rgba(23,26,38,0.82)', PG.render.C.earth);
-        ctx.fillStyle = PG.render.C.parchment;
+        const pulse = 0.55 + 0.45 * Math.sin(PG.loop.time * 3.4);
+        if (ctx.createRadialGradient) {
+          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 20);
+          g.addColorStop(0, 'rgba(240,207,106,' + (0.2 * pulse).toFixed(3) + ')');
+          g.addColorStop(1, 'rgba(240,207,106,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(cx - 20, cy - 20, 40, 40);
+        }
+        ctx.fillStyle = 'rgba(255,236,160,' + (0.7 + 0.3 * pulse).toFixed(2) + ')';
         for (let i = 0; i < 4; i++) {
           ctx.fillRect(cx - 5 + i, cy - 6 + i, 2, 2);
           ctx.fillRect(cx - 5 + i, cy + 5 - i, 2, 2);
