@@ -29,7 +29,11 @@
     mode: 'stage',
     entry: 'sight',
     onEnter: [
-      { call: function () { PG.world.haltPlayer(); } }
+      // The fiend straddles the way, so the sword comes out of the sheath before a
+      // word is spoken: the man standing in the road is drawn levelled at him, and
+      // the walk he came in on carried it on the hip.
+      { set: 'drawn' },
+      { call: function () { PG.world.dress(); PG.world.haltPlayer(); } }
     ],
     beats: {
       sight: [
@@ -93,13 +97,16 @@
       again: [
         { text: 'Thou art not gone yet. Stand, and answer the King\'s highway.', who: 'christian' },
         { if: { flag: 'apollyonPressed', then: 'pressed' } },
-        { call: function () { PG.battle.start(); } },
+        // The fiend is still in the road: the sword is still out of the sheath.
+        { set: 'drawn' },
+        { call: function () { PG.world.dress(); PG.battle.start(); } },
         { end: true }
       ],
       pressed: [
         { text: 'His sword is in the road where it fell. He picks it up and comes on again.', who: 'narrator' },
         { unset: 'apollyonPressed' },
-        { call: function () { PG.battle.start(); } },
+        { set: 'drawn' },
+        { call: function () { PG.world.dress(); PG.battle.start(); } },
         { end: true }
       ],
       gone: [
@@ -130,8 +137,12 @@
         { text: 'Christian perceiving that, made at him again, saying, Nay, in all these things we are more than conquerors through him that loved us.', who: 'narrator', ref: 'Rom. 8:37' },
         { set: ['apollyonSlain'] },
         { unset: 'apollyonPressed' },
+        // The fiend spreads his wings and goes; the sword goes back in the sheath
+        // with him, and the road carries it on the hip from here to the river.
+        { unset: 'drawn' },
         { call: function () {
           PG.world.actors.forEach(function (a) { if (a.id === 'apollyon') a.hidden = true; });
+          PG.world.dress();
         } },
         { journal: 'a2.apollyon' },
         { goto: 'away' }

@@ -236,15 +236,19 @@
     _figures(ctx) {
       // The duel is fought in the whole armour of God, so it draws the champion: the
       // same man as the soldier on the road, but with the shield of faith up and the
-      // sword drawn. The buttons ask him to catch a dart and to meet a rush, and a
-      // walker in a grey coat can do neither.
-      const ch = PG.assets.img('christian_champion') || PG.assets.img('christian_armoured') ||
-        PG.assets.img('christian_raiment');
+      // sword drawn. It is the profile cell, not the front one: he stands square to
+      // the fiend with the blade levelled at him, because the buttons ask him to
+      // catch a dart and meet a rush, and a man facing the camera with a sword is
+      // posing for a portrait.
+      const ch = PG.assets.img('christian_champion') || PG.assets.img('christian_drawn') ||
+        PG.assets.img('christian_armoured') || PG.assets.img('christian_raiment');
       // A hit shoves Apollyon back a step; a missed answer shoves Christian.
       const push = this.phase === 'struck' && this.good ? 10 : 0;
       const ashift = this.phase === 'struck' && !this.good ? 8 : 0;
       if (ch) {
-        ctx.drawImage(ch, 0, 0, 24, 32, 96 + ashift, GROUND - 96, 72, 96);
+        // Row 2, column 1 of the sheet: the standing profile, which faces right,
+        // the way the dragon stands.
+        ctx.drawImage(ch, 24, 64, 24, 32, 96 + ashift, GROUND - 96, 72, 96);
       }
       // Apollyon is a dragon and is drawn as one: a 48x48 cell from his own strip,
       // two frames of wing beat, at 2x so the body is a body and not a 24x32 man

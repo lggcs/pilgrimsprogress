@@ -1231,24 +1231,55 @@ CHAMPION_HELM_SIDE = [
 SHIELD_FRONT = shield_spans(15, 14, 7, 10, 'T', 'k', 'r')
 SHIELD_SIDE = shield_spans(15, 15, 7, 9, 'T', 'k', 'r')
 
-# The sword in the right hand: raised beside the head in front, held out ahead in
-# profile where the shield covers the grip.
+# The sword in the right hand: raised beside the head in front, and in profile
+# levelled at the fiend -- a blade held up beside the head in a side view is a
+# salute, and the man this figure exists for is answering a rush. The crossguard
+# stands upright at the edge of the coat, the grip sits inside it, and the point
+# runs to the cell's rim, clear of the shield on the arm below.
 SWORD_FRONT = sword_spans(1, 4, 17, 0, 3)
-SWORD_SIDE = sword_spans(20, 3, 14, 18, 23)
+SWORD_SIDE = ([(13, 18, 23, 'y'), (14, 18, 23, 'y')] +
+              [(y, 17, 17, 'o') for y in range(11, 17)] +
+              [(13, 15, 16, 'k'), (14, 15, 16, 'k')] +
+              [(13, 14, 14, 'o'), (14, 14, 14, 'o')])
 
-# The road figure does not raise it. Bunyan gives him the sword last "because a man
-# should carry it in his hand and not on his back", so on the way out of the room it
-# hangs point down at his side: pommel under the fist, the guard above the blade,
-# the tip near the ground. The champion's raised blade stays the difference between
-# a man walking and a man fighting.
-SWORD_CARRY_FRONT = ([(y, 1, 2, 'y') for y in range(20, 29)] +
-                     [(19, 0, 3, 'o')] +
-                     [(y, 1, 2, 'k') for y in range(16, 19)] +
-                     [(15, 1, 2, 'o')])
-SWORD_CARRY_SIDE = ([(y, 21, 22, 'y') for y in range(20, 29)] +
-                    [(19, 20, 23, 'o')] +
-                    [(y, 21, 22, 'k') for y in range(16, 19)] +
-                    [(15, 21, 22, 'o')])
+# The road figure wears it, he does not hold it out. A harness has a belt, and a
+# knight of the armoury's period hangs his sword from it on the left: the hilt comes
+# up over the hipbone where the hand can find it, the scabbard runs down the thigh
+# behind the leg. Drawn in the hand it stood a pixel off the coat with nothing
+# touching it, so the blade read as floating beside him wherever the road turned.
+#
+# `c` is the leather of the scabbard and `d` its shadow, so the two-pixel band reads
+# as a sheath and not a second blade; the gold pommel above the belt and the gold
+# chape at the tip are what mark the ends of it.
+SWORD_BELT_FRONT = ([(19, 16, 17, 'o')] +
+                    [(y, 16, 17, 'k') for y in range(20, 22)] +
+                    [(22, 15, 18, 'o')] +
+                    [(y, 16, 16, 'c') for y in range(23, 30)] +
+                    [(y, 17, 17, 'd') for y in range(23, 30)] +
+                    [(30, 16, 17, 'o')])
+SWORD_BELT_SIDE = ([(19, 6, 7, 'o')] +
+                   [(y, 6, 7, 'k') for y in range(20, 22)] +
+                   [(22, 5, 8, 'o')] +
+                   [(23, 6, 6, 'c'), (23, 7, 7, 'd'),
+                    (24, 5, 5, 'c'), (24, 6, 6, 'd'),
+                    (25, 5, 5, 'c'), (25, 6, 6, 'd'),
+                    (26, 4, 4, 'c'), (26, 5, 5, 'd'),
+                    (27, 4, 4, 'c'), (27, 5, 5, 'd'),
+                    (28, 3, 4, 'o')])
+
+# Out of the sheath: the same man at the moment Apollyon straddles the way. In
+# profile the blade is levelled at the fiend -- the arm out, the crossguard upright
+# and the point reaching the cell's edge -- because a sword held up beside the head
+# in a front view is a salute, and this is the answer to a rush. Seen from the front
+# it is raised at the shoulder, where the walking frames carry the empty belt.
+SWORD_DRAWN_FRONT = ([(y, 3, 4, 'y') for y in range(6, 17)] +
+                     [(17, 2, 6, 'o')] +
+                     [(y, 3, 4, 'k') for y in range(18, 21)] +
+                     [(21, 3, 4, 'o')])
+SWORD_DRAWN_SIDE = ([(18, 18, 23, 'y'), (19, 18, 23, 'y')] +
+                    [(y, 17, 17, 'o') for y in range(17, 21)] +
+                    [(18, 15, 16, 'k'), (19, 15, 16, 'k')] +
+                    [(18, 14, 14, 'o'), (19, 14, 14, 'o')])
 
 
 def mirror(spans):
@@ -1283,21 +1314,52 @@ armour('christian_champion')
 champion('christian_champion')
 
 
-def carry_sword(name):
-    """The road figure with the sword the armoury gave him in his hand."""
+def belt_sword(name):
+    """The road figure with the armoury's sword hung at his left hip."""
     cells = FIGURES[name]['cells']
     for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
         if cells.get(key):
-            cells[key] = stencil(cells[key], SWORD_CARRY_FRONT)
+            cells[key] = stencil(cells[key], SWORD_BELT_FRONT)
     for key in ('side-stand', 'side-step', 'side-face', 'side-step2'):
         if cells.get(key):
-            cells[key] = stencil(cells[key], SWORD_CARRY_SIDE)
+            cells[key] = stencil(cells[key], SWORD_BELT_SIDE)
     for key in ('back-stand', 'back-step', 'back-face', 'back-step2'):
         if cells.get(key):
-            cells[key] = stencil(cells[key], mirror(SWORD_CARRY_FRONT))
+            cells[key] = stencil(cells[key], mirror(SWORD_BELT_FRONT))
 
 
-carry_sword('christian_armoured')
+belt_sword('christian_armoured')
+
+
+def drawn_sword(name):
+    """The same harness at the moment the fiend straddles the way: out of the
+    sheath and levelled. A blank cell is left blank -- the expression cells for the
+    back and the profile are cut empty on purpose, and a blade painted into one of
+    them would be a sword standing in the road with nobody holding it."""
+    cells = FIGURES[name]['cells']
+    empty = blank()
+    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
+        if cells.get(key) and cells[key] != empty:
+            cells[key] = stencil(cells[key], SWORD_DRAWN_FRONT)
+    for key in ('side-stand', 'side-step', 'side-face', 'side-step2'):
+        if cells.get(key) and cells[key] != empty:
+            cells[key] = stencil(cells[key], SWORD_DRAWN_SIDE)
+    for key in ('back-stand', 'back-step', 'back-face', 'back-step2'):
+        if cells.get(key) and cells[key] != empty:
+            cells[key] = stencil(cells[key], mirror(SWORD_DRAWN_FRONT))
+
+
+# The man who meets Apollyon on the road. It is the road figure's body, height and
+# gait under the same plate -- the valley is walked in the harness, not in a duel
+# costume -- and the only difference is that the sword has left the scabbard.
+figure('christian_drawn',
+       skin='#5f3c22', skin2='#94643c', hair='#241a12', hair2='#3d2c1c',
+       tunic='#8d96a6', tunic2='#4d5566', leg='#3a4150', boot='#241a12',
+       sash=22, sash_color='#7a2a2a', faces=[FACE_STEADY],
+       extra_legend={'r': '#a3262b', 'o': '#c9a227', 'y': '#f2ecd2'})
+
+armour('christian_drawn')
+drawn_sword('christian_drawn')
 
 # One of the three Shining Ones who meet him at the cross: a white robe with the
 # light about the head drawn as a gold band above the crown, hands out of the

@@ -628,6 +628,11 @@
     // missing one never means the load has come back, which is what a roll-keyed
     // fallback said every time a zone was jumped into.
     road() {
+      // The sword leaves the sheath for the one meeting the book fights. `drawn` is
+      // the valley's, set when Apollyon straddles the way and put back by the scene
+      // that lays him, so the road before and after carries it on the hip.
+      if (PG.flags.has('armoured') && PG.flags.has('drawn'))
+        return { sprite: 'christian_drawn', speed: 76 };
       if (PG.flags.has('armoured')) return { sprite: 'christian_armoured', speed: 76 };
       if (PG.flags.has('crossed')) return { sprite: 'christian_raiment', speed: 72 };
       return { sprite: 'christian_burden', speed: 56 };
