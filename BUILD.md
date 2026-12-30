@@ -295,7 +295,9 @@ stacked under a roof.
   by, pools, sedge, reeds, the beam and the broken causeway. The road across it
   stays mire, or Help never comes;
 - **Sinai** — a cliff hanging over the road for the whole crossing, crags,
-  boulders and a dead tree;
+  boulders and a dead tree; and, east of the middle of it, the lane to Morality
+  cut along the hillside, the rock leaning over it, the fire at its foot, and
+  Legality's roof above the fire;
 - **the gate** — a coursed wall with a cap course, two posts, and the wicket
   itself, with Goodwill on the road below it;
 - **the cross** — arms, two courses of upright and the footing it stands on, on a
@@ -1320,13 +1322,42 @@ frame, setting `metWiseman` and then `wisemanGone`, and `cast` no longer holds a
 copy of him — a later visit is a road with nobody on it.
 
 The turn itself is a place, not a sentence: once he is gone the screen fades to
-the zone's `mountain` spot (`40*TILE+8, 7*TILE+12` — the shoulder under the crag),
-plays `act1.wiseman.mountain` there with the cliff on screen, and then
-`walkBack()` returns the dreamer to the road three tiles down before
-`act1.wiseman.back` says where he is going. `frameLift` is cleared at the end of
-that scene, so the camera goes back to the road's lift and the next zone opens
-normally. The empty turning keeps one ground trigger (tiles 33–36), flagged
-`sawTurning`, for a dreamer who walks back to it.
+the zone's `mountain` spot, which is the mouth of the lane (`37*TILE+8,
+7*TILE+12`), and nothing is said on arrival. The lane is authored ground — a
+rutted track leaving the road at tile 36 and running east along the hillside,
+with the crag brought down to the lane's own row from tile 60, so the hill hangs
+over the way he walks instead of standing beside it: "that side of it that was
+next the wayside did hang so much over." He walks it himself and is stopped where
+it ends — a two-tile buttress of rock at tiles 66–67, closed from the crag floor
+to the road, with the fire burning at its foot.
+
+Legality's house stands on the ledge beyond the buttress and above the fire:
+roof field, a stack, render walls, two sashes, a shut door at tile 70, on a rock
+footing two rows deep so there is no way up to it from the lane or from the road
+under it. It is drawn because "the first house you come at is his", and the whole
+point of the turning is that he does not come at it.
+
+The mountain scene is a ground trigger now, not a hook on the cut: a band across
+the lane and the bank under it (tiles 64–65, rows 4–9, flagged `sawFire`), a
+stride short of the rock and short of the road, so a man walking east on the road
+two rows below is not stopped by a hill he never climbed. The fire is the zone's,
+not the sentence's: two `pit_fire` strips burn at the buttress from load, and the
+scene only cranks their clock. The lift is the turning's own, 26 — at the road's
+48 the house's roof is cropped by the top of the frame, and at 40 the dreamer's
+feet fall behind the dialogue box.
+
+The scene says Bunyan's {46} in his order — the hill hanging over the wayside, the
+standing still, the burden that "now seemed heavier" — and the flashes last, and
+the choice is the two a man actually has at the foot of a hill: stand still, or go
+back down. The verse that used to be spoken out of the mountain is gone from it:
+"Cursed is every one that continueth not in all things…" is Gal. 3:10, and Bunyan
+gives it to Evangelist's rebuke, out of this same hill, so it is said in
+`act1.evangelist.charge` where he says it. `walkBack()` then returns the dreamer
+to the road three tiles down before `act1.wiseman.back` says where he is going,
+and `frameLift` is cleared at the end of that scene, so the camera goes back to
+the road's lift and the next zone opens normally. The empty turning keeps one
+ground trigger (tiles 33–36), flagged `sawTurning`, for a dreamer who walks back
+to it.
 
 ## Everyone who comes to Christian walks in
 

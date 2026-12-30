@@ -1550,8 +1550,12 @@
       for (let i = 0; i < 8 && this.isSolidPx(x, y); i++) y = m.y + i * 6;
       if (this.isSolidPx(x, y)) return false;
       this.fadeSpot = { x: x, y: y, lift: m.lift != null ? m.lift : 12 };
+      // A zone may use the turning for the ground alone: it sets him down at the
+      // mouth of the way he turned into and lets him walk the rest of it, because
+      // what stops him there is a hill and not a page. Only a zone that hangs a
+      // scene on the turning gets one said on arrival.
       this.fadeThen = () => {
-        this.startScene(m.scene, () => this.walkBack());
+        if (m.scene) this.startScene(m.scene, () => this.walkBack());
       };
       this.fadeDir = 1;
       return true;

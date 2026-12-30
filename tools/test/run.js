@@ -4918,18 +4918,82 @@ async function main() {
     g.flags.has('wisemanGone'),
     gentleman ? 'hidden=' + gentleman.hidden + ' after ' + offFrames + ' frames' : 'no figure');
 
-  // The cut to Sinai: black, the shoulder under the crag, and the words there.
+  // The cut to the lane: black, the way of Morality under the crag, and nobody
+  // talking. What stops him is the hill at the east end of it, not a page on
+  // arrival -- so the scene cannot open here.
   let cutFrames = 0;
-  while ((!g.dlg.active || g.dlg.scene.id !== 'act1.wiseman.mountain') && cutFrames++ < 400) {
-    pumpFrames(1);
-  }
   const mountain = ws.zone.mountain;
-  check('the mountain is cut to at its own foot, not spoken of from the road',
+  while (ws.player.x < mountain.x - 1 && cutFrames++ < 400) pumpFrames(1);
+  const laneRow = Math.floor((ws.player.y - 2) / 16);
+  check('the turning sets him down at the mouth of the lane and says nothing',
+    !g.dlg.active && Math.abs(ws.player.x - mountain.x) < 2 && laneRow === 7 &&
+    ws.frameLift === mountain.lift,
+    (g.dlg.active ? g.dlg.scene.id : 'silent') + ' at ' + ws.player.x.toFixed(0) +
+      ',' + ws.player.y.toFixed(0) + ' row ' + laneRow + ' lift=' + ws.frameLift);
+  check('the lane is a drawn road and not a strip of grass',
+    ws.map.rows[6][40] === '=' && ws.map.rows[7][60] === '-',
+    'row6=' + ws.map.rows[6][40] + ' row7=' + ws.map.rows[7][60]);
+  check('the fire out of the hill is burning before a word is said about it',
+    ['fire_a', 'fire_b'].every((id) => {
+      const a = ws.actors.filter((x) => x.id === id)[0];
+      return !!a && !a.hidden && a.anim > 0;
+    }),
+    ws.actors.filter((a) => a.id.indexOf('fire') === 0).map((a) =>
+      a.id + ':' + (a.hidden ? 'hidden' : 'lit')).join(' '));
+
+  // Legality's house: drawn, on its rock, with a shut door -- and the door is not
+  // reachable from the lane or from the road under it.
+  check('Legality\'s house stands on the ledge beyond the fire',
+    ws.map.rows[6][70] === '`' && ws.map.rows[5][70] === '7' &&
+    ws.map.rows[2][70] === ']',
+    'door=' + ws.map.rows[6][70] + ' head=' + ws.map.rows[5][70] +
+      ' roof=' + ws.map.rows[2][70]);
+  check('the ledge under the house is rock, so he cannot walk up to the door',
+    [7, 8].every((r) => ws.map.solid[70 * 1 + r * ws.map.w] === 1),
+    'row7=' + ws.map.solid[70 + 7 * ws.map.w] + ' row8=' + ws.map.solid[70 + 8 * ws.map.w]);
+
+  // He walks the lane himself and is stopped where the crag hangs over it.
+  g.input.keys.ArrowRight = true;
+  let hillFrames = 0;
+  while (!g.dlg.active && hillFrames++ < 900) pumpFrames(1);
+  g.input.keys.ArrowRight = false;
+  check('the hill speaks where the hill is, at the end of the walked lane',
     g.dlg.active && g.dlg.scene.id === 'act1.wiseman.mountain' &&
     g.dlg.scene.mode === 'inline' &&
-    Math.abs(ws.player.x - mountain.x) < 1 && ws.player.y <= 9 * 16,
+    ws.player.x >= 64 * 16 && ws.player.x < 66 * 16 &&
+    ws.player.y <= 9 * 16,
     g.dlg.active ? g.dlg.scene.id + ' player ' + ws.player.x.toFixed(0) + ',' +
-      ws.player.y.toFixed(0) : 'no scene after ' + cutFrames + ' frames');
+      ws.player.y.toFixed(0) + ' after ' + hillFrames + ' frames' : 'no scene');
+
+  const hillBeats = JSON.stringify(Object.keys(g.dlg.scene.beats).map((k) =>
+    g.dlg.scene.beats[k].map((b) => b.text || '')));
+  // The box sits at y=194. What the scene is about -- the man, the fire under the
+  // rock, and the house's shut door -- has to be above it, or the hill is a voice
+  // coming out from behind a panel.
+  const hillFeet = g.camera.toScreen(ws.player.x, ws.player.y);
+  const hillDoor = g.camera.toScreen(70 * 16 + 8, 6 * 16 + 4);
+  const hillFire = g.camera.toScreen(65 * 16 + 24, 7 * 16 + 4);
+  check('the man, the fire and the shut door are framed above the box',
+    hillFeet.y < 194 && hillFire.y < 194 && hillDoor.y < 194 &&
+    hillDoor.x > 0 && hillDoor.x < 480,
+    'feet=' + hillFeet.y.toFixed(0) + ' fire=' + hillFire.y.toFixed(0) +
+      ' door=' + hillDoor.x.toFixed(0) + ',' + hillDoor.y.toFixed(0));
+  check('the hill says Bunyan\'s own words, and the burden is named heavier',
+    hillBeats.indexOf('did hang so much over') >= 0 &&
+    hillBeats.indexOf('wotted not what to do') >= 0 &&
+    hillBeats.indexOf('seemed heavier') >= 0,
+    hillBeats.slice(0, 120));
+  check('the verse Bunyan gives to the rebuke is not in the hill\'s mouth',
+    hillBeats.indexOf('Cursed is every one') < 0,
+    hillBeats.indexOf('Cursed is every one') < 0 ? 'clean' : 'still on the mountain');
+  check('the fire is out of the hill and on the screen while it burns',
+    hillBeats.indexOf('flashes of fire out of the hill') >= 0 &&
+    ['fire_a', 'fire_b'].every((id) => {
+      const a = ws.actors.filter((x) => x.id === id)[0];
+      return !!a && !a.hidden;
+    }),
+    'beats=' + (hillBeats.indexOf('flashes of fire out of the hill') >= 0) +
+      ' lit=' + ws.actors.filter((a) => a.id.indexOf('fire') === 0 && !a.hidden).length);
 
   playCurrent();
   check('the way back is walked down to the road before he speaks again',

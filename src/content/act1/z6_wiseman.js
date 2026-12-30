@@ -104,41 +104,55 @@
     }
   });
 
-  // The mountain is not a sentence either. He stands at its foot with the crag
-  // over him and the cliff on the screen, and the words come out of the rock.
+  // The hill is not a sentence either. He walks the lane up under the crag and
+  // stops where it overhangs him, with the fire already burning at the foot of
+  // it, and the house he was sent to on the ledge above and nothing between the
+  // two but rock. Bunyan's order is kept: the hill hanging over the wayside, the
+  // standing still, the burden that seems heavier, and the flashes last, because
+  // it is the fear that turns him and not a verse. The verse Bunyan gives the
+  // mountain here is not this one: "Cursed is every one..." is said at Evangelist's
+  // rebuke, out of this same hill, and it stays there.
   PG.content.scene('act1.wiseman.mountain', {
     mode: 'inline',
     entry: 'mountain',
     beats: {
       mountain: [
         { journal: 'a1.mountain' },
-        { text: 'But the hill by the village was steep, and as he drew near it seemed to lean; and the mountain that stands by Legality\u2019s house looked as if it would fall upon his head.', who: 'narrator' },
+        { text: 'Now when he was got hard by the hill, it seemed so high, and also that side of it that was next the wayside did hang so much over,', who: 'narrator' },
+        { text: 'that Christian was afraid to venture further, lest the hill should fall on his head; wherefore there he stood still, and wotted not what to do.', who: 'narrator' },
+        { text: 'Also his burden now seemed heavier to him than while he was in his way.', who: 'narrator' },
+        // The fire is out of the rock, not out of the air: the flames are lit in
+        // the zone and standing at the foot of the overhang, and the scene makes
+        // them jump. A fire kindled here would have been a fire on a bare page.
+        { prop: { id: 'fire_a', anim: 12 } },
+        { prop: { id: 'fire_b', anim: 11 } },
         { sfx: 'bad' },
-        { text: 'And there came words and fire out of the mountain, and the hair of his flesh stood up.', who: 'narrator' },
-        { text: 'Cursed is every one that continueth not in all things which are written in the book of the law to do them. [Gal. 3:10]', who: 'narrator' },
-        { text: 'Christian looked for nothing but death, and began to cry out lamentably; cursing the time in which he met with Mr. Worldly Wiseman, and calling himself a thousand fools.', who: 'narrator' },
-        { goto: 'cry' }
+        { text: 'There came also flashes of fire out of the hill, that made Christian afraid that he should be burned. [Ex. 19:16, 18]', who: 'narrator' },
+        { text: 'Here therefore he sweat and did quake for fear. [Heb. 12:21]', who: 'narrator' },
+        { goto: 'hold' }
       ],
-      cry: [
+      // Two ways to stand at the foot of a hill, and no way up it. The door is
+      // above the fire and the rock is under the door: he is not asked whether to
+      // knock, because in the book he never gets that far.
+      hold: [
         { choice: {
-          prompt: 'The mountain is still there. You are still alive.',
+          prompt: 'The hill leans over the lane, and the fire is between you and the house.',
           options: [
-            { intent: 'answer', say: 'I was a fool. Turn around. Go back to the road.', goto: 'go' },
-            { intent: 'ask', say: 'Is there yet hope for a man who turned aside?', goto: 'hope' },
-            { intent: 'yield', say: 'Sit down in the road and weep.', goto: 'weep' }
+            { intent: 'listen', say: 'Stand still, and look up at it.', goto: 'still' },
+            { intent: 'refuse', say: 'Go back down to the road you left.', goto: 'go' }
           ]
         } }
       ],
-      hope: [
-        { text: 'He asked it of no one, and the mountain did not answer, and the silence was the worst thing that had happened to him all day.', who: 'narrator' },
-        { end: true }
-      ],
-      weep: [
-        { text: 'He wept until his eyes were sore, and then, because the road was still there and his feet still worked, he got up.', who: 'narrator' },
-        { set: 'weptAtHill' },
-        { end: true }
+      still: [
+        { text: 'So he stood still a great while, and the fire did not go out, and the hill did not fall.', who: 'narrator' },
+        { text: 'And the house stood above the fire with its door shut, and it was not a mile off, and he could not come at it.', who: 'narrator' },
+        { goto: 'go' }
       ],
       go: [
+        { text: 'And he began to be sorry that he had taken Mr. Worldly Wiseman\u2019s counsel.', who: 'narrator' },
+        // Back down the lane to the road he left, walked and not cut: the way out
+        // of the turning is the way in, and the back scene is said on the road.
+        { call: function () { PG.world.walkBack(); } },
         { end: true }
       ]
     }
@@ -187,13 +201,47 @@
     ],
     // Sinai stands over the road for the whole crossing -- cliff, crag and loose
     // stone -- because the mountain is the argument. A dead tree at the foot and
-    // a split boulder where the path narrows keep the eye moving.
+    // a split boulder where the path narrows keep the eye moving. Patches paint in
+    // declaration order, so the lane is laid first and the rock that closes it
+    // last, or the crag's foot would be grass again.
     patches: [
       { x: 34, y: 13, rows: ['l'] },
       { x: 64, y: 13, rows: ['k'] },
       { x: 92, y: 13, rows: ['mn'] },
       { x: 118, y: 5, rows: ['qq'] },
-      { x: 150, y: 12, rows: ['l'] }
+      { x: 150, y: 12, rows: ['l'] },
+
+      // The way of Morality, drawn: a rutted lane that leaves the road at x=36
+      // and runs east along the hillside above it. He walks this, so it has to be
+      // a lane and not a stretch of grass he happens to be cutting across -- two
+      // rows of ruts and a turning down onto the road at its west end.
+      { x: 36, y: 6, rows: ['================================'] },  // x 36-67
+      { x: 36, y: 7, rows: ['--------------------------------'] },  // x 36-67
+      { x: 36, y: 8, rows: ['-----'] },                            // the turn off the road
+
+      // "That side of it that was next the wayside did hang so much over": the
+      // rock brought down to the lane's own row east of x=60, so the hill leans
+      // out over the way he is walking instead of standing beside it.
+      { x: 60, y: 4, rows: ['qqqqqqqqq'] },                        // x 60-68
+
+      // Legality's house on the ledge above: roof field, a stack, render walls
+      // with two sashes, and a door. It is drawn though he never comes at it --
+      // "the first house you come at is his" -- because a house he cannot reach
+      // is the whole of what the turning is.
+      { x: 76, y: 1, rows: ['x'] },                                // stack
+      { x: 68, y: 2, rows: [']]]]]]]]]]'] },                      // roof field, x 68-77
+      { x: 68, y: 3, rows: ['{{{{{{{{{{'] },                      // eave
+      { x: 68, y: 4, rows: ['zz_zzzz_zz'] },                      // wall, sashes
+      { x: 68, y: 5, rows: ['zz7zzzz_zz'] },                      // door head at x=70
+      { x: 68, y: 6, rows: ['zz`zzzzzzz'] },                      // door leaf at x=70
+
+      // The rock it stands on and the rock that stops him: a footing under the
+      // whole frontage, so there is no way up to the door from the road, and a
+      // two-tile buttress closing the lane at x=66 with the fire at its foot.
+      { x: 66, y: 7, rows: ['qqqqqqqqqqqqq'] },                    // x 66-78
+      { x: 66, y: 8, rows: ['qqqqqqqqqqqqq'] },
+      { x: 66, y: 5, rows: ['qq'] },
+      { x: 66, y: 6, rows: ['qq'] }
     ],
     start: { x: 40, y: 10 * PG.TILE + 12 },
     // No entry scene: the meeting starts when he has actually crossed the field
@@ -207,16 +255,39 @@
       flag: 'metWiseman',
       gone: 'wisemanGone'
     },
-    // The foot of Sinai: the shoulder above the road, under the crag, where the
-    // cliff fills the top of the frame and the mountain can be seen leaning.
+    // The fire is part of the place, not of the sentence: it burns at the foot of
+    // the buttress for as long as the lane is open, and the mountain scene only
+    // makes it jump. Bunyan's "flashes of fire out of the hill" is the thing that
+    // stops him, so it is on the screen before a word is said about it.
+    cast: [
+      { id: 'fire_a', sprite: 'pit_fire', cellW: 48, cellH: 40,
+        x: 65 * PG.TILE, y: 8 * PG.TILE + 6,
+        block: false, radius: 0, anim: 4, noShadow: true },
+      { id: 'fire_b', sprite: 'pit_fire', cellW: 48, cellH: 40,
+        x: 66 * PG.TILE + 8, y: 7 * PG.TILE + 4,
+        block: false, radius: 0, anim: 3, noShadow: true }
+    ],
+    // The turning itself: he is set down at the mouth of the lane, not at the
+    // foot of the hill, because the walk up it is his and the fire has to be
+    // walked toward. No scene hangs here -- the hill speaks where the hill is.
+    // The lift is its own: at the road's 48 the house's roof is cropped by the top
+    // of the frame, and at 40 the dreamer's feet fall behind the dialogue box. 26
+    // puts the roof field on the first row of the frame and his feet above the box.
     mountain: {
-      x: 40 * PG.TILE + 8, y: 7 * PG.TILE + 12,
-      scene: 'act1.wiseman.mountain',
+      x: 37 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+      lift: 26,
       back: 'act1.wiseman.back'
     },
     exitTo: 'act1.evangelist',
     triggers: [
-      // The turning itself, behind him: a stretch of road that answers once.
+      // The overhang. A band across the lane and the bank under it, a stride short
+      // of the buttress: he stops where the rock leans out over him and the door
+      // is above the fire. The road two rows below runs on to the gate and is not
+      // this band, or a man walking east would be stopped by a hill he never
+      // climbed.
+      { x: 64 * PG.TILE, y: 4 * PG.TILE, w: 2 * PG.TILE, h: 5 * PG.TILE,
+        scene: 'act1.wiseman.mountain', once: 'sawFire' },
+      // The turning itself, behind him: a stretch of ground that answers once.
       { x: 33 * PG.TILE, w: 3 * PG.TILE, scene: 'act1.wiseman.after', once: 'sawTurning' }
     ]
   });

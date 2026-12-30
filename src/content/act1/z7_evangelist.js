@@ -61,7 +61,12 @@
       start: [
         { text: 'Three things, said Evangelist, thou must utterly abhor: his turning thee out of the way; his labouring to make the cross odious to thee; and his setting thy feet in the way that leadeth unto death.', who: 'evangelist' },
         { text: 'Thou camest to Mr. Legality for ease; but no man was ever rid of his burden by him. By the deeds of the law no man living can be rid of his burden.', who: 'evangelist' },
-        { text: 'Evangelist called aloud to the heavens for confirmation; and with that there came words and fire out of the mountain under which poor Christian stood.', who: 'narrator' },
+        // The words out of the mountain are said here, where Bunyan says them,
+        // and not at the turning: Evangelist calls heaven to witness, and the hill
+        // Christian is standing under answers with the verse. The turning is fear
+        // and fire; the verse is the rebuke that follows it.
+        { text: 'Evangelist called aloud to the heavens for confirmation; and with that there came words and fire out of the mountain under which poor Christian stood, that made the hair of his flesh stand up.', who: 'narrator' },
+        { text: 'As many as are of the works of the law are under the curse; for it is written, Cursed is every one that continueth not in all things which are written in the book of the law to do them. [Gal. 3:10]', who: 'narrator' },
         { goto: 'speed' }
       ],
       speed: [
