@@ -652,6 +652,20 @@ async function main() {
     const r = playScene(opening, { pick: 'first' });
     check('opening scene completes: ' + z.id + ' / ' + opening, r.ok, r.error || (r.steps + ' steps'));
     if (!r.ok) break;
+    // A zone's opening may hand off to a page: the gate's sign is spoken where the
+    // man stands and the keeper's questions are a page, and the second is armed by
+    // the first. Only a band that is gated on a flag counts -- a plain band is
+    // walked into, and walking into it is not what this loop is doing.
+    for (let follow = 0; follow < 4; follow++) {
+      const next = (z.triggers || []).filter((tr) => tr.scene && tr.if &&
+        tr.if.every((f) => g.flags.has(f)) && !(tr.once && g.flags.has(tr.once)) &&
+        (!tr.not || !tr.not.some((f) => g.flags.has(f))))[0];
+      if (!next) break;
+      const r2 = playScene(next.scene, { pick: 'first' });
+      check('follow-on scene completes: ' + z.id + ' / ' + next.scene, r2.ok,
+        r2.error || (r2.steps + ' steps'));
+      if (!r2.ok) break;
+    }
   }
   check('walked all twenty-one zones in order', visitedZones.length === 21, visitedZones.join(' > '));
   check('act I sets act1.done', g.flags.has('act1.done'));
@@ -1726,7 +1740,8 @@ async function main() {
   section('the gate under fire');
   // The sign and the knock are not the level's opening narration. Bunyan's gate
   // begins when Christian comes up to it, so nothing is said on the approach.
-  g.state.flags.delete('gateKnocked');
+  ['gateKnocked', 'gateKnocking', 'heardSign', 'enteredGate', 'gateOpened']
+    .forEach((f) => g.state.flags.delete(f));
   g.world.load('act1.gate', { noSave: true });
   if (g.dlg.active) g.dlg.end();
   // The load above builds a new cast, so the archers have to be read off it again.
@@ -1735,18 +1750,11 @@ async function main() {
   check('the road up to the gate is walked in silence, not talked over',
     !g.dlg.active && !g.flags.has('gateKnocked'),
     g.dlg.active ? 'speaking ' + g.dlg.scene.id : 'nobody speaking');
-  g.world.player.x = gateZone.triggers[0].x + 8;
-  g.world.player.y = 10 * g.TILE + 12;
-  g.world.update(1 / 30);
-  // The band is spent by its scene finishing, not by being walked into. A station
-  // whose own opening beat asks whether it has already happened must not be told
-  // so by the walking: the knock's flag is still unset while the knock is spoken.
-  check('and the gate speaks when he comes up to the arch',
-    g.dlg.active && g.dlg.scene.id === 'act1.gate.knock' && !g.flags.has('gateKnocked'),
-    g.dlg.active ? g.dlg.scene.id : 'no scene');
-  if (g.dlg.active) g.dlg.end();
-  check('and the knock spends its band when the scene ends, not before',
-    g.flags.has('gateKnocked'));
+  // Nobody keeps the gate before a hand is put on it: the keeper is behind the shut
+  // leaf, and the leaf is what the knock is for.
+  const keeper = g.world.actors.filter((a) => a.id === 'goodwill')[0];
+  check('and no one stands at the gate before it is knocked on',
+    !!keeper && keeper.hidden, keeper ? 'hidden ' + keeper.hidden : 'no keeper in the cast');
   // The gate is a gate and not an opening: the road comes up to a shut leaf, the
   // leaf is solid, and the sill under it is dressed stone. This is the state he
   // knocks in, and the scene's `open` step is the only thing that changes it.
@@ -1763,15 +1771,104 @@ async function main() {
     g.world.isSolidPx(56 * g.TILE + 8, 11 * g.TILE + 6));
   check('and there is stone over it to be a gate and not a gap',
     g.world.isSolidPx(56 * g.TILE + 8, 7 * g.TILE + 8));
+  // The gatehouse is a building: its stone runs on under the arch to the bottom of
+  // the walkable band, and the castle's wall meets it on the west. Either gap is a
+  // way past the leaf -- down the bank and along the verge, or over the bank and
+  // round the back -- and either way the level ends without the gate being opened.
+  let underSill = true;
+  for (let y = 12 * g.TILE + 4; y < 14 * g.TILE; y += 5) {
+    for (let x = 55 * g.TILE + 4; x < 58 * g.TILE; x += 5) {
+      if (!g.world.isSolidPx(x, y)) underSill = false;
+    }
+  }
+  check('and the gatehouse is stone from the coping to the bottom of the band',
+    underSill, underSill ? 'rows 12-13 dressed' : 'stone is missing under the sill');
+  let flank = true;
+  for (let c = 52; c <= 54; c++) {
+    for (let r = 4; r <= 8; r++) {
+      if (!g.world.isSolidPx(c * g.TILE + 8, r * g.TILE + 8)) flank = false;
+    }
+  }
+  check('and the castle wall meets the gatehouse, so the bank is not a way round it',
+    flank, flank ? 'x 52-54 rows 4-8 shut' : 'a gap between the castle and the gate');
+  // One page machinery, worked by hand: this section has to look at the gate
+  // between two lines of it, and the suite's own `playCurrent` is a long way down.
+  const drive = (until) => {
+    let guard = 0;
+    while (g.dlg.active && !(until && until()) && guard++ < 600) {
+      if (g.dlg.choice) { g.dlg.choose(0); continue; }
+      if (g.dlg.page) { g.dlg.typed = g.dlg.page.text.length; g.dlg.advance(); continue; }
+      if (g.dlg.awaitId) { g.world.update(1 / 30); g.dlg.update(1 / 30); continue; }
+      g.dlg.update(1 / 30);
+    }
+  };
+  const intoTheArch = () => {
+    g.world.player.x = gateZone.triggers[0].x + 8;
+    g.world.player.y = 10 * g.TILE + 12;
+    g.world.update(1 / 30);
+  };
+  intoTheArch();
+  // The sign is read where the man is standing, with the leaf in front of him: an
+  // inline scene over the gate and not a page, so the knock is something seen.
+  check('and the sign over the arch is read where he is standing, not over a page',
+    g.dlg.active && g.dlg.scene.id === 'act1.gate.arrive' && g.dlg.scene.mode === 'inline',
+    g.dlg.active ? g.dlg.scene.id + ' (' + g.dlg.scene.mode + ')' : 'no scene');
+  drive(() => !!g.dlg.choice);
+  check('the sign puts the knock to him, and standing back is a real answer',
+    !!g.dlg.choice && g.dlg.choice.options.length === 2,
+    g.dlg.choice ? g.dlg.choice.options.map((o) => o.intent).join(' / ') : 'no choice');
+  g.dlg.choose(1);
+  drive();
+  check('and standing back leaves the leaf shut and the knock unspent',
+    !g.dlg.active && !g.flags.has('gateKnocking') && !g.flags.has('gateKnocked') &&
+      g.world.isSolidPx(56 * g.TILE + 8, 10 * g.TILE + 12),
+    'knocking ' + g.flags.has('gateKnocking') + ', leaf shut ' +
+      g.world.isSolidPx(56 * g.TILE + 8, 10 * g.TILE + 12));
+  // The band is spent by walking out of it, not by speaking in it: the sign is a
+  // question a man may be asked again, and coming back to the arch asks it.
+  g.world.player.x = gateZone.triggers[0].x - 40;
+  g.world.update(1 / 30);
+  intoTheArch();
+  check('and walking away from the gate puts the sign to him again on his return',
+    g.dlg.active && g.dlg.scene.id === 'act1.gate.arrive',
+    g.dlg.active ? g.dlg.scene.id : 'no scene');
+  drive(() => !!g.dlg.choice);
+  g.dlg.choose(0);
+  drive();
+  check('and knocking is a knock and not a page',
+    !g.dlg.active && g.flags.has('gateKnocking') && !g.flags.has('gateKnocked'),
+    'knocking ' + g.flags.has('gateKnocking') + ', page open ' + g.dlg.active);
+  g.world.update(1 / 30);
+  check('and out of the knock the page opens, with the keeper coming to the door',
+    g.dlg.active && g.dlg.scene.id === 'act1.gate.knock' && g.dlg.scene.mode === 'stage',
+    g.dlg.active ? g.dlg.scene.id + ' (' + g.dlg.scene.mode + ')' : 'no scene');
+  check('and he walks out of the gatehouse to the leaf he keeps',
+    !keeper.hidden && keeper.path.length > 0,
+    'hidden ' + keeper.hidden + ', ' + keeper.path.length + ' steps to walk');
+  drive(() => !!g.dlg.choice);
+  check('and he stops at the leaf, facing the man who knocked',
+    !keeper.path.length && Math.abs(keeper.x - (57 * g.TILE + 8)) < 3 && keeper.flip === true,
+    'x ' + Math.round(keeper.x) + ' (leaf at ' + (57 * g.TILE + 8) + '), facing ' +
+      (keeper.flip ? 'west' : 'east') + ', ' + keeper.path.length + ' steps still to walk');
+  drive();
+  check('and the gate is opened by the keeper, and the man is got in',
+    g.flags.has('gateOpened') && g.flags.has('enteredGate') &&
+      g.flags.has('gateKnocked') && g.flags.has('act1.done'),
+    ['gateOpened', 'enteredGate', 'gateKnocked', 'act1.done']
+      .map((f) => f + ' ' + g.flags.has(f)).join(', '));
   // "I am willing with all my heart" is the leaf changing: Good-will opens it, the
   // tile is stamped, and the road is what is left in its place.
-  g.world.setDoor('gateOpened', true);
   let archClear = true;
   for (let x = 55 * g.TILE + 4; x < 60 * g.TILE; x += 8) {
     if (g.world.isSolidPx(x, 10 * g.TILE + 12)) archClear = false;
   }
   check('and when he opens it the road runs through the gate', archClear,
     archClear ? 'row 10 clear at 55-59' : 'something solid stands in the way');
+  // He goes on ahead to teach the way, and turns when the last step lands: the gate
+  // does not end on a man's back going away from him.
+  check('and the keeper of the gate is not left with his back to the dreamer',
+    Math.abs(keeper.x - (62 * g.TILE + 8)) < 3 && keeper.flip === true,
+    'x ' + Math.round(keeper.x) + ', facing ' + (keeper.flip ? 'west' : 'east'));
   g.world.setDoor('gateOpened', false);
   // Past the gate the way is Bunyan's narrow way, and it is the wall that makes it
   // one: stone above and below, the road's own rows between.
@@ -1806,8 +1903,11 @@ async function main() {
   check('a bowman\'s own wall does not stop his shaft',
     g.arrows.over({ x: bows[0].x, y: bows[0].y }, g.world) &&
     !g.arrows.over({ x: 56 * g.TILE + 8, y: 6 * g.TILE }, g.world));
-  // The knock ends the danger outright: the gate has him, and the flag was set by
-  // the trigger above, so this is the state the player is in when the scene ends.
+  // Knocking is not entering. A man who has knocked and is still standing in the
+  // road is still in the road, and the castle is still shooting at him: the fire
+  // ends when he is got in, and that is the flag the `inside` beat sets.
+  g.world.update(1 / 30);
+  g.state.flags.delete('enteredGate');
   g.health.begin(gateZone);
   g.arrows.clear();
   const knocked = bows[0];
@@ -1816,27 +1916,28 @@ async function main() {
   knocked.fireT = 0;
   knocked.drawT = 0;
   knocked.aim = null;
-  for (let i = 0; i < 150; i++) g.arrows.tick(1 / 60);
-  check('and once he has knocked, no shaft can touch him',
-    g.flags.has('gateKnocked') && g.health.hp === 5 && g.arrows.list.length === 0,
-    g.health.hp + ' hp, ' + g.arrows.list.length + ' shafts, knocked ' + g.flags.has('gateKnocked'));
-  g.state.flags.delete('gateKnocked');
+  for (let i = 0; i < 240 && g.health.hp === 5; i++) g.arrows.tick(1 / 60);
+  check('a man who has knocked and is still in the road is still under fire',
+    g.flags.has('gateKnocking') && !g.flags.has('enteredGate') && g.health.hp < 5,
+    g.health.hp + ' hp, knocking ' + g.flags.has('gateKnocking'));
+  // And got in is the end of it, in the air as well as out of it.
+  g.state.flags.add('enteredGate');
+  g.health.begin(gateZone);
+  g.arrows.clear();
+  g.world.player.x = knocked.x - 60;
+  g.world.player.y = 10 * g.TILE + 12;
+  knocked.fireT = 0;
+  knocked.drawT = 0;
+  knocked.aim = null;
+  for (let i = 0; i < 240; i++) g.arrows.tick(1 / 60);
+  check('and once he is got in, no shaft can touch him',
+    g.health.hp === 5 && g.arrows.list.length === 0,
+    g.health.hp + ' hp, ' + g.arrows.list.length + ' shafts in the air');
+  g.state.flags.delete('enteredGate');
   const paceBow = bows[0];
   const otherBow = bows[1];
   const otherWasHidden = otherBow.hidden;
   otherBow.hidden = true;
-  // Past the arch nobody shoots: the fire is for those coming up to the gate.
-  g.health.begin(gateZone);
-  g.arrows.clear();
-  g.world.player.x = gateZone.fireline + 24;
-  g.world.player.y = 10 * g.TILE + 12;
-  paceBow.fireT = 0;
-  paceBow.drawT = 0;
-  paceBow.aim = null;
-  for (let i = 0; i < 90; i++) g.arrows.tick(1 / 60);
-  check('no shaft follows him through the gate',
-    g.arrows.list.length === 0 && !(paceBow.drawT > 0),
-    g.arrows.list.length + ' shafts in the air');
   // A drawn bow is aimed at a place, and the line of flecks is the warning.
   g.health.begin(gateZone);
   g.arrows.clear();

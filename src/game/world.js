@@ -649,6 +649,10 @@
       if (PG.battle && PG.battle.active) PG.battle.stop();
       this.zone = z;
       this.actors = [];
+      // Which re-enterable bands the dreamer is already standing in. It belongs to
+      // the ground, not to the zone definition, so walking into the gate a second
+      // time in the same session is a fresh approach and not a spent one.
+      this.trigIn = {};
       this.props = (z.props || []).slice();
       // A walk-in belongs to the mire it started in: leaving mid-rescue must not
       // leave a reference that opens the next zone's help scene.
@@ -1050,6 +1054,46 @@
       a.follow = { gap: s.gap == null ? 26 : s.gap };
       if (s.close != null) a.follow.close = s.close;
       return true;
+    },
+
+    // A body a scene has walked somewhere and then forgotten is left facing the
+    // way of his last step, which is his back to the dreamer from the moment he
+    // stops. The gate's keeper comes out to the man knocking and stays at the
+    // leaf; if the order to come out is the whole of it, the level ends on a
+    // man's shoulders. So the order may be marked: he walks, and the turn happens
+    // when the last step lands. `moveActor` is the same walk for the street's own
+    // purposes -- this is the walk that means him to be looking at Christian.
+    walkThenTurn(a, tx, ty) {
+      if (!a) return false;
+      a.hidden = false;
+      a.leaving = false;
+      a.turnBack = true;
+      if (!PG.actor.moveTo(a, tx, ty, this)) {
+        a.path = [];
+        this.facePlayer(a);
+        a.turnBack = false;
+      }
+      return true;
+    },
+
+    // Which way a body stands to be looking at the dreamer: the sprite is flipped
+    // for a leftward face, so he faces left when he is to the east of him.
+    facePlayer(a) {
+      if (!a || !this.player) return false;
+      a.dir = a.x > this.player.x ? 'left' : 'right';
+      a.flip = a.dir === 'left';
+      return true;
+    },
+
+    // The turn at the end of a marked walk. The world has two actor passes -- the
+    // quiet street's, and the one that keeps walking the cast while a scene has the
+    // box open -- and the gate's keeper arrives in the second of them, because it
+    // is the knock that brings him out. So both passes call this, or a man walked
+    // to a mark under a scene stands on it with his back to the dreamer.
+    arriveTurn(a) {
+      if (!a.turnBack || a.path.length) return false;
+      a.turnBack = false;
+      return this.facePlayer(a);
     },
 
     // The fair does not ask. `takeBy` lays the road to a mark, shuts the steering
@@ -1887,6 +1931,7 @@
         // out from under a scene that is talking to him.
         this.actors.forEach((a) => {
           PG.actor.update(a, dt, this);
+          this.arriveTurn(a);
           if (a.anim) a.bobT += dt * a.anim;
         });
         return;
@@ -2009,6 +2054,12 @@
         // a line and turn round (a carriage down the middle of the road).
         if (!this.talking) this.roam(a, dt, p);
         PG.actor.update(a, dt, this);
+        // A body walked to a mark and left there keeps the heading of his last
+        // step, which is his back to the dreamer the moment he stops. A scene that
+        // means him to be looking at Christian marks the walk and the turn happens
+        // on the last step, not on the order: a man who is still walking has not
+        // arrived, and one who has is facing the man he came out for.
+        this.arriveTurn(a);
         // A prop may hold a frame clock of its own. A strip's clock otherwise only
         // turns under a step, so the fair's fire would stand still: it burns with
         // nobody walking in it, and the pyre is lit before the player comes back
@@ -2172,8 +2223,20 @@
         if (tr.if && !tr.if.every((f) => PG.flags.has(f))) continue;
         if (tr.not && tr.not.some((f) => PG.flags.has(f))) continue;
         if (tr.journal && PG.journal.has(tr.journal)) continue;
-        if (p.x < tr.x || p.x > tr.x + (tr.w || T)) continue;
-        if (tr.y !== undefined && (p.y < tr.y || p.y > tr.y + (tr.h || T))) continue;
+        const inside = !(p.x < tr.x || p.x > tr.x + (tr.w || T)) &&
+          !(tr.y !== undefined && (p.y < tr.y || p.y > tr.y + (tr.h || T)));
+        // A band that may be offered again is spent by walking out of it, not by
+        // speaking in it. `once` is the station that has said its one thing; the
+        // sign over the gate is a question a man is free to refuse, so it has to be
+        // put to him each time he comes back to the arch -- and only then, or the
+        // refusal he has just given would be asked again every frame he stands in
+        // it. The state lives on the world and not on the zone: a fresh approach is
+        // a fresh arrival even in the same session.
+        if (tr.reenter) {
+          if (!inside) { this.trigIn[i] = false; continue; }
+          if (this.trigIn[i]) continue;
+          this.trigIn[i] = true;
+        } else if (!inside) continue;
         if (tr.scene) {
           // The band is spent by its scene finishing, not by being walked into.
           // Burning the flag first meant a station whose own opening beat asks
@@ -2279,7 +2342,15 @@
       // Outdoors the far rim is still the way on. Indoors it is not: a wall is a
       // wall, and the only way out is the door, so crossing the room -- or tapping
       // near the edge of a phone screen -- never ends the scene on its own.
-      if (this.zone.kind !== 'interior' && p.x > mapW - 10 && this.zone.exitTo && !this.exitArmed) {
+      // A zone may also say which rows of the rim are the road. Where the book
+      // makes one way and one only -- the gate's narrow way, with a bank above the
+      // wall and a verge below it -- the ground that reaches the rim is not the
+      // same as the way on, and a man who walked the wrong side of the wall must
+      // not be carried to the next level by it.
+      const row = Math.floor(p.y / T);
+      const onRoad = !this.zone.exitRows || this.zone.exitRows.indexOf(row) >= 0;
+      if (this.zone.kind !== 'interior' && p.x > mapW - 10 && this.zone.exitTo &&
+          !this.exitArmed && onRoad) {
         this.exitArmed = true;
         this.fadeDir = 1;
       }

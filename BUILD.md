@@ -595,18 +595,43 @@ piece of plumbing: `src/game/health.js`, which is loaded after `actor.js`.
   re-applies it from the flag, so a dream taken past the gate comes back to an open
   one. A dressed sill crosses the road's south row beneath the leaf, so the stone
   comes down to the way on both sides and an open gate is a threshold, not a hole.
-  Nothing is said on the approach — the zone has no `entry` — and the sign, the
-  knock and the pull are a trigger at the gatehouse: he comes up to the gate,
-  knocks, and is pulled in as he steps in, which is the book's order too.
+  The gatehouse is a wall across the whole band and not a doorway in a fence: the
+  stone runs from the coping above the road down past it to the bottom of the
+  walkable rows, the south wall is carried on from the gate to the rim, and the
+  castle's flank meets it on the west, so there is no verge under the leaf and no
+  bank round its back. Both gaps were walked in play, and either one ended the
+  level without the gate ever being opened.
+- **The sign and the knock are asked where he stands.** Nothing is said on the
+  approach — the zone has no `entry` — and the trigger at the gatehouse opens an
+  `inline` scene: the words over the arch are read with the leaf in front of him,
+  and the answer is a choice between knocking and standing back. The band is
+  `reenter`, spent by walking out of it rather than by speaking in it, so turning
+  away and coming back is asked again. Knocking sets `gateKnocking`; the page that
+  follows — Good-will's questions, the pull, the castle — is armed by that flag and
+  opens on the next frame, because he is still standing in the band. Refusing ends
+  the scene and sets nothing: the leaf stays shut and he must come back and knock
+  like anybody else.
+- **The keeper comes out of the gatehouse and looks at the man who knocked.**
+  Good-will is in the cast from the start with `hidden: true`, and the page's first
+  step walks him from the door to the leaf. The walk is marked with
+  `world.walkThenTurn`, and the turn is taken on the last step — `arriveTurn`, called
+  by both of the world's actor passes, because the keeper arrives under an open
+  scene and only the pass that keeps the cast walking while the box is open ever
+  sees him stop. He ends the interview at the wall's end the same way, and the page
+  waits for him to get there before its last line. A man who stops on the order
+  rather than on the arrival keeps the heading of his last step, which is his back
+  to the dreamer.
 - **Past the gate the way is narrow.** Two courses of wall run east along the
   north side of the way and one along the south, from the gatehouse to the last
   stretch of open road, so the road is a way between walls and not a field with a
-  gate in it. At columns 66-68 a wide lane butts down upon it and runs north to the
-  boundary wall — "there are many ways butt down upon this, and they are crooked
-  and wide" — so what Good-will warns him of is a thing he can walk up and find
-  closed. Good-will himself goes on ahead to the wall's end when the interview
-  ends ("come a little way with me"), so the gate is a gate and not a man standing
-  in the road.
+  gate in it. Out of the zone is the road's own two rows and nothing else:
+  `exitRows` is `[9, 10]`, so the bank above the wall is not a way past the gate
+  either. At columns 66-68 a lane butts down upon the narrow way and climbs to the
+  top of the wall — "there are many ways butt down upon this, and they are
+  crooked and wide" — and it ends at a stile between hedges, where he can look down
+  on the way he must walk and back at the castle. There is no building on it and
+  nothing at the top: it is height, not a road, and walking it as often as he likes
+  is the whole of what it is for.
 - **The road to it is a gauntlet.** The castle stands before the gate, at columns
   40-51 — twelve tiles of curtain wall with a keep over the middle of it, so the
   whole approach from the rim of the zone to the gate is overlooked and there is
@@ -618,10 +643,12 @@ piece of plumbing: `src/game/health.js`, which is loaded after `actor.js`.
   line of flecks runs from the bow to the place it is aimed at, and then a pair of
   shafts straddles that place (`shots: 2, pair: 12`). Stepping off the line is the
   dodge, and standing in it takes both — one pip, because the second falls inside
-  the 1.15 s of invulnerability. `fireline` stops the fire at the arch, and
-  `safeWhen` ends it outright once he has knocked: the gate has him, and no shaft
-  in the air or out of it can touch him again. A fall begins the second attempt at
-  `respawn`, at the mouth of the fire rather than at the rim of the zone.
+  the 1.15 s of invulnerability. `safeWhen` is `enteredGate` and not the knock: the
+  bows are for those coming up to the gate, so a man who knocks and stays in the
+  road is still under them, and the arch — and not the hand on the wood — is what
+  the castle cannot shoot. There is no `fireline` in the zone at all. A fall begins
+  the second attempt at `respawn`, at the mouth of the fire rather than at the rim
+  of the zone.
 - **A castle is behind the road, so its own stone is not in the way.** The
   battlement is six rows of solid map tile that a bowman stands on, and a shaft
   loosed from it would have stuck in the wall a foot from the bow. A zone names
