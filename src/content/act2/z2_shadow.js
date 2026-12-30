@@ -119,9 +119,23 @@
         { text: 'Thirdly, For that he hoped, could he overtake them, to have company by and by. So he went on, and called to him that was before; but he knew not what to answer; for that he also thought to be alone.', who: 'narrator' },
         { set: 'shadowVoice' },
         { journal: 'a2.shadow' },
-        { goto: 'morning' }
-      ],
-      morning: [
+        { end: true }
+      ]
+    }
+  });
+
+  // The morning comes up on a road with nothing left on it. The voice is heard
+  // with the fiends still about him -- that is the whole of the good news in it --
+  // but "by and by the day broke" is Bunyan's own interval of walking on and
+  // calling and getting no answer, and a dawn over the satyr's strip, which runs
+  // to 72 tiles, and the reeds-imp's, which runs to 74, would be a sunrise watched
+  // with a shove still coming. So the psalm ends where it always ended, and the
+  // light is a second station, past the last of them.
+  PG.content.scene('act2.shadow.morning', {
+    mode: 'stage',
+    entry: 'start',
+    beats: {
+      start: [
         // The dark does not end with a cut to daylight: it comes up while the
         // line is spoken, so the road he turns back to look at is already lit.
         { dawn: 2.6 },
@@ -320,7 +334,13 @@
       { x: 14 * PG.TILE, w: 3 * PG.TILE, scene: 'act2.shadow.ditch', once: 'shadowDitch' },
       { x: 41 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.pit', once: 'shadowPit' },
       { x: 52 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.fiends', once: 'shadowFiends' },
-      { x: 70 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.voice', once: 'shadowVoice' }
+      { x: 70 * PG.TILE, w: 6 * PG.TILE, scene: 'act2.shadow.voice', once: 'shadowVoice' },
+      // The morning waits beyond every strip a fiend walks: the satyr's runs to
+      // 72 tiles and the imp in the reeds to 74, and each is drawn wider than his
+      // cell is placed, so 78 is the first road on which the light can come up and
+      // find him alone in it. It is also where the checkpoint for the voice stands,
+      // so a cast-down after the psalm wakes into the dawn instead of missing it.
+      { x: 78 * PG.TILE, w: 4 * PG.TILE, scene: 'act2.shadow.morning', once: 'shadowMorning' }
     ],
     // The three kinds of thing the men coming back out of the valley named: a
     // hobgoblin on the bank, a satyr in the reeds, and a dragon of the pit by the

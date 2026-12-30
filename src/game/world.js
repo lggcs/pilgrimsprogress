@@ -705,7 +705,7 @@
       // Pliable leaves once, at the moment Help draws Christian out. This records
       // that the attempt has been made, so the walk west is not ordered again.
       this.pliableSent = false;
-      this.dawn = (z.mechanic === 'shadow' && PG.flags.has('shadowVoice')) ? 1 : 0;
+      this.dawn = (z.mechanic === 'shadow' && PG.flags.has('shadowMorning')) ? 1 : 0;
       this.dawnOn = false;
       this.dawnSec = 2.4;
       this.splashes = [];
@@ -2614,7 +2614,7 @@
       if (!this.zone || this.zone.mechanic !== 'shadow') return;
       this.shadow = this.shadowDark();
       const dusk = this.dawn > 0 ? this.dawn
-        : (this.zone && PG.flags.has('shadowVoice') ? 0.75 : 0);
+        : (this.zone && PG.flags.has('shadowMorning') ? 0.75 : 0);
       if (!(this.shadow > 0) && dusk <= 0) return;
       const z = (cam && cam.zoom) || 1;
       const lights = this.shadowLights();

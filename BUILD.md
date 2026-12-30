@@ -680,16 +680,19 @@ flag, so a save made in armour reloads in armour.
   of `quag_bubbles`
   (`12×8`, three frames). Fire and bubbles carry `noShadow`: a body's shadow under
   a fire or a patch of water is a hole in the ground.
-- **The morning is a clock.** The voice scene opens with `{ dawn: 2.6 }` — a beat
-  `dialogue.js` hands to `world.startDawn` — and the dark lifts to daylight under
-  the line rather than cutting to it. Walking back in with `shadowVoice` set loads
-  the valley already at daybreak. A cast-down goes back to the last station it got
-  through (`checkpoints` keyed on the four once-flags), not to the rim.
-- The four scenes are the chapter's spine: the two men coming back out with the
-  news, the ditch and the quag and the narrow path, the mouth of hell and
-  All-prayer ("O Lord, I beseech thee, deliver my soul!"), the whisper that sounds
-  like his own voice, the psalm heard ahead of him, and the morning. Act II ends on
-  the morning.
+- **The morning is a clock, and it has a station of its own.** The dawn scene opens
+  with `{ dawn: 2.6 }` — a beat `dialogue.js` hands to `world.startDawn` — and the dark
+  lifts to daylight under the line rather than cutting to it. That station stands past
+  the last thing that can shove him, because the psalm is heard with the fiends still
+  about him and "by and by the day broke" is the walking on in between: a sunrise over
+  the satyr's strip would be a morning he watched with a shove still coming. Walking
+  back in with `shadowMorning` set loads the valley already at daybreak. A cast-down
+  goes back to the last station it got through (`checkpoints` keyed on the once-flags),
+  not to the rim.
+- The five scenes are the chapter's spine: the two men coming back out with the news,
+  the ditch and the quag and the narrow path, the mouth of hell and All-prayer
+  ("O Lord, I beseech thee, deliver my soul!"), the whisper that sounds like his own
+  voice, the psalm heard ahead of him, and the morning. Act II ends on the morning.
 
 ## Health, arrows, and the edge of the road
 

@@ -1851,6 +1851,16 @@ async function main() {
   check('four places light it and the last of them opens the morning',
     ['shadowDitch', 'shadowPit', 'shadowFiends', 'shadowVoice']
       .every((f) => shadow.triggers.some((t) => t.once === f)));
+  // The dawn is its own station and it stands past every strip a fiend walks,
+  // because a morning that comes up over a satyr he has not passed is not the
+  // morning Bunyan's man looked back into: "by and by" is the walking in between.
+  const dawnStation = shadow.triggers.filter((t) => t.once === 'shadowMorning')[0];
+  const fiendReach = (shadow.cast || []).filter((c) => c.touch).reduce((m, c) =>
+    Math.max(m, (c.wander ? c.wander.x1 : c.x) + (c.cellW || g.TILE)), 0);
+  check('and the day breaks only after the last thing that can shove him is passed',
+    !!dawnStation && dawnStation.x > fiendReach,
+    dawnStation ? 'station at ' + (dawnStation.x / g.TILE) + ' tiles, last reach ' +
+      (fiendReach / g.TILE).toFixed(1) : 'no morning station');
   const voice = g.content.get('act2.shadow.voice');
   const voiceText = voice ? Object.keys(voice.beats).reduce((s, b) =>
     s + voice.beats[b].map((st) => st.text || '').join(' '), '') : '';
@@ -2410,14 +2420,14 @@ async function main() {
     g.health.hp + ' hp, ' + g.world.splashes.length + ' splash');
   if (g.dlg.active) g.dlg.end();
 
-  // The morning is a clock, not a cut: the voice scene starts it and the dark
+  // The morning is a clock, not a cut: the dawn station starts it and the dark
   // comes off while the line is read.
   g.flags.reset();
   g.world.load('act2.shadow', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
-  const voiceBeats = g.content.get('act2.shadow.voice').beats.morning;
-  check('the voice scene opens the morning instead of cutting to it',
-    voiceBeats.some((b) => b.dawn > 0), voiceBeats[0] && voiceBeats[0].dawn);
+  const morningBeats = g.content.get('act2.shadow.morning').beats.start;
+  check('the morning station opens the day instead of cutting to it',
+    morningBeats.some((b) => b.dawn > 0), morningBeats[0] && morningBeats[0].dawn);
   g.flags.set('shadowDitch');
   g.flags.set('shadowPit');
   const respawn = g.world.respawnPoint(shadow);
