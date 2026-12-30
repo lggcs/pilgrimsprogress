@@ -1552,7 +1552,7 @@ ORDER = ['front-stand', 'front-step', 'front-face', 'front-step2',
 # loaf, a bottle of wine, a cluster of raisins, and the key called Promise.
 # Sixteen pixels square, because they are listed in the satchel and never worn.
 ITEM_CELL = 16
-ITEM_ORDER = ['roll', 'bread', 'wine', 'raisins', 'key']
+ITEM_ORDER = ['roll', 'bread', 'loaf', 'wine', 'raisins', 'key']
 ITEM_LEGEND = {
     'k': K,           # outline
     'w': '#efe3c8',   # parchment
@@ -1561,6 +1561,9 @@ ITEM_LEGEND = {
     'o': '#a9743a',   # crust
     'c': '#c98f4a',   # crust, lit
     'd': '#6e4a22',   # crust, scored
+    'e': '#9a7d55',   # crust, gone stale
+    'm': '#6b7a52',   # mould
+    'n': '#8d9c6f',   # mould, lit
     'g': '#2f4a24',   # bottle glass
     'l': '#4a6f2e',   # glass, lit
     'v': '#5e1418',   # wine
@@ -1597,9 +1600,32 @@ item('roll', [
     '................',
 ])
 
-# The loaf the neighbour wrapped in a cloth, and the one the companions gave him
-# again at the bottom of the hill.
+# The loaf the goodwife cut into, carried out of the City of Destruction and
+# lost in the Slough. It is drawn stale: the crust gone dry and dull, two blooms
+# of mould on it, a crack through the middle and one side sagged flat, because it
+# is the bread of a city that is not eternal and it does not keep a man alive.
 item('bread', [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.....kkkkkk.....',
+    '...kkeeeeeekk...',
+    '..keeeeeeeeeek..',
+    '.keemmeeeemmeek.',
+    '.kemneeeeeenmek.',
+    '.keeeeeeeeeeeek.',
+    '.keeeeddddeeeek.',
+    '.keeeeeeeemneek.',
+    '..kddddddddddk..',
+    '...kkddddddkk...',
+    '.....kkkkkk.....',
+    '................',
+])
+
+# The loaf the companions gave him at the bottom of the hill: warm, whole, and
+# the only bread in the book that is given on the way.
+item('loaf', [
     '................',
     '................',
     '................',

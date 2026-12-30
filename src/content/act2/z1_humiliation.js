@@ -15,7 +15,7 @@
     beats: {
       start: [
         { text: 'Then I saw in my dream that these good companions, when Christian was gone to the bottom of the hill, gave him a loaf of bread, a bottle of wine, and a cluster of raisins; and then he went on his way.', who: 'narrator' },
-        { give: ['bread', 'wine', 'raisins'] },
+        { give: ['loaf', 'wine', 'raisins'] },
         { journal: 'a2.humiliation' },
         { text: 'The hill lets him down by a long slope, and the road goes on at the bottom of it, between banks that close the sky in.', who: 'narrator' },
         { end: true }

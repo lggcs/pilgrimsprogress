@@ -4669,9 +4669,28 @@ async function main() {
   g.flags.reset();
   if (g.toast) g.toast.queue = [];
   const roster = g.items.roster;
-  check('the satchel carries the five things Bunyan puts in his hand',
-    roster.map((d) => d.id).join(',') === 'roll,bread,wine,raisins,key',
+  check('the satchel carries the five things Bunyan puts in his hand, and the town\'s bread',
+    roster.map((d) => d.id).join(',') === 'roll,bread,loaf,wine,raisins,key',
     roster.map((d) => d.id).join(','));
+  check('the town\'s bread and the way\'s loaf are two things, not one',
+    g.items.def('bread').name === 'The Stale Loaf' &&
+    g.items.def('loaf').name === 'The Loaf');
+  check('the stale loaf carries the word that answers it',
+    /Man shall not live by bread alone/.test(g.items.def('bread').quote) &&
+    /\[Matt\. 4:4\]/.test(g.items.def('bread').quote));
+  check('the way\'s loaf carries the companions\' sentence',
+    /gave him a loaf of bread/.test(g.items.def('loaf').quote));
+  const hillGive = (g.content.get('act2.humiliation.arrive').beats.start || [])
+    .filter((s) => s.give).map((s) => [].concat(s.give))
+    .reduce((a, b) => a.concat(b), []);
+  check('the companions give the way\'s loaf, not the town\'s bread',
+    hillGive.indexOf('loaf') >= 0 && hillGive.indexOf('bread') < 0, hillGive.join(','));
+  check('the mire takes the town\'s bread, and never touches the way\'s loaf',
+    (() => {
+      const taken = (g.content.get('act1.slough.help').beats.bread || [])
+        .filter((s) => s.take).map((s) => s.take);
+      return taken.length === 1 && taken[0] === 'bread';
+    })());
   check('every thing in it has a name, Bunyan\'s line and where it came from',
     roster.every((d) => d.name && d.quote && d.from));
   check('the satchel starts empty', g.items.entries().length === 0);

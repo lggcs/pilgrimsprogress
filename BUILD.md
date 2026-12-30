@@ -380,19 +380,29 @@ in the draper's parlour.
 The road's provision has its own page and its own button. The satchel opens from
 the HUD beside pause and the journal (or **I**) and lists the things Bunyan puts
 in Christian's hand — the roll, the loaf, the bottle of wine, the cluster of
-raisins, and the Key called Promise — in the order the book gives them. Each is a
-16-px sprite from `assets/sprites/items.png`, five cells in one row, drawn from
-`tools/art-specs.py` through the same Pivxel sheet builder as the figures; tapping
-one opens a card with Bunyan's line for it and the place it came from.
+raisins, and the Key called Promise — in the order the book gives them, with the
+bread the goodwife cut for him in front of the loaf, because he carries it out of
+the city before he is ever given anything on the way. Each is a 16-px sprite from
+`assets/sprites/items.png`, six cells in one row, drawn from `tools/art-specs.py`
+through the same Pivxel sheet builder as the figures; tapping one opens a card
+with Bunyan's line for it and the place it came from.
 
+- The two loaves are two things, not one bread re-dressed. `bread` is **The Stale
+  Loaf**: the heel of the goodwife's loaf, drawn with a dry dull crust, two blooms
+  of mould and a crack through it, carrying Matthew 4:4 — *Man shall not live by
+  bread alone* — because the bread of that city does not keep a man alive. It is
+  cut in the kitchen, carried onto the road, and taken by the Slough. `loaf` is
+  **The Loaf**: whole and fresh, given by the companions at the bottom of the
+  hill, and the only bread in the book that is given on the way.
 - A thing taken from him is not deleted from the satchel: it keeps its place,
   greyed, with the line that says what became of it (`{ take: 'bread', lost: … }`).
-  The loaf the Slough takes stays in the list — "The Slough took it out of his
-  coat" — until the companions at the bottom of the hill put bread in his hand
-  again, and the grey comes off. The record is saved with the rest of the run.
+  The town's bread stays in the list for the rest of the run — "The Slough took the
+  stale loaf out of his coat" — and nothing takes the grey off it, because the way's
+  loaf is a different thing in a different cell. The record is saved with the rest
+  of the run.
 - A pickup is announced at the top of the frame, with the thing's own cell from
-  the items sheet, and the announcements queue, because the companions give bread,
-  wine and raisins in one sentence.
+  the items sheet, and the announcements queue, because the companions give the
+  loaf, the wine and the raisins in one sentence.
 - The satchel gates a scene as well as showing one: the castle's three doors and
   the iron-gate lock ask for the `key` item, not for the memory of having found it
   (`if: { noItem: 'key' }` in the scenes, `PG.flags.item('key')` in the lock). A
