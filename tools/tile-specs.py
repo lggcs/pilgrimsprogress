@@ -2555,14 +2555,17 @@ def burnt_ground(seed):
     green burnt out of it. `scorched` is the bank going down into the pit, earth
     burnt through to char; this is the same burning a field off, so the border,
     the bank and the far end are one material with the fire and the fire stays
-    the darkest thing in it."""
+    the darkest thing in it. The char is a quarter of it and no more: at half the
+    cells in ink the ground is darker than the bank it meets, and the rut -- which
+    is the road with the light taken out of it -- comes up lighter than the field
+    he is meant to lose it in."""
     g = blank('s')
     for y in range(16):
         for x in range(16):
             p = pick(x, y, seed)
-            if p > 0.52:
+            if p > 0.72:
                 g[y][x] = 'k'
-            elif p < 0.14:
+            elif p < 0.20:
                 g[y][x] = 'e'
             if pick(x, y, seed + 9) > 0.965:
                 g[y][x] = 'd'
@@ -2570,18 +2573,20 @@ def burnt_ground(seed):
 
 
 def ash_drift(seed):
-    """What a fire leaves where it has passed: grey ash, cooler than the charred
-    earth and the same value, in the same 16-px repeat. It is the ground's other
-    variance, so the bank is char and ash by turns and never one flat black."""
-    g = blank('d')
+    """What a fire leaves where it has passed: grey ash over the charred earth,
+    in the same 16-px repeat. It is the ground's other variance, so the valley is
+    char and ash by turns rather than one flat black -- but it is the *same value*
+    as the char ground, a shade cooler, because two grounds that differ in tone
+    quilt the level into 16-px squares wherever the scatter alternates them."""
+    g = blank('s')
     for y in range(16):
         for x in range(16):
             p = pick(x, y, seed)
-            if p > 0.74:
-                g[y][x] = 't'
-            elif p < 0.24:
+            if p > 0.65:
+                g[y][x] = 'd'
+            elif p < 0.18:
                 g[y][x] = 'k'
-            if pick(x, y, seed + 5) > 0.972:
+            if pick(x, y, seed + 5) > 0.985:
                 g[y][x] = 'w'
     return rows_of(g)
 
