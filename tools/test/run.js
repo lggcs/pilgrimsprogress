@@ -1618,6 +1618,35 @@ async function main() {
   check('and he stands on ground a man can reach',
     !!fiend && !g.world.isSolidPx(fiend.x, fiend.y),
     fiend ? fiend.x + ',' + fiend.y : 'none');
+
+  // His strip is drawn head to the left of the cell, the one strip in the game
+  // that is. Every turn in the world -- a bark, a tap, the resume after a lost
+  // duel -- sets `flip` for a figure whose art faces right, so the dragon has to
+  // be mirrored the other way or he stands with his back to the road he is
+  // straddling.
+  check('the fiend\'s strip is drawn head to the left, and the blit is told so',
+    !!fiend && fiend.facesLeft === true,
+    fiend ? String(fiend.facesLeft) : 'none');
+  const mirror = [];
+  const faceCtx = {
+    save() {}, restore() {},
+    translate() { mirror.push('translate'); },
+    scale(sx) { mirror.push('scale' + sx); },
+    drawImage() {}
+  };
+  g.world.player.x = 69 * g.TILE;
+  g.world.facePlayer(fiend);
+  g.actor.draw(faceCtx, fiend, { x: 0, y: 0, zoom: 2 });
+  check('with the dreamer west of him the fiend is drawn facing the road',
+    fiend.dir === 'left' && fiend.flip === true && mirror.indexOf('scale-1') < 0,
+    fiend.dir + ' flip=' + fiend.flip + ' ' + mirror.join(' '));
+  const flipProbe = g.actor.make({ id: 'flip_probe', sprite: 'christian', x: 0, y: 0 });
+  flipProbe.flip = true;
+  mirror.length = 0;
+  g.actor.draw(faceCtx, flipProbe, { x: 0, y: 0, zoom: 2 });
+  check('and a walking sheet facing west is still mirrored',
+    mirror.indexOf('scale-1') >= 0, mirror.join(' '));
+
   // The meeting opens in the throat, two cells short of the fiend's body, so the
   // walk up to him is played with the dragon filling the road; and the road is
   // shut at his near edge until the duel is won, so a band that has been spent

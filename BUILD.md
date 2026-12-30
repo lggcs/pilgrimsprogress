@@ -750,7 +750,12 @@ piece of plumbing: `src/game/health.js`, which is loaded after `actor.js`.
   2× rather than stretching a 24×32 man four times until the pixels are bricks,
   and `christian_armoured` comes out of the same figure pipeline as every other
   pilgrim: steel raiment, an open helm, pauldrons, and the red cross on the
-  breast, so his walk cycles are the ones the walk code already knows.
+  breast, so his walk cycles are the ones the walk code already knows. His cell is
+  drawn head to the left, the one strip in the game that is: every walking sheet
+  faces right and is mirrored when it faces west, so the dragon's cast entry
+  carries `facesLeft: true` and the blitter mirrors him the other way round. A
+  fiend spoken to, barked at, or come back to after a lost duel therefore still
+  faces the road he is straddling instead of turning his back on it.
 
 
 

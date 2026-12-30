@@ -88,6 +88,13 @@
         // things taller than a person, which is the gig.
         cellW: def.cellW || 0,
         cellH: def.cellH || 0,
+        // A strip's one view is drawn facing right, so `flip` turns it west and
+        // keeps it there. The dragon is drawn head to the left of his cell, the
+        // only strip that is, so for him the flag is the other way round: every
+        // "face the dreamer" in the world sets `flip` for a west-facing figure,
+        // and without this he turned his back on the road the moment a man spoke
+        // to him.
+        facesLeft: !!def.facesLeft,
         wander: def.wander || null,
         patrol: def.patrol || null,
         // A place it has business at, in order, each with the time it stands
@@ -429,7 +436,7 @@
       const sh = h - wade;
       const dy = Math.round((a.y - h - cam.y) * z) + sinkDrop * z - (lift + wadeBob) * z;
       ctx.save();
-      if (a.flip) {
+      if (a.facesLeft ? !a.flip : a.flip) {
         ctx.translate(dx + w * z, dy);
         ctx.scale(-1, 1);
         ctx.drawImage(img, sx, sy, w, sh, 0, 0, w * z, sh * z);

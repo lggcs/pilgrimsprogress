@@ -244,7 +244,14 @@
       // The fiend himself: a dragon with wings like a dragon's and feet like a
       // bear's, drawn from his own 48x48 strip rather than stretched out of a
       // man-sized cell. He faces the way Christian is coming.
+      //
+      // His strip is drawn head to the left of the cell, which is the opposite of
+      // every walking sheet: his `flip` is the turn away from the road, not the
+      // turn into it. Without `facesLeft` he stood with his back to Christian the
+      // moment any of the world's turns -- a bark, a tap, the resume after a lost
+      // duel -- set him facing a man standing west of him.
       { id: 'apollyon', sprite: 'dragon', cellW: 48, cellH: 48, dir: 'left',
+        facesLeft: true,
         x: 72 * PG.TILE + 8, y: 10 * PG.TILE + 14,
         scene: 'act2.humiliation.talk',
         // A won duel is won for good: the fiend does not stand in the road again
