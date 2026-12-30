@@ -804,7 +804,7 @@
           // the duel: 380 ms is a fade, not a promise that the road is still there.
           if (PG.stack.top() !== PG.worldScreen) return;
           if ((PG.book && PG.book.active) || (PG.sacks && PG.sacks.active) ||
-              (PG.battle && PG.battle.active)) return;
+              (PG.battle && PG.battle.active) || (PG.wring && PG.wring.active)) return;
           self.startScene(z.entry);
         }, 380);
       }
@@ -818,7 +818,7 @@
           if (PG.world.zone !== z) return;
           if (PG.stack.top() !== PG.worldScreen) return;
           if ((PG.book && PG.book.active) || (PG.sacks && PG.sacks.active) ||
-              (PG.battle && PG.battle.active)) return;
+              (PG.battle && PG.battle.active) || (PG.wring && PG.wring.active)) return;
           self.greeterArrives(g);
         }, 380);
       }
@@ -1900,6 +1900,12 @@
         PG.battle.update(dt);
         return;
       }
+      // The mangle holds the room while the shirt is in the rollers: the handle
+      // turns under the dreamer's own hand and the road outside waits.
+      if (PG.wring && PG.wring.active) {
+        PG.wring.update(dt);
+        return;
+      }
       // The third lock holds the whole frame while a hand is on it: the key, the
       // pins, and the doubt that pushes back.
       if (PG.lock && PG.lock.active) {
@@ -2650,6 +2656,10 @@
         if (!PG.battle.start()) this.startScene('act2.humiliation.talk');
         return true;
       }
+      if (pr.use === 'wring') {
+        if (!PG.wring.start()) this.startScene('look.linen');
+        return true;
+      }
       if (pr.scene) return this.startScene(pr.scene);
       if (pr.look) return this.startScene('look.' + pr.id);
       return false;
@@ -2914,6 +2924,7 @@
       if (PG.book && PG.book.active) return PG.book.tap(p);
       if (PG.sacks && PG.sacks.active) return PG.sacks.tap(p);
       if (PG.battle && PG.battle.active) return PG.battle.tap(p);
+      if (PG.wring && PG.wring.active) return PG.wring.tap(p);
       if (PG.lock && PG.lock.active) return PG.lock.tap(p);
       // Led by the arm: the road has been laid for him and no tap on the cobbles
       // takes it back. The cage would not be a cage if a thumb could walk out of it.
@@ -3140,6 +3151,7 @@
       if (PG.book && PG.book.active) PG.book.draw(ctx);
       if (PG.sacks && PG.sacks.active) PG.sacks.draw(ctx);
       if (PG.battle && PG.battle.active) PG.battle.draw(ctx);
+      if (PG.wring && PG.wring.active) PG.wring.draw(ctx);
       if (PG.lock && PG.lock.active) PG.lock.draw(ctx);
 
       // The valley's weather, laid over the road and the man on it: a sight pool

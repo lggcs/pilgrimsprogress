@@ -1618,7 +1618,16 @@ then drives the real game loop. It checks:
 - the town's other rooms: a door opens into the washhouse and another into the
   neighbour's kitchen, both authored 26×9 interiors at 2× that return him to their
   own doorstep; the washerwoman stands at her copper on open boards, and the shirt
-  question sets `sawWashhouse` whichever answer is given; the kitchen is the town's
+  question sets `sawWashhouse` whichever answer is given. The washhouse is
+  Civility's shop: she offers to wash the shirt and then puts his own hand on the
+  handle — "I will not do it for you" — so the mangle (`wring.js`) is Legality's
+  counsel in one handle, away with the burden by doing what is right. Tapping the
+  mangle turns the rollers; the drips stop at the fifth turn and the seam gives at
+  the seventh, so `washedShirt` and `tornShirt` are two turns apart, the second of
+  them taken for wanting to be sure of the first, and neither can be reached
+  twice. Both endings are written in the journal (`a1.washhouse`), and the woman at
+  the door changes her charge in the street according to which one he carries out
+  of the washhouse; the kitchen is the town's
   soft argument, not its hard one — the goodwife has heard the news, offers him a
   bed, a loaf and his wife and four children sent for, and turns the draper's jest
   about "bread enough and to spare" into the offer itself, so that each answer
@@ -1713,7 +1722,7 @@ pilgrimsprogress/
   src/core/           util layout loop input assets text render audio save stack
   src/game/           flags journal content camera tilemap nav actor dialogue
                       health minigames/slough minigames/book minigames/sacks
-                      minigames/battle world
+                      minigames/battle minigames/lock minigames/wring world
   src/ui/             ui title hud dialogue-ui journal-ui map-ui settings-ui
                       credits
   src/content/act1/   z1_home … z8_gate z9_parlour z10_hill z11_stable

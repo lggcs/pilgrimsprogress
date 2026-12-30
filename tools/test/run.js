@@ -1385,6 +1385,90 @@ async function main() {
   if (g.dlg.active) g.dlg.end();
   g.flags.reset();
 
+  section('the washhouse');
+  g.world.load('act1.washhouse', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('the washhouse opens on open boards',
+    !g.world.isSolidPx(g.world.player.x, g.world.player.y));
+  const mangle = g.world.props.find((pr) => pr.use === 'wring');
+  check('the mangle is a button the thumb can find',
+    !!mangle && !!mangle.mark && mangle.hit.w >= 32 && mangle.hit.h >= 32,
+    mangle ? mangle.hit.w + 'x' + mangle.hit.h : 'no mangle');
+  check('the mangle stands where he can reach it',
+    !!mangle && !g.world.isSolidPx(mangle.stand.x, mangle.stand.y));
+  const mangleTap = g.camera.toScreen(mangle.mark.x, mangle.mark.y);
+  check('tapping the mangle takes the handle',
+    g.world.tap(mangleTap) === true,
+    g.world.pendingUse ? 'pendingUse ' + g.world.pendingUse.id : 'nothing');
+  let wringTicks = 0;
+  while (!g.wring.active && wringTicks++ < 900) {
+    if (g.dlg.active) g.dlg.end();
+    g.world.update(1 / 30);
+  }
+  check('the mangle opens when he walks up to it', g.wring.active, 'ticks ' + wringTicks);
+  if (g.wring.active) g.wring.stop();
+
+  const wring = g.wring;
+  check('a shirt nobody has wrung can be turned', wring.start() === true && wring.active);
+  for (let k = 0; k < 4; k++) wring.tap({ x: 0, y: 0 });
+  check('four turns leave the cloth still running wet',
+    wring.notch === 4 && wring.state() === 0 && wring.verdict === 0,
+    wring.notch + ' ' + wring.state());
+  wring.tap({ x: 0, y: 0 });
+  check('the fifth turn stops the drips', wring.notch === 5 && wring.state() === 1);
+  wring.update(0.6);
+  check('letting the handle stand lifts the shirt out of the rollers', wring.verdict === 1);
+  wring.update(2);
+  check('a shirt wrung and let stand is a clean shirt',
+    !wring.active && g.flags.has('washedShirt') && !g.flags.has('tornShirt'));
+  check('the clean shirt is the scene that follows the mangle',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.washhouse.washed',
+    g.dlg.scene && g.dlg.scene.id);
+  let washTicks = 0;
+  while (g.dlg.active && washTicks++ < 80) g.dlg.advance();
+  check('the washerwoman and her handle are written in the journal',
+    g.journal.has('a1.washhouse') && !!g.content.getEntry('a1.washhouse'));
+
+  // The trap the room is built on: turning on past the stopping place because a
+  // man who does not trust the cloth wants to be sure of it.
+  g.flags.reset();
+  check('a torn shirt can be had on a fresh run', wring.start() === true);
+  for (let k = 0; k < 7; k++) wring.tap({ x: 0, y: 0 });
+  check('the seventh turn takes the seam out of it',
+    wring.notch === 7 && wring.verdict === -1 && wring.state() === 3,
+    wring.notch + ' ' + wring.verdict);
+  wring.update(2.2);
+  check('over-wringing costs him the shirt',
+    !wring.active && g.flags.has('tornShirt') && !g.flags.has('washedShirt'));
+  check('the tear is the scene that follows the mangle',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.washhouse.torn',
+    g.dlg.scene && g.dlg.scene.id);
+  if (g.dlg.active) g.dlg.end();
+  check('the mangle cannot be turned a third time', wring.start() === false);
+
+  // The mangle has three faces -- cloth running, cloth dry, seam gone -- and the
+  // stub context is what says each of them asks for calls a real canvas has.
+  const wringInk = makeCtx(new StubCanvas(480, 270));
+  g.flags.reset();
+  wring.start();
+  wring.draw(wringInk);
+  for (let k = 0; k < 6; k++) wring.tap({ x: 0, y: 0 });
+  wring.draw(wringInk);
+  wring.tap({ x: 0, y: 0 });
+  wring.draw(wringInk);
+  if (wring.active) wring.stop();
+  g.flags.reset();
+
+  // What the room did to him is read out in the street, by the woman who asked
+  // who would wash his shirt in the first place.
+  const wifeBark = g.content.getZone('act1.street').cast
+    .find((c) => c.id === 'wife_a').bark;
+  check('the street has a charge for a man in a clean shirt',
+    wifeBark.some((b) => b.if && b.if[0] === 'washedShirt'));
+  check('and another for a man who tore his own',
+    wifeBark.some((b) => b.if && b.if[0] === 'tornShirt'));
+  g.flags.reset();
+
   section('the valley of humiliation');
   g.flags.reset();
   g.world.load('act2.humiliation', { silent: true, noSave: true });

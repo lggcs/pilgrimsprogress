@@ -285,6 +285,8 @@
       { id: 'wife_a', sprite: 'street_woman', x: 35 * PG.TILE, y: 7 * PG.TILE + 12,
         scene: 'act1.mock.woman',
         bark: [
+          { say: 'He has a clean shirt on. A clean shirt has no call to go anywhere.', if: ['washedShirt'] },
+          { say: 'He has torn his own shirt in her mangle. He will be home by Sunday.', if: ['tornShirt'] },
           { say: 'I heard it. He answered the draper\u2019s whole room.', if: ['keptSilence'] },
           { say: 'Go on, then. Take your book and go.', if: ['mocked.woman'] },
           { say: 'He says we are all for the fire. Perhaps he is right.', if: ['answeredStreet'] },
