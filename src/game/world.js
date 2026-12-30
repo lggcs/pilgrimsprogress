@@ -421,11 +421,16 @@
       // climbing through green: rock breaking out of the bank above it, flowers
       // and boulders on the ground falling away below. The wall is what makes the
       // climb read as a way and not as a field with a cross dropped in it.
+      //
+      // Its green is plants: 'g' is this zone's sapling and 'i' its wildflower,
+      // declared in the zone because the hill had been dressed out of the signpost
+      // cells and every bank came up in posts with arms on them.
       if (y <= 1) return h < 0.42 ? 'j' : (g < 0.18 ? 'p' : '\\');
       if (y <= 5) {
-        if (g < 0.07) return 'g';
-        if (g < 0.11) return '*';
-        if (g < 0.15) return 'j';
+        if (g < 0.05) return 'g';
+        if (g < 0.11) return 'i';
+        if (g < 0.14) return '*';
+        if (g < 0.18) return 'j';
         return h < 0.5 ? '.' : ',';
       }
       if (y <= 7) {
@@ -436,7 +441,7 @@
       if (y === 8) return 'b';
       if (y <= 11) return h < 0.86 ? '=' : '-';
       if (y === 12) return 'b';
-      if (y === 13) return h < 0.12 ? 'g' : (h < 0.5 ? '.' : ',');
+      if (y === 13) return h < 0.12 ? 'i' : (h < 0.5 ? '.' : ',');
       if (y === 14) return g < 0.12 ? 'o' : (h < 0.5 ? '.' : ',');
       return h < 0.07 ? 'o' : (g < 0.06 ? 'p' : (h < 0.5 ? '.' : ','));
     }
@@ -2381,6 +2386,12 @@
 
     talkTo(a) {
       if (!a) return;
+      // A station that waits on another answers only when its turn has come. The
+      // three who come to him under the crosses speak in the order Bunyan gives
+      // them -- Mark's forgiveness, then the change of raiment, then the mark and
+      // the roll -- so the second will not speak over the first, and a tap on a
+      // man whose turn has not come does nothing at all.
+      if (a.needs && !PG.flags.has(a.needs)) return;
       this.haltPlayer();
       this.player.dir = a.x > this.player.x ? 'right' : 'left';
       a.flip = a.x > this.player.x;
@@ -2414,13 +2425,26 @@
     },
 
     // Three come to him while he stands weeping, and they stand where he can see
-    // them: on the rise, either side of the cross.
+    // them: on the road under the three crosses, each in his own column.
     shiningOnes() {
       this.actors.forEach((a) => {
         if (a.id.indexOf('shining') === 0) {
           a.hidden = false;
           a.dir = 'down';
           a.flip = false;
+        }
+      });
+    },
+
+    // "So they went their way." The three go once, on the line that says they go,
+    // and the page that says it is the one that takes them off the road: nothing
+    // else hides them, so the narration and the empty bank are the same moment.
+    shiningGone() {
+      this.actors.forEach((a) => {
+        if (a.id.indexOf('shining') === 0) {
+          a.hidden = true;
+          a.scene = null;
+          a.needs = null;
         }
       });
     },
@@ -3236,6 +3260,9 @@
           // no mark until the thing he is there to answer is on his friend: then
           // the gold comes up over the one person who can talk him awake.
           if (a.markWhen != null && this.drowse < a.markWhen) return;
+          // A station whose turn has not come is not lit either: the hill's three
+          // Shining Ones stand in a row, and only the next of them wears the gold.
+          if (a.needs && !PG.flags.has(a.needs)) return;
           const near = this.nearness(a.x, a.y - 26);
           if (near > 0) this.drawGuide(ctx, cam, a.x, a.y - 26, near);
         });

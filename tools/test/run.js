@@ -674,6 +674,21 @@ async function main() {
   const rcross = playScene('act1.hill.cross', { pick: 'first' });
   check('the cross scene completes', rcross.ok, rcross.error || (rcross.steps + ' steps'));
   check('act I takes the burden off him at the cross', g.flags.has('crossed'));
+  // Bunyan brings the three one at a time while he stands weeping, so that page
+  // ends at the weeping and the roll is the third one's to give: the first two
+  // speak, and it is still not in his hand.
+  check('the page ends at his weeping, with none of the three yet spoken',
+    !g.flags.has('seenShining1') && !g.flags.item('roll'));
+  const rsh1 = playScene('act1.hill.shining1', { pick: 'first' });
+  check('the first Shining One speaks', rsh1.ok, rsh1.error || (rsh1.steps + ' steps'));
+  check('the first gives his own word and no roll',
+    g.flags.has('seenShining1') && !g.flags.item('roll'));
+  const rsh2 = playScene('act1.hill.shining2', { pick: 'first' });
+  check('the second Shining One speaks', rsh2.ok, rsh2.error || (rsh2.steps + ' steps'));
+  check('the second clothes him and still no roll',
+    g.flags.has('seenShining2') && !g.flags.item('roll'));
+  const rsh3 = playScene('act1.hill.shining3', { pick: 'first' });
+  check('the third Shining One speaks', rsh3.ok, rsh3.error || (rsh3.steps + ' steps'));
   check('act I gives him the roll', g.flags.item('roll'));
   check('journal recorded entries along the way', g.state.journal.length > 0, g.state.journal.length + ' entries');
   const uniqueJournal = new Set(g.state.journal.map((e) => e.id));
@@ -715,6 +730,58 @@ async function main() {
   });
   check('no cross piece is left without the piece above it', crossOrphans === 0,
     crossOrphans + ' orphans');
+
+  // The hill is a green bank, not a row of posts. It had been dressed out of the
+  // two signpost cells, so a screen came up in a post with arms on it every few
+  // paces; its green is two cells of its own now, declared in the zone. And the
+  // three who come to him while he weeps stand on the road under the three
+  // crosses, one to a column, each waiting his turn.
+  const hillLegend = g.world.map.legend;
+  const hillId = (c) => {
+    const d = hillLegend[c];
+    return d && d.t ? d.t[1] * 8 + d.t[0] + 1 : 0;
+  };
+  check('the hill dresses its banks with its own plants',
+    hillId('g') === 88 && hillId('i') === 87, hillId('g') + ' ' + hillId('i'));
+  const hillText = hillRows.join('');
+  const postChars = Object.keys(hillLegend).filter((c) => hillId(c) === 43 || hillId(c) === 44);
+  check('no screen of the hill scatters a signpost',
+    postChars.every((c) => hillText.indexOf(c) < 0), postChars.join(''));
+  check('the hill does put its plants on the bank',
+    hillText.indexOf('g') >= 0 && hillText.indexOf('i') >= 0);
+
+  const shining = g.world.actors.filter((a) => a.id.indexOf('shining') === 0)
+    .sort((a, b) => a.x - b.x);
+  const standCol = (a) => Math.round((a.x - 8) / 16);
+  const standRow = (a) => Math.floor(a.y / 16);
+  const crossCols = crossTops.map((p) => p.x).sort((a, b) => a - b);
+  check('three Shining Ones stand on the hill', shining.length === 3, String(shining.length));
+  check('each stands in a cross\'s own column',
+    shining.map(standCol).join(',') === crossCols.join(','),
+    shining.map(standCol).join(',') + ' at ' + crossCols.join(','));
+  check('each stands on the road under his cross',
+    shining.every((a) => hillAt(standCol(a), standRow(a)) === '=' ||
+      hillAt(standCol(a), standRow(a)) === '-'),
+    shining.map((a) => hillAt(standCol(a), standRow(a))).join(''));
+  check('the second and the third wait for the one before them',
+    shining[1].needs === 'seenShining1' && shining[2].needs === 'seenShining2',
+    shining.map((a) => a.needs).join(','));
+  // A tap out of order does nothing at all: the second will not speak over the
+  // first, so only the next one is worth a tap and only the next one is lit. The
+  // page itself is not opened here -- a scene left running would hold the rest of
+  // the harness -- so the call is recorded instead, and the second tap is the
+  // positive control that the gate is a gate and not a wall.
+  const opened = [];
+  const realStartScene = g.world.startScene;
+  g.world.startScene = function (id) { opened.push(id); return true; };
+  g.flags.clear('seenShining1');
+  g.world.talkTo(shining[1]);
+  g.flags.set('seenShining1');
+  g.world.talkTo(shining[1]);
+  g.world.startScene = realStartScene;
+  check('the second will not speak before the first, and does after',
+    opened.length === 1 && opened[0] === 'act1.hill.shining2', opened.join(','));
+  g.flags.set('seenShining2');
 
   // The Street is the one zone that has to feel inhabited, so the things that
   // make it inhabited are asserted, not assumed: the terrace is brick with doors

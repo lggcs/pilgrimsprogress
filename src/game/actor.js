@@ -82,6 +82,10 @@
         front: def.front || 0,
         scene: def.scene || null,
         look: def.look || null,
+        // A station that waits its turn: the flag that must be set before this
+        // one will speak or be lit. The three under the hill's crosses use it so
+        // they say their words in the order Bunyan gives them.
+        needs: def.needs || null,
         // A creature or a vehicle is a strip: frames laid side by side, feet on
         // the cell's bottom row. `cellW` is what tells the blitter which of the
         // three kinds of image it has been handed; `cellH` is only needed by the

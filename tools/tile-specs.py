@@ -1130,6 +1130,63 @@ def blooms():
     return rows_of(g)
 
 
+# The hill's own green. It was dressed out of the signpost tiles, which stood on
+# a bank as posts with arms and read as little gallows every few paces. A plant
+# is leaves first, so both of these are a head of leaves over a stem, and no
+# straight edge anywhere on them.
+WEED = [
+    '                ',
+    '       F        ',
+    '      FGF       ',
+    '       G        ',
+    '   F   G   F    ',
+    '  FGF  G  FGF   ',
+    '   G   G   G    ',
+    '   G  GGG  G    ',
+    '    G  G  G     ',
+    '    GG G GG     ',
+    '     GGGGG      ',
+    '     DDGDD      ',
+    '       D        ',
+    '                ',
+    '                ',
+    '                ',
+]
+
+SAPLING = [
+    '                ',
+    '      GGGG      ',
+    '    GGGGGGGG    ',
+    '   GGGFFGGGGG   ',
+    '   GGGGGGGGGG   ',
+    '    GGGGGGGG    ',
+    '     DDDDDD     ',
+    '      ssee      ',
+    '      ssee      ',
+    '    GG ee GG    ',
+    '    GG ee GG    ',
+    '      ssee      ',
+    '      ssee      ',
+    '     DDeeDD     ',
+    '      DDDD      ',
+    '                ',
+]
+
+
+def weed():
+    """A wildflower of the verges: one stem, leaves either side of it, and a head
+    of three blooms. It stands in the grass it is drawn over, so a scatter of them
+    has no seam under it."""
+    return over(GRASS_A, WEED)
+
+
+def sapling():
+    """A young tree on the bank: a stem in the kit's trunk browns under a crown of
+    leaves. The crown is what tells it from the posts the hill used to carry -- a
+    stake has no head on it."""
+    return over(GRASS_A, SAPLING)
+
+
 def reeds():
     g = [list(r) for r in MIRE]
     for x, top in ((3, 3), (5, 6), (8, 2), (10, 5), (12, 4), (14, 7)):
@@ -2107,6 +2164,14 @@ FTILES[85] = shop_window()
 FNAMES[86] = 'brick plinth'
 FTILES[86] = plinth()
 
+# The hill's green, 87 and 88: a wildflower and a young tree. The field kit had
+# no wayside plant but the bush, so the hill had been dressed out of the signpost
+# cells and every bank came up in posts. These are the plants it asks for.
+FNAMES[87] = 'weed, wildflower'
+FTILES[87] = weed()
+FNAMES[88] = 'sapling'
+FTILES[88] = sapling()
+
 # The village kit. A street of one brick and one sash is one building; a village
 # is several, so the walls and roofs come in more than one material and the roof
 # is split into a field that tiles in both directions and an eave that is laid
@@ -2287,7 +2352,7 @@ def verify(path, ids=None):
     return diff(path, TILES, NAMES, ids or sorted(TILES))
 
 
-FIELD_IDS = ([1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 87))
+FIELD_IDS = ([1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 89))
              + list(range(89, 106)) + [107, 108, 109, 110, 111, 112])
 
 
