@@ -904,6 +904,27 @@ FACE_SOUR = [
     '........kkkkkkkk........',
 ]
 
+# Talkative: the standing face with nothing redrawn but the mouth -- his is open
+# two rows deep and wider at the top, a man caught in the middle of a sentence,
+# which is the only state Bunyan ever finds him in. Faithful and Hopeful both
+# speak; this is the one face on the sheets that is doing nothing else.
+FACE_TALK = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSmmmmmmSSk......',
+    '......kSSSmmmmSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
 FIGURES = {}
 
 
@@ -1385,6 +1406,18 @@ figure('hopeful',
        skin='#7a4f2e', skin2='#b07a4f', hair='#2a1d14', hair2='#3f2c1e',
        tunic='#8a4b2a', tunic2='#5e2f1a', leg='#45301d', boot='#241a12',
        bearded=True, faces=[FACE_SPEAK])
+
+# Talkative: "a tall man, and something more comely at a distance than at hand".
+# The robe is the tall read on the sheets -- the coat-men's legs stop at the knee,
+# his garment runs to the ankle -- and it is cut in a colour no pilgrim wears, a
+# showy peacock blue with a gold belt and a cream collar, because the one thing a
+# man who has never walked anywhere can do is dress as though he has. The hands are
+# out of the sleeves: he has never in his life made a point without them.
+figure('talkative',
+       skin='#7d5233', skin2='#b3814f', hair='#2a1d14', hair2='#3f2c1e',
+       tunic='#2f6f8c', tunic2='#1d4657', leg='#1d4657', boot='#241a12',
+       body='robed', sash=21, sash_color='#c9a227', hands=True,
+       faces=[FACE_TALK])
 
 # Apollyon: hide in two dark tones with two lighter scale tones, the belly a lit
 # furnace seam, bone horns and claws, pale eyes. The five symbols the human bodies

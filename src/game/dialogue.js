@@ -51,6 +51,9 @@
     fairman: { name: 'A Man of the Fair', sprite: 'street_man' },
     faithful: { name: 'Faithful', sprite: 'faithful' },
     hopeful: { name: 'Hopeful', sprite: 'hopeful' },
+    // The man met on the wilderness road who will not stop talking: no deed in
+    // the book at all, only a mouth, and he leaves by the next turning.
+    talkative: { name: 'Talkative', sprite: 'talkative' },
     hategood: { name: 'Lord Hate-good', sprite: 'hategood' },
     envy: { name: 'Envy', sprite: 'street_man' },
     superstition: { name: 'Superstition', sprite: 'street_man' },
