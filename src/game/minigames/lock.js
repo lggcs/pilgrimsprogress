@@ -35,8 +35,8 @@
     start() {
       if (this.active) return true;
       // A gate already open has no lock to turn, and a man without the key in his
-      // bosom has nothing to put in it.
-      if (PG.flags.has('gateOpen') || !PG.flags.has('hasKey')) return false;
+      // hand has nothing to put in it.
+      if (PG.flags.has('gateOpen') || !PG.flags.item('key')) return false;
       this.active = true;
       this.t = 0;
       this.turn = 0;

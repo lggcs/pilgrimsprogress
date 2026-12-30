@@ -121,7 +121,7 @@
       // Help names the loss and lets the ruin of the bread make the point.
       bread: [
         { text: 'Something came out of the mire with him that did not go in. The loaf she wrapped in a cloth and put in his coat. The cloth is black to the elbow and the bread inside it is water.', who: 'narrator' },
-        { take: 'bread' },
+        { take: 'bread', lost: 'The Slough took it out of his coat.' },
         { text: 'You carried your dinner into the Slough. It has gone the way of the carts, and it will not be the last thing this road takes off you.', who: 'help' },
         { journal: 'a1.steps' },
         { goto: 'thanks' }

@@ -192,12 +192,15 @@
     entry: 'start',
     beats: {
       start: [
-        { if: { flag: 'hasKey', then: 'after' } },
+        { if: { item: 'key', then: 'after' } },
         { if: { not: 'sawBones', then: 'wait' } },
         { text: 'Well, on Saturday, about midnight, they began to pray, and continued in prayer till almost break of day.', who: 'narrator' },
         { text: 'Now a little before it was day, good Christian, as one half amazed, brake out in passionate speech:', who: 'narrator' },
         { text: 'What a fool, quoth he, am I, thus to lie in a stinking Dungeon, when I may as well walk at liberty. I have a Key in my bosom called Promise, that will, I am persuaded, open any Lock in Doubting Castle.', who: 'christian' },
         { text: 'That\'s good news; good Brother pluck it out of thy bosom and try.', who: 'hopeful' },
+        // The key becomes a thing in his hand, and the castle's own flag stays
+        // beside it because the doors, the guide marks and the lock read that.
+        { give: 'key' },
         { set: 'hasKey' },
         { journal: 'a4.key' },
         { end: true }
@@ -221,7 +224,7 @@
     beats: {
       start: [
         { if: { flag: 'castleEscaped', then: 'after' } },
-        { if: { not: 'hasKey', then: 'locked' } },
+        { if: { noItem: 'key', then: 'locked' } },
         { text: 'Then Christian pulled it out of his bosom, and began to try at the Dungeon door, whose bolt (as he turned the Key) gave back, and the door flew open with ease, and Christian and Hopeful both came out.', who: 'narrator' },
         { call: function () { PG.world.setDoor('cellOpen', true); } },
         { text: 'The undercroft is cold and high, with a stair going up into the dark and a lantern on its hook. At the far end is the outward door that leads into the Castle-yard.', who: 'narrator' },
@@ -244,7 +247,7 @@
     entry: 'start',
     beats: {
       start: [
-        { if: { not: 'hasKey', then: 'locked' } },
+        { if: { noItem: 'key', then: 'locked' } },
         { if: { flag: 'outwardOpen', then: 'after' } },
         { text: 'Then he went to the outward door that leads into the Castle-yard, and with his Key opened that door also.', who: 'narrator' },
         { call: function () { PG.world.setDoor('outwardOpen', true); } },
@@ -269,7 +272,7 @@
     entry: 'start',
     beats: {
       start: [
-        { if: { not: 'hasKey', then: 'locked' } },
+        { if: { noItem: 'key', then: 'locked' } },
         { if: { flag: 'gateOpen', then: 'after' } },
         { text: 'After he went to the iron Gate, for that must be opened too, but that Lock went damnable hard, yet the Key did open it.', who: 'narrator' },
         { call: function () { PG.lock.start(); } },
