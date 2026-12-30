@@ -1090,7 +1090,7 @@ def hedge(seed=41):
     return rows_of(g)
 
 
-def drystone(seed=43):
+def drystone(seed=43, ground=None):
     g = blank('d')
     for y in range(16):
         band = (y // 5) % 2
@@ -1100,10 +1100,17 @@ def drystone(seed=43):
                 g[y][x] = 'J'
             elif y % 5 == 0:
                 g[y][x] = 't'
-    for x in range(16):
-        skirt = 13 + (x * 5 + 1) % 3
-        for y in range(skirt, 16):
-            g[y][x] = 'Z' if (x + y) % 3 else 'D'
+    if ground is None:
+        for x in range(16):
+            skirt = 13 + (x * 5 + 1) % 3
+            for y in range(skirt, 16):
+                g[y][x] = 'Z' if (x + y) % 3 else 'D'
+    else:
+        # A wall stands in a place, and its foot is that place's ground. The field
+        # wall's foot is grass; the valley's is what the fire left.
+        for y in range(13, 16):
+            for x in range(16):
+                g[y][x] = ground[y][x]
     return rows_of(g)
 
 
@@ -1688,18 +1695,18 @@ def tomb(part):
     return rows_of(g)
 
 
-def fallen_log(seed=151):
-    g = [list(r) for r in GRASS_A]
+def fallen_log(seed=151, ground=GRASS_A, poke='G', shade='D'):
+    g = [list(r) for r in ground]
     box(g, 5, 11, 0, 15, 'e')
     box(g, 5, 5, 0, 15, 'c')
     box(g, 11, 11, 0, 15, 's')
     box(g, 6, 10, 0, 1, 'n')
     for x in range(16):
         if pick(x, 0, seed) > 0.6:
-            g[6][x] = 'G'
+            g[6][x] = poke
     for x in (3, 8, 12):
         g[8][x] = 'J'
-    box(g, 12, 12, 1, 14, 'D')
+    box(g, 12, 12, 1, 14, shade)
     return rows_of(g)
 
 
@@ -2543,6 +2550,127 @@ def scorched(seed):
     return rows_of(g)
 
 
+def burnt_ground(seed):
+    """The valley's floor away from the flames: the field's own soil with the
+    green burnt out of it. `scorched` is the bank going down into the pit, earth
+    burnt through to char; this is the same burning a field off, so the border,
+    the bank and the far end are one material with the fire and the fire stays
+    the darkest thing in it."""
+    g = blank('s')
+    for y in range(16):
+        for x in range(16):
+            p = pick(x, y, seed)
+            if p > 0.52:
+                g[y][x] = 'k'
+            elif p < 0.14:
+                g[y][x] = 'e'
+            if pick(x, y, seed + 9) > 0.965:
+                g[y][x] = 'd'
+    return rows_of(g)
+
+
+def ash_drift(seed):
+    """What a fire leaves where it has passed: grey ash, cooler than the charred
+    earth and the same value, in the same 16-px repeat. It is the ground's other
+    variance, so the bank is char and ash by turns and never one flat black."""
+    g = blank('d')
+    for y in range(16):
+        for x in range(16):
+            p = pick(x, y, seed)
+            if p > 0.74:
+                g[y][x] = 't'
+            elif p < 0.24:
+                g[y][x] = 'k'
+            if pick(x, y, seed + 5) > 0.972:
+                g[y][x] = 'w'
+    return rows_of(g)
+
+
+BURNT = burnt_ground(41)
+ASH = ash_drift(53)
+
+
+def dead_weed(seed):
+    """The wildflower the field scatters, with nothing left in it: three grey
+    stalks and their seed heads over burnt ground. No bloom and no colour -- the
+    shape of a weed is what a bank has standing on it after the burning."""
+    g = [list(r) for r in BURNT]
+    for x0, top in ((4, 9), (7, 6), (11, 10)):
+        for y in range(top, 15):
+            g[y][x0] = 't' if (y + x0 + seed) % 3 else 'd'
+        g[top][x0] = 'w'
+        g[top - 1][x0] = 'd'
+        lean = 1 if (x0 + seed) % 2 else -1
+        g[top + 1][x0 + lean] = 'd'
+        g[top + 2][x0] = 'd'
+    return rows_of(g)
+
+
+def dead_sapling(seed):
+    """The sapling, dead: a bare stem, four stripped branches and a snapped
+    crown. A small tree and nothing else, which is what a bank keeps of its
+    young trees once the fire has gone over them."""
+    g = [list(r) for r in BURNT]
+    for y in range(3, 15):
+        g[y][8] = 'J' if (y + seed) % 4 else 'k'
+        if y > 6 and pick(y, 8, seed) > 0.7:
+            g[y][9] = 'k'
+    for y, dx in ((5, -1), (7, 1), (9, -1), (11, 1)):
+        for i in range(1, 4):
+            g[y - (i // 2)][8 + dx * i] = 'd' if i < 3 else 't'
+    g[2][8] = 'd'
+    g[3][7] = 'k'
+    return rows_of(g)
+
+
+def dead_thorn(seed):
+    """The bush burnt down to its thorns: a low mound of black branches with a
+    few bone-pale spikes still on it, rooted in the char. It keeps the bulk the
+    living bush gave the bank, and it is solid, because a thorn is a thing a man
+    cannot walk through."""
+    g = [list(r) for r in BURNT]
+    for y in range(7, 14):
+        half = 5 - (y - 7) // 2
+        for x in range(8 - half, 8 + half + 1):
+            if pick(x, y, seed) > 0.28:
+                g[y][x] = 'J'
+    for x, y in ((3, 9), (5, 6), (8, 4), (11, 6), (13, 9), (6, 8), (10, 8)):
+        g[y][x] = 'd'
+        g[y + 1][x] = 'J'
+    for x in range(2, 14):
+        if pick(x, 13, seed + 4) > 0.4:
+            g[13][x] = 'k'
+    return rows_of(g)
+
+
+def dead_reeds(seed):
+    """The mire's reeds with the sap out of them: grey stalks with broken heads,
+    standing in the black water. They keep the clumps the living reeds had, so
+    the quag still reads as reeds standing in water and not as a painted band."""
+    g = [list(r) for r in MIRE]
+    for x0, top in ((3, 5), (5, 3), (9, 6), (12, 4)):
+        for y in range(top, 16):
+            g[y][x0] = 't' if (y + x0) % 4 else 'd'
+        g[top - 1][x0] = 't'
+        g[top + 1][x0 + 1] = 'd'
+        g[top + 3][x0 + 1] = 'd'
+    return rows_of(g)
+
+
+def dead_sedge(seed):
+    """The sedge scorched to its roots: a low grey tuft with the water showing
+    between the blades, so the bed keeps the texture of a marsh that has been
+    burnt over instead of becoming a bare strip of black."""
+    g = [list(r) for r in MIRE]
+    for x0 in (2, 5, 7, 10, 13):
+        h = 2 + int(pick(x0, 0, seed) * 3)
+        for y in range(16 - h, 16):
+            g[y][x0] = 'd' if (y + x0) % 2 else 't'
+            if x0 + 1 < 16 and pick(x0, y, seed + 2) > 0.5:
+                g[y][x0 + 1] = 'd'
+    return rows_of(g)
+
+
 FNAMES[4] = 'lava, molten'
 FTILES[4] = lava(0)
 FNAMES[5] = 'lava, molten 2'
@@ -2553,6 +2681,33 @@ FNAMES[7] = 'lava, crust'
 FTILES[7] = lava_crust(23)
 FNAMES[8] = 'burnt bank'
 FTILES[8] = scorched(37)
+
+# The burnt valley. The hill's own ground is grass, flowers, sapling, weed and
+# bush, and the valley shadows all five in its legend, so nothing green stands
+# in it. Ids 12-16 are the first empty cells of the second atlas row and 27/28
+# the third row's, beside the water frames their plants grew out of.
+FNAMES[12] = 'burnt ground'
+FTILES[12] = BURNT
+FNAMES[13] = 'ash'
+FTILES[13] = ASH
+FNAMES[14] = 'dead weed'
+FTILES[14] = dead_weed(67)
+FNAMES[15] = 'dead sapling'
+FTILES[15] = dead_sapling(71)
+FNAMES[16] = 'burnt thorn'
+FTILES[16] = dead_thorn(79)
+FNAMES[27] = 'dead reeds'
+FTILES[27] = dead_reeds(89)
+FNAMES[28] = 'dead sedge'
+FTILES[28] = dead_sedge(97)
+# The two props the hill stands on its banks. Both used to carry a field of grass
+# inside the tile -- the log's pokes and the wall's skirt -- which is green the
+# moment the ground under them is not a field, so each takes its ground as an
+# argument and the valley hands it its own.
+FNAMES[30] = 'fallen log, burnt'
+FTILES[30] = fallen_log(ground=BURNT, poke='t', shade='k')
+FNAMES[31] = 'drystone wall, burnt'
+FTILES[31] = drystone(ground=BURNT)
 
 
 def shape(tiles, names, tid):
@@ -2608,7 +2763,7 @@ def verify(path, ids=None):
     return diff(path, TILES, NAMES, ids or sorted(TILES))
 
 
-FIELD_IDS = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 17, 18, 19, 20, 25, 26]
+FIELD_IDS = (list(range(1, 29)) + [30, 31]
              + list(range(33, 89))
              + list(range(89, 106)) + [107, 108, 109, 110, 111, 112])
 

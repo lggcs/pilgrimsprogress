@@ -206,10 +206,10 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
   through a stool's legs instead of stopping at a square patch of floor. A piece
   must therefore never stand on a rug cell: its transparent parts would show
   boards through the rug instead;
-- the field tileset is 64 tiles on an 8-column, 128×224 page, ids 1–11, 17–20,
-  25–26, 33–112. The loose ids are the ones painted before there
+- the field tileset is 64 tiles on an 8-column, 128×224 page, ids 1–28, 30–31,
+  33–112. The loose ids are the ones painted before there
   was a spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
-  pixel-exact. It holds six kits:
+  pixel-exact. It holds seven kits:
   - **the street**: a two-tile thatched gable, a plaster wall with a mullioned
     window and a plank door, a plain wall, a two-tile well, a two-tile signpost,
     fence rail and post, hedge, drystone wall, milestone, tree canopy and trunk,
@@ -248,15 +248,30 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
     the right way round: molten ground first, then the black plates that have not
     broken up floating on it, then heat bands that travel a row at a time. Crust
     over a dark seam reads as wet stone, and the first two attempts did exactly
-    that.
+    that;
+  - **the burnt valley** (ids 12–16, 27–28 and 30–31, added when the valley had to
+    stop being the hill with a fire in it): the field's own soil with the green
+    burnt out of it, and the grey ash that falls between it; the hill's wildflower
+    as three grey stalks, its sapling as a bare stem with four stripped branches
+    and a snapped crown, its bush as a low mound of black thorn; the mire's reeds
+    and sedge as their own broken grey stands, so the quag still reads as reeds
+    standing in water. The drystone wall and the fallen log are the hill's, with
+    the two cells that drew grass inside the tile — the wall's skirt and the log's
+    pokes — given the burnt ground instead. Nothing green stands in that valley,
+    and the harness holds it to the list of tiles it may show, because the hill
+    generator is dressed out of grass, clump, hedge, tree, bush, blooms, reeds,
+    sedge, wildflower and sapling, and any char the zone leaves unshadowed comes
+    back as green.
 
 Ground and set pieces are separate cells. Every set piece is composited over
 the exact grass, mire or road it stands on — a hedge's skirt is grass, a stump's
 roots are mud — so a piece never floats on a square patch of a different ground.
 The atlas grew to 128×160 for the field kit, 128×176 for the town and 128×224 for
 the village kit; ids 33–59 were already taken by the cottage, so the bog and the
-mountain continue at 60 and the town takes 76 without moving any id. Ids 87–88
-stay blank so a later kit can grow in between.
+mountain continue at 60 and the town takes 76 without moving any id. The cells
+left loose in the first four rows are where the later kits grew — the fire at
+4–8, the burnt valley at 12–16, 27–28 and 30–31 — so no id ever moved to make
+room.
 
 Every outdoor screen is 30×17 tiles. `tileAt()` in `src/game/world.js` lays the
 bands and a light scatter; every shape with a silhouette is a `patches` entry the

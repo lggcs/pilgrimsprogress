@@ -1789,6 +1789,23 @@ async function main() {
   check('the shadow is its own valley, and the morning leads out of it to the fair',
     shadow.mechanic === 'shadow' && shadow.exitTo === 'act3.vanity',
     shadow.mechanic + ' ' + shadow.exitTo);
+  // Nothing green stands in the valley. These are every tile it may show: the pit
+  // kit (4-8), the road and its rut (9-11), char and the ash between it (12, 13),
+  // the dead plants (14-16), the dead stands in the mire (27, 28), the log and the
+  // wall over burnt ground (30, 31), a flagstone, the churned mud, and the rock the
+  // valley is cut into. Anything else is a field tile -- grass, hedge, tree, bush,
+  // blooms, reeds, sedge, wildflower, sapling -- and the hill that lays this valley
+  // is dressed out of all of them, so a char left unshadowed comes back as green.
+  const BURNT_KIT = [0, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 26, 27, 28,
+    30, 31, 65, 109];
+  const stray = [];
+  for (let i = 0; i < g.world.map.grid.length; i++) {
+    if (BURNT_KIT.indexOf(g.world.map.grid[i]) < 0) stray.push(g.world.map.grid[i]);
+  }
+  check('not one green thing stands in the valley',
+    stray.length === 0,
+    stray.length ? Array.from(new Set(stray)).join(' ') + ' at ' + stray.length + ' cells'
+      : 'char, ash and dead stands');
   // At the mouth of the pit the pinch is no longer rock above the rut: the fire
   // is drawn down to the shoulder and the quag climbs up under it, so the rut is
   // one row wide between two bands that both cost him. Rock that stopped his

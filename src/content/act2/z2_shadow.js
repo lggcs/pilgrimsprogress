@@ -208,11 +208,35 @@
     // the river's, so the fire moves -- 'C' the crust that cools at its edge, 'S'
     // the bank burnt through to char above it, and 'P' the rut in the dark, which is
     // the road with the light taken out of it.
+    //
+    // Nothing green stands in this valley. The hill dresses its banks out of grass,
+    // clump, sapling, wildflower and bush, and every one of those chars is shadowed
+    // here with what the burning left of it: the ground as char or the ash that
+    // falls between it, the clump and the wildflower as dead weed, the sapling as a
+    // bare snag, the bush as a thorn, and the mire's reeds and sedge as their own
+    // grey stands. The snag and the thorn stay solid, because a dead tree and a
+    // thorn are still things a man goes round; the weed is walked through. Two of
+    // these had never been shadowed at all -- 'g' and 'i' were coming up as the
+    // signpost cells, so every bank in the valley carried a post with arms on it.
     legend: {
       'L': { t: [3, 0], frames: [[4, 0], [5, 0]], kind: 0 },
       'C': { t: [6, 0], kind: 0 },
       'S': { t: [7, 0], kind: 0 },
-      'P': { t: [2, 1], kind: 0 }
+      'P': { t: [2, 1], kind: 0 },
+      '.': { t: [3, 1], kind: 0 },
+      ',': { v: [[3, 1], [4, 1]], kind: 0 },
+      '*': { t: [5, 1], kind: 0 },
+      'g': { t: [6, 1], solid: true },
+      'i': { t: [5, 1], kind: 0 },
+      'p': { t: [7, 1], solid: true },
+      'V': { t: [2, 3], kind: 1 },
+      'Y': { t: [3, 3], kind: 1 },
+      // The wall the hill fences its lane with and the log it drops on its banks
+      // are the same stone and the same wood here; only the ground under them is
+      // not a field, so the two cells that draw grass inside their own tile -- the
+      // log's pokes and the wall's skirt -- are the valley's burnt versions.
+      'b': { t: [6, 3], solid: true },
+      'j': { t: [5, 3], solid: true }
     },
     screens: [
       { kind: 'hill', seed: 151 },
