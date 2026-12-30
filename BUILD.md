@@ -625,12 +625,18 @@ flag, so a save made in armour reloads in armour.
   brings the dark back and the same road is lighter after each place than before.
   The dark is not a flat wash: `world.shadowLights` punches a sight pool around the
   dreamer (wider after each place he passes) and around any cast entry that
-  declares a `light` — the pit fire spills warm light into the ring — and the veil
-  is drawn evenodd over those pools with a feathered rim, so the road is seen
-  through a hole rather than tinted. Each light's rim is cut out of every *other*
-  light's pool in the same path: a rim filled on its own paints a dark disc inside
-  a neighbour's lit ground, which is what blacked the dreamer's own glow as he came
-  up to the fire. A fiend carries two gold eye-glints at the
+  declares a `light` — the pit fire spills warm light into the ring. The veil is
+  laid on a layer of its own and the pools are punched out of it one at a time, so
+  the road is seen through a hole rather than tinted. It is not one path with the
+  holes in it: such a path is filled by parity, and a point inside two pools then
+  lies inside an odd number of outlines, so the veil closes over the place where
+  two pools meet — a black disc exactly where the dreamer came up against the
+  fire's light, and a scatter of them at the pit, where four tongues of fire and
+  his own sight all reach the rut. Punched into a layer, each pool takes light out
+  and the removals compose, so two pools can only add light where they cross.
+  `POOL_STOPS` is the shape of a pool — all of the dark taken out at the centre,
+  a soft shoulder past half, nothing at the rim — and the harness reads the same
+  curve back through `world.poolKeep`. A fiend carries two gold eye-glints at the
   pool's edge and burns brighter through its wind-up.
 - **The valley is walked through its own creatures.** The two men on the border
   are cast as `returner_1` / `returner_2` (road-worn travellers, one with a shut

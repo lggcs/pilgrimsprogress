@@ -2305,6 +2305,27 @@ async function main() {
   check('the fire opens the dark around it and the dreamer carries his own pool',
     lights.some((l) => l.glow > 0) && lights.some((l) => !l.glow), lights.length + ' lights');
 
+  // The dark is laid on a layer of its own and the pools are punched out of it.
+  // One path with the holes in it is filled by parity, and a point inside two
+  // pools then lies inside an odd number of outlines: the veil closes over the
+  // place where two pools meet, which is the black circles he saw coming up to
+  // the mouth of hell, where four tongues of fire and his own sight all reach
+  // the rut. `poolKeep` is that veil as arithmetic -- what is left of the dark.
+  check('the dark is laid on a layer of its own, not on the frame',
+    typeof g.world.veilLayer === 'function',
+    typeof g.world.veilLayer);
+  const dreamer = { x: 45 * g.TILE + 8, y: 10 * g.TILE + 14, r: 47 };
+  const blaze = { x: 48 * g.TILE + 8, y: 9 * g.TILE + 12, r: 58 };
+  const midX = (dreamer.x + blaze.x) / 2;
+  const midY = (dreamer.y + blaze.y) / 2;
+  const his = g.world.poolKeep(midX, midY, [dreamer]);
+  const fires = g.world.poolKeep(midX, midY, [blaze]);
+  const both = g.world.poolKeep(midX, midY, [dreamer, blaze]);
+  check('two pools meeting leave more light than either alone, not a black disc',
+    both < his && both < fires && g.world.poolKeep(dreamer.x, dreamer.y, [dreamer, blaze]) < 0.02,
+    'his ' + his.toFixed(3) + ', the fire\'s ' + fires.toFixed(3) + ', both ' + both.toFixed(3) +
+    ', at his feet ' + g.world.poolKeep(dreamer.x, dreamer.y, [dreamer, blaze]).toFixed(3));
+
   // The shove has a wind-up: a fiend at his shoulder draws back before it
   // lands, so there is a moment to step out of it. The stretch is chosen off
   // the station triggers, so a scene does not stand the test up mid-lunge.

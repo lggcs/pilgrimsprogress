@@ -9,6 +9,12 @@
   const STONE = { cw: 6, ch: 6, frames: 4 };
   const STONE_HIT = { cw: 10, ch: 8, frames: 3 };
 
+  // What a pool of sight takes out of the dark, as distance from its centre over
+  // its radius: all of it at the centre, a soft shoulder past half, nothing at
+  // the rim. The veil is drawn with this curve and the harness reads it back with
+  // `poolKeep`, so the shape of a pool is one number in one place.
+  const POOL_STOPS = [[0, 1], [0.55, 0.72], [1, 0]];
+
   const LEGEND = {
     ' ': { solid: true },
     '.': { t: [0, 0], kind: 0 },
@@ -2559,6 +2565,51 @@
       return out;
     },
 
+    // The veil the dark lays over the level, with a pool punched out of it for
+    // every light. It cannot be one path with holes in it: even-odd counts
+    // crossings over the whole path, so a point inside the veil and inside two
+    // pools is inside an odd number of outlines and gets filled with pitch -- a
+    // black disc exactly where two pools meet. Four tongues of fire and his own
+    // sight all reach the rut at once, so the mouth of the pit was a scatter of
+    // black circles, and walking into the fire's light turned his own pool black.
+    // Laid on a layer and punched one pool at a time, each pool takes light out
+    // of the veil and the removals compose: two pools can only add light where
+    // they cross, never cut a hole in each other.
+    veilLayer() {
+      if (!this._veil || this._veil.width !== PG.W || this._veil.height !== PG.H) {
+        const cv = document.createElement('canvas');
+        cv.width = PG.W;
+        cv.height = PG.H;
+        this._veil = cv;
+        this._veilCtx = cv.getContext('2d');
+      }
+      return this._veilCtx;
+    },
+
+    // What is left of the veil at a point once the pools have taken their share.
+    // Each pool removes light along `POOL_STOPS` and the removals compose, so a
+    // place lit by two pools keeps less dark than by either one. It is the veil as
+    // arithmetic, for the harness: a parity fill would answer 1 -- filled, the far
+    // side of the hole -- at exactly the spot where two pools meet.
+    poolKeep(x, y, lights) {
+      let keep = 1;
+      (lights || []).forEach((l) => {
+        const d = Math.hypot(x - l.x, y - l.y) / (l.r || 1);
+        if (d >= 1) return;
+        for (let i = 0; i < POOL_STOPS.length - 1; i++) {
+          const d0 = POOL_STOPS[i][0];
+          const v0 = POOL_STOPS[i][1];
+          const d1 = POOL_STOPS[i + 1][0];
+          const v1 = POOL_STOPS[i + 1][1];
+          if (d <= d1) {
+            keep *= 1 - (v0 + (v1 - v0) * ((d - d0) / (d1 - d0)));
+            return;
+          }
+        }
+      });
+      return keep;
+    },
+
     drawShadow(ctx, cam) {
       if (!this.zone || this.zone.mechanic !== 'shadow') return;
       this.shadow = this.shadowDark();
@@ -2569,49 +2620,39 @@
       const lights = this.shadowLights();
       const a = Math.min(0.9, this.shadow + Math.sin(PG.loop.time * 5.3) * 0.012);
       if (a > 0.002) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, PG.W, PG.H);
+        const vc = this.veilLayer();
+        vc.setTransform(1, 0, 0, 1, 0, 0);
+        vc.globalAlpha = 1;
+        vc.globalCompositeOperation = 'source-over';
+        vc.clearRect(0, 0, PG.W, PG.H);
+        vc.fillStyle = 'rgba(6,5,9,' + a.toFixed(3) + ')';
+        vc.fillRect(0, 0, PG.W, PG.H);
+        // A pool lifts the veil from nothing at its rim to all of it at the
+        // centre, so it has a soft edge, and the inner half is the sight he can
+        // walk by. Where a pool takes out what a neighbour already took out there
+        // is simply nothing left to take.
+        vc.globalCompositeOperation = 'destination-out';
         lights.forEach((l) => {
           const sx = (l.x - cam.x) * z;
           const sy = (l.y - cam.y) * z;
           const r = l.r * z;
           if (sx + r < 0 || sx - r > PG.W || sy + r < 0 || sy - r > PG.H) return;
-          ctx.moveTo(sx + r, sy);
-          ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        });
-        ctx.fillStyle = 'rgba(6,5,9,' + a.toFixed(3) + ')';
-        ctx.fill('evenodd');
-        // Feather the hole edges back into the dark so each pool has a soft rim.
-        // A rim is cut out of every other light's pool: two lights standing close
-        // -- the dreamer's own sight and the mouth of hell -- used to stamp a disc
-        // of dark across each other's hole, so his glow went black in his face as
-        // he came up to the fire. Even-odd here means "this light's ring, less the
-        // other lights' holes", and the union of the pools stays lit.
-        lights.forEach((l) => {
-          const sx = (l.x - cam.x) * z;
-          const sy = (l.y - cam.y) * z;
-          const r = l.r * z;
-          if (sx + r < 0 || sx - r > PG.W || sy + r < 0 || sy - r > PG.H) return;
-          if (ctx.createRadialGradient) {
-            const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
-            g.addColorStop(0, 'rgba(6,5,9,0)');
-            g.addColorStop(0.55, 'rgba(6,5,9,' + (a * 0.28).toFixed(3) + ')');
-            g.addColorStop(1, 'rgba(6,5,9,' + a.toFixed(3) + ')');
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.arc(sx, sy, r, 0, Math.PI * 2);
-            lights.forEach((o) => {
-              if (o === l) return;
-              const ox = (o.x - cam.x) * z;
-              const oy = (o.y - cam.y) * z;
-              const or = o.r * z;
-              ctx.moveTo(ox + or, oy);
-              ctx.arc(ox, oy, or, 0, Math.PI * 2);
+          vc.beginPath();
+          vc.arc(sx, sy, r, 0, Math.PI * 2);
+          if (vc.createRadialGradient) {
+            const g = vc.createRadialGradient(sx, sy, 0, sx, sy, r);
+            POOL_STOPS.forEach((s) => {
+              g.addColorStop(s[0], 'rgba(0,0,0,' + s[1] + ')');
             });
-            ctx.fill('evenodd');
+            vc.fillStyle = g;
+          } else {
+            vc.fillStyle = 'rgba(0,0,0,1)';
           }
+          vc.fill();
         });
+        vc.globalCompositeOperation = 'source-over';
+        ctx.drawImage(this._veil, 0, 0);
+        ctx.save();
         // Warm light spills out of a lit prop into the dark around the hole.
         lights.forEach((l) => {
           if (!l.glow) return;
