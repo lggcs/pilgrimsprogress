@@ -1396,6 +1396,19 @@ async function main() {
     mangle ? mangle.hit.w + 'x' + mangle.hit.h : 'no mangle');
   check('the mangle stands where he can reach it',
     !!mangle && !g.world.isSolidPx(mangle.stand.x, mangle.stand.y));
+  // A prop is never drawn by itself: its art is whatever tile it stands on. The
+  // mangle used to stand on plain boards, so the room's one button was a gold
+  // mark over bare floor. Its cell must be the mangle tile, and that tile must be
+  // a cell of its own rather than the floor every other room is made of.
+  const mCol = Math.floor(mangle.x / g.TILE);
+  const mRowY = Math.floor(mangle.y / g.TILE);
+  const mCell = g.world.map.grid[mRowY * g.world.map.w + mCol];
+  const mTile = g.world.zone.legend.M.t;
+  const boards = g.world.map.grid[mRowY * g.world.map.w + 6];
+  check('the mangle stands on its own tile, not on bare boards',
+    !!mangle && g.world.map.rows[mRowY][mCol] === 'M' &&
+      mCell === mTile[1] * 8 + mTile[0] + 1 && mCell !== boards,
+    'cell ' + mCell + ', boards ' + boards);
   const mangleTap = g.camera.toScreen(mangle.mark.x, mangle.mark.y);
   check('tapping the mangle takes the handle',
     g.world.tap(mangleTap) === true,

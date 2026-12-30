@@ -145,13 +145,13 @@
   //
   //   W ceiling  f plaster  + wainscot  > boards  r wet floor  R window
   //   N n door  p shelf  g peg and linen  o barrel  c coffer  t copper  i pail
-  //   u stool
+  //   u stool  M mangle
   const WASH = [
     'WWWWWWWWWWWWW',
     'fffffffRfffff',
     '+++++++++++++',
     '>>>>>>>>>>>>>',
-    '>>t>>>>>>>>>g',
+    '>>tM>>>>>>>>g',
     '>>>>>>>o>>>>>',
     '>>>>i>>>>c>>>',
     '>>>>>>>>>>>>>',
@@ -197,7 +197,12 @@
       'o': { t: [1, 5], solid: true },
       't': { t: [5, 5], solid: true },
       'i': { t: [7, 5], solid: true },
-      'u': { t: [7, 4], solid: true }
+      'u': { t: [7, 4], solid: true },
+      // Row 7 of the atlas is the mangle's own cell, added for this room: the
+      // whole scene turns on a machine, and a machine has to be drawn. Every
+      // cell above row 7 was already spoken for by another zone, which is why
+      // the atlas page grew to make room for it.
+      'M': { t: [0, 7], solid: true }
     },
     rows: WASH.map(function (line, y) { return line + DRY[y]; }),
     start: { x: 6 * PG.TILE + 8, y: 4 * PG.TILE + 14 },

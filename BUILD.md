@@ -192,7 +192,7 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
 
 ### Tiles
 
-- the interior tileset is 56 tiles on an 8-column, 128×112 page: ceiling beams,
+- the interior tileset is 57 tiles on an 8-column, 128×128 page: ceiling beams,
   plaster, wainscot, a mullioned window, plank floor and rug, and a cottage kit — a
   two-tile door, a chimney breast with its mantel, a two-tile firebox with the
   hearth stone, a 32×32 bed, the table with the book open on it, a stool, a
@@ -1734,7 +1734,7 @@ pilgrimsprogress/
   src/content/act6/   z1_river z2_city
   src/main.js         boot, screens, update/draw routing
   assets/             font.png, tiles_field.png (128×224), tiles_fair.png
-                      (128×80), tiles_interior.png (128×112), tiles_castle.png
+                      (128×80), tiles_interior.png (128×128), tiles_castle.png
                       (128×112), sprites/*.png
                       (twenty-three 96x96 figure sheets, a
                       dog, a cat, a hen, a two-frame sheep, an 80x48 gig, a 16x24

@@ -615,7 +615,8 @@ def candle_tile(state):
 
 # ------------------------------------------------------------------ kit ----
 # ids follow the atlas addressing above: row 3 is 25..32, row 4 is 33..40,
-# row 5 is 41..48, row 6 is 49..56.
+# row 5 is 41..48, row 6 is 49..56, and row 7 is 57..64 -- of which only 57, the
+# mangle, is spoken for.
 
 NAMES[19] = 'floor plank'
 TILES[19] = FLOOR
@@ -689,6 +690,32 @@ NAMES[55] = 'candle, guttering'
 TILES[55] = candle_tile(1)
 NAMES[56] = 'candle, snuffed'
 TILES[56] = candle_tile(0)
+
+# The washhouse mangle. Two rollers in an open frame, the shirt pinched in the
+# bite between them and hanging out below, and a crank on the right-hand post --
+# the handle the washer puts the dreamer's own hand on. It is the only tile past
+# 56, and it opens row 7 because every cell above it was spoken for by a zone.
+MANGLE = over(bg_floor(), [
+    ' ' * 16,
+    '  ' + 's' * 10 + '    ',
+    '  s' + 'e' * 8 + 's' + '    ',
+    '  s' + ' ' * 8 + 's' + '    ',
+    '  s' + ' tttttt ' + 's' + '    ',
+    '  s' + ' wwwwww ' + 's' + '  n ',
+    '  s' + ' tttttt ' + 's' + 'cn  ',
+    '  s' + ' llllll ' + 's' + ' n  ',
+    '  s' + ' llllll ' + 's' + '    ',
+    '  s' + ' tttttt ' + 's' + '    ',
+    '  s' + ' wwwwww ' + 's' + '    ',
+    '  s' + ' tttttt ' + 's' + '    ',
+    '  s' + '  llll  ' + 's' + '    ',
+    '  ' + 's' * 10 + '    ',
+    '  e' + ' ' * 8 + 'e' + '    ',
+    '  s' + ' ' * 8 + 's' + '    ',
+], 'mangle')
+
+NAMES[57] = 'mangle'
+TILES[57] = MANGLE
 
 
 # ------------------------------------------------------------------ field --
