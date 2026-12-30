@@ -105,8 +105,8 @@ class Client:
 
 def build(client, specs, name, out_path):
     legend, rows = specs.sheet_rows(name)
-    client.call('create_canvas', {'width': specs.SHEET_W, 'height': specs.SHEET_H,
-                                  'bg_color': 'transparent'})
+    w, h = specs.dims(name)
+    client.call('create_canvas', {'width': w, 'height': h, 'bg_color': 'transparent'})
     client.call('draw_map', {'rows': rows, 'legend': legend, 'x': 0, 'y': 0})
     client.call('export_png', {'path': out_path, 'scale': 1})
 
@@ -115,7 +115,7 @@ def main(argv):
     check_only = '--check' in argv
     names = [a for a in argv if not a.startswith('-')]
     specs = load_specs()
-    names = names or list(specs.FIGURES)
+    names = names or (list(specs.FIGURES) + ['items'])
     binary = find_pivxel()
     if not binary:
         print('no pivxel binary found under this workspace')

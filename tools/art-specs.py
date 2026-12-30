@@ -1485,8 +1485,186 @@ ORDER = ['front-stand', 'front-step', 'front-face', 'front-step2',
          'side-stand', 'side-step', 'side-face', 'side-step2']
 
 
+# --- the satchel -----------------------------------------------------------
+# The things Bunyan puts in Christian's hand: a roll to give in at the gate, a
+# loaf, a bottle of wine, a cluster of raisins, and the key called Promise.
+# Sixteen pixels square, because they are listed in the satchel and never worn.
+ITEM_CELL = 16
+ITEM_ORDER = ['roll', 'bread', 'wine', 'raisins', 'key']
+ITEM_LEGEND = {
+    'k': K,           # outline
+    'w': '#efe3c8',   # parchment
+    'b': '#c4b9a3',   # writing on the parchment
+    'r': '#a3262b',   # the seal
+    'o': '#a9743a',   # crust
+    'c': '#c98f4a',   # crust, lit
+    'd': '#6e4a22',   # crust, scored
+    'g': '#2f4a24',   # bottle glass
+    'l': '#4a6f2e',   # glass, lit
+    'v': '#5e1418',   # wine
+    'u': '#55305a',   # raisins
+    'q': '#7a4560',   # raisins, lit
+    'y': '#b8862a',   # gold
+    'z': '#f0cf6a',   # gold, lit
+}
+ITEMS = {}
+
+
+def item(name, rows):
+    ITEMS[name] = rows
+
+
+# The roll of Ephesians: a written certificate with a seal, and not a scroll on
+# a rod, because what Bunyan puts in his hand is a thing to give in at a gate.
+item('roll', [
+    '................',
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kwwwwwwwwwwwwk.',
+    '.kwbbbbbbbbbbwk.',
+    '.kwwwwwwwwwwwwk.',
+    '.kwbbbbbbbbbbwk.',
+    '.kwwwwwwwwwwwwk.',
+    '.kwbbbbbbwwwwwk.',
+    '.kwwwwwwwrrwwwk.',
+    '.kwwwwwwwrrwwwk.',
+    '.kwwwwwwwwwwwwk.',
+    '.kwwwwwwwwwwwwk.',
+    '..kkkkkkkkkkkk..',
+    '................',
+    '................',
+])
+
+# The loaf the neighbour wrapped in a cloth, and the one the companions gave him
+# again at the bottom of the hill.
+item('bread', [
+    '................',
+    '................',
+    '................',
+    '.....kkkkkk.....',
+    '...kkcccccckk...',
+    '..kcccccccccck..',
+    '.kcoooooooooock.',
+    '.kooodooooodook.',
+    '.kooooooodooook.',
+    '.kooooooodooook.',
+    '.kooooooooooook.',
+    '.kooooooooooook.',
+    '..kcccccccccck..',
+    '...kkcccccckk...',
+    '.....kkkkkk.....',
+    '................',
+])
+
+# A bottle of wine, and not a cup: it is carried on the road.
+item('wine', [
+    '................',
+    '................',
+    '................',
+    '......kkkk......',
+    '......kddk......',
+    '......kkkk......',
+    '.....kkggkk.....',
+    '......kggk......',
+    '....kkggggkk....',
+    '....kggggggk....',
+    '....kglggglk....',
+    '....kgvvvvgk....',
+    '....kgvvvvgk....',
+    '....kggggggk....',
+    '....kkkkkkkk....',
+    '................',
+])
+
+item('raisins', [
+    '................',
+    '................',
+    '................',
+    '................',
+    '.......kk.......',
+    '......kqqk......',
+    '.....kquuuk.....',
+    '....kquuuuuk....',
+    '...kquuuuuuuk...',
+    '..kquuuuuuuuuk..',
+    '..kuuuuquuuuuk..',
+    '...kuuuuuuuuk...',
+    '....kuuuuuuk....',
+    '.....kuuuuk.....',
+    '......kuuk......',
+    '.......kk.......',
+])
+
+# The Key called Promise, gold, with a ward cut on the bit.
+item('key', [
+    '................',
+    '................',
+    '....kkkkkkkk....',
+    '...kyzyyyyzyk...',
+    '...kyykkkkyyk...',
+    '...kyykkkkyyk...',
+    '...kyyyyyyyyk...',
+    '....kkkyykkk....',
+    '.......kyyk.....',
+    '.......kyyk.....',
+    '.......kyyk.....',
+    '.......kyyk.....',
+    '.......kyykk....',
+    '.......kyyk.....',
+    '.......kyykk....',
+    '......kkkkk.....',
+])
+
+
+def item_sheet():
+    """The whole items sheet as (legend, rows): five 16x16 cells in a row."""
+    legend = {k: v for k, v in ITEM_LEGEND.items()}
+    rows = []
+    for y in range(ITEM_CELL):
+        rows.append(''.join(ITEMS[name][y] for name in ITEM_ORDER))
+    return legend, rows
+
+
+def verify_items(png):
+    legend, rows = item_sheet()
+    w, h, img = check_art.read_png(png)
+    want_w, want_h = ITEM_CELL * len(ITEM_ORDER), ITEM_CELL
+    assert (w, h) == (want_w, want_h), 'expected %dx%d, got %dx%d' % (want_w, want_h, w, h)
+    bad = 0
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            r, g, b, a = img[y][x * 4:x * 4 + 4]
+            want = legend.get(ch)
+            if want is None:
+                ok = a == 0
+                got = 'transparent' if a == 0 else '#%02x%02x%02x' % (r, g, b)
+            else:
+                wr, wg, wb = int(want[1:3], 16), int(want[3:5], 16), int(want[5:7], 16)
+                ok = a == 255 and (r, g, b) == (wr, wg, wb)
+                got = '#%02x%02x%02x a=%d' % (r, g, b, a)
+            if not ok:
+                bad += 1
+                if bad <= 6:
+                    print('  mismatch items (%d,%d) want %s got %s' % (x, y, want or 'blank', got))
+    print('%s: %s (%d mismatched pixels)' % (png, 'EXACT' if bad == 0 else 'DIFFERS', bad))
+    return bad == 0
+
+
 def check():
     bad = 0
+    for name, rows in ITEMS.items():
+        if len(rows) != ITEM_CELL:
+            print('  item %s has %d rows' % (name, len(rows)))
+            bad += 1
+        for y, row in enumerate(rows):
+            if len(row) != ITEM_CELL:
+                print('  item %s row %d is %d wide' % (name, y, len(row)))
+                bad += 1
+                break
+        unknown = set(''.join(rows)) - set(ITEM_LEGEND) - {'.'}
+        if unknown:
+            print('  item %s uses unknown symbols %s' % (name, ''.join(sorted(unknown))))
+            bad += 1
     for name, fig in FIGURES.items():
         for cell, rows in fig['cells'].items():
             if rows is None:
@@ -1548,7 +1726,7 @@ def check():
                     print('  %s face cell changes the silhouette on row %d' % (name, y))
                     bad += 1
                     break
-    print('%d figures, %d problems' % (len(FIGURES), bad))
+    print('%d figures, %d items, %d problems' % (len(FIGURES), len(ITEMS), bad))
     return bad == 0
 
 
@@ -1602,6 +1780,8 @@ def whole(name):
 
 def sheet_rows(name):
     """The whole sheet as (legend, rows), for a script driving Pivxel over MCP."""
+    if name == 'items':
+        return item_sheet()
     fig = FIGURES[name]
     legend = {k: v for k, v in fig['legend'].items() if k != '.'}
     rows = []
@@ -1611,7 +1791,16 @@ def sheet_rows(name):
     return legend, rows
 
 
+def dims(name):
+    """The canvas a sheet is drawn on: figures are 96x96, the satchel is a strip."""
+    if name == 'items':
+        return ITEM_CELL * len(ITEM_ORDER), ITEM_CELL
+    return SHEET_W, SHEET_H
+
+
 def verify(png, name):
+    if name == 'items':
+        return verify_items(png)
     fig = FIGURES[name]
     w, h, img = check_art.read_png(png)
     assert (w, h) == (SHEET_W, SHEET_H), 'expected %dx%d, got %dx%d' % (SHEET_W, SHEET_H, w, h)
