@@ -523,30 +523,47 @@ proof" — sets `armoured`, and swaps the player's sprite to `christian_armoured
 76 px/s against the coat's 72. `world.load()` prefers the same figure from the
 flag, so a save made in armour reloads in armour.
 
-- The stands are two interior tiles, not a shop mannequin: id 58 is the form in
-  plate (`suit of proof, on a form`) with the sword hung at its side, id 59 is the
-  bare wooden form with the straps still hanging off its shoulders. The room
-  declares `U` (dressed) and `V` (bare), and the middle cell is re-dressed from the
-  `armoured` flag through the same `doors` list the castle uses, so the helmet he
-  takes is off the stand when he takes it and still off it when he comes back
-  through. The other two stands keep their harnesses: the room emptied one form,
-  not three.
+- A stand is a man's height, so it is four interior cells, not one: ids 60/61 over
+  68/69 are the harnessed form cut into a 2×2, ids 62/63 over 70/71 the bare one,
+  and the room sets three of them against the wall in `AB`/`CD` pairs. One 16-px
+  cell was half a woman's height and read as a hat stand in a room with four of
+  them standing beside it. The art is authored once at 32×32 and `cut()` into the
+  four cells, so the sword hung down the right-hand side crosses the seam as one
+  object instead of stopping at a tile edge. The middle four cells are re-dressed
+  from the `armoured` flag through the same `doors` list the castle uses — four
+  entries, one per cell — so the helm he takes is off the stand when he takes it
+  and still off it when he comes back through, and no half of a harnessed stand is
+  left standing. The other two stands keep their harnesses: the room emptied one
+  form, not three. The harness prop names the rectangle its four cells fill
+  (`hit`) and the middle of the breastplate for its glint (`mark`), so a thumb on
+  any of them takes the suit.
 - The armoury's harness is a walking plate, and a walking plate cannot draw a
   drawn sword or a shield held up without looking like a man carrying shopping.
   So the duel uses a figure of its own, `christian_champion`: the same body, the
   same stride, the same cross on the breastplate, but the visor down — a closed
   helm with a two-pixel sight slit and a gold comb — the shield of faith on the
-  left arm with its ink rim and red cross, and the sword up in the right hand,
-  two pixels of blade, a gold guard and a wrapped grip. `champion()` applies the
-  three as span lists after the walk is derived, the way `plant_staff()` does, and
-  the back view is the same spans mirrored, so the shield stays on his left and
-  the sword in his right when he turns. `battle.js` asks for it first and falls
-  back to `christian_armoured`, then to the coat, so a run that somehow reaches
-  the valley unarmed still draws a man. `christian_armoured` carries the same
-  sword in the same hand, but point down at his side (`carry_sword()`), because
-  Bunyan gives it to him "because a man should carry it in his hand and not on
-  his back": the raised blade is the difference between a man walking and a man
-  fighting, and nothing else about the two figures differs.
+  left arm with its ink rim and red cross, and the sword out in the right hand,
+  levelled at the fiend. `champion()` applies the three as span lists after the
+  walk is derived, the way `plant_staff()` does, and the back view is the same
+  spans mirrored, so the shield stays on his left and the sword in his right when
+  he turns. `battle.js` draws the sheet's right-facing profile cell — a man
+  squared up to the thing in the road, not posing for a portrait — and asks for
+  the champion first, falling back to `christian_drawn`, then `christian_armoured`,
+  then the coat, so a run that somehow reaches the valley unarmed still draws a
+  man.
+- The road's sword is worn where a knight of that era wears it: in a scabbard
+  hung from the belt at the left hip, hilt under the hand, point clear of the
+  ground (`belt_sword()` on `christian_armoured`). It used to be carried out at
+  the side of the body with nothing holding it, which read as floating. When the
+  fiend straddles the way the blade comes out, and that is a different sheet
+  rather than a redrawn arm: `christian_drawn` is `christian_armoured` with
+  `SWORD_DRAWN_FRONT`/`SWORD_DRAWN_SIDE` over it, the blade levelled across the
+  body in profile, well above the heater shield so the shield does not hide it.
+  The state is the road's own: `world.road()` returns `christian_drawn` while
+  `armoured` and `drawn` are both set, so no scene ever writes a sheet. The
+  meeting in the valley sets `drawn` before either man speaks, the scene that
+  puts the fiend to flight clears it, and the road before and after carries the
+  sword on the hip.
 
 - Apollyon is in the road, not in a menu. Walking up the valley fires the meeting
   once; tapping him afterwards starts it again, and after the duel is won he is
