@@ -50,7 +50,8 @@ fills the screen once rotated either way.
 
 - **Tap** the ground to walk, a person or prop to interact, the dialogue box to
   advance, an answer row to choose.
-- **Esc** opens pause. **J** opens the journal. Arrow keys / WASD walk on desktop.
+- **Esc** opens pause. **J** opens the journal. **I** opens the satchel. Arrow
+  keys / WASD walk on desktop.
 
 ## Art status
 
@@ -375,6 +376,29 @@ export-save, pause menu with 1×/2× text size and mute, the road map screen,
 procedural WebAudio — a song for each of the twenty-six levels (see "A song for
 every level") — and effect one-shots, the slough minigame, and the book minigame
 in the draper's parlour.
+
+The road's provision has its own page and its own button. The satchel opens from
+the HUD beside pause and the journal (or **I**) and lists the things Bunyan puts
+in Christian's hand — the roll, the loaf, the bottle of wine, the cluster of
+raisins, and the Key called Promise — in the order the book gives them. Each is a
+16-px sprite from `assets/sprites/items.png`, five cells in one row, drawn from
+`tools/art-specs.py` through the same Pivxel sheet builder as the figures; tapping
+one opens a card with Bunyan's line for it and the place it came from.
+
+- A thing taken from him is not deleted from the satchel: it keeps its place,
+  greyed, with the line that says what became of it (`{ take: 'bread', lost: … }`).
+  The loaf the Slough takes stays in the list — "The Slough took it out of his
+  coat" — until the companions at the bottom of the hill put bread in his hand
+  again, and the grey comes off. The record is saved with the rest of the run.
+- A pickup is announced at the top of the frame, with the thing's own cell from
+  the items sheet, and the announcements queue, because the companions give bread,
+  wine and raisins in one sentence.
+- The satchel gates a scene as well as showing one: the castle's three doors and
+  the iron-gate lock ask for the `key` item, not for the memory of having found it
+  (`if: { noItem: 'key' }` in the scenes, `PG.flags.item('key')` in the lock). A
+  save made before the key was a thing gains it from `hasKey` on load, so an old
+  run is not left locked in.
+
 
 The gate is the end of the town and the start of the hill: the road past it climbs
 between walls, and walking up to the footing of the cross is the last scene of the

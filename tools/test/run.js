@@ -3685,6 +3685,8 @@ async function main() {
   const rp = playScene('act4.castle.prayer', { pick: 'first' });
   check('the prayer ends in the key called Promise', rp.ok && g.flags.has('hasKey'),
     rp.error || (rp.steps + ' steps'));
+  check('the key called Promise is a thing in his hand, not only a flag',
+    g.flags.item('key'));
   check('the key is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.key'));
   check('the key is Bunyan\'s, in his own words',
     byText('act4.castle.prayer').indexOf('I have a Key in my bosom called Promise') >= 0);
@@ -3704,11 +3706,11 @@ async function main() {
   // the doubt coming back whenever the hand comes off.
   g.flags.clear('gateOpen');
   check('the iron gate is a lock the player has to turn', !!g.lock);
-  g.flags.clear('hasKey');
-  check('the lock refuses a man with no key in his bosom', !g.lock.start() && !g.lock.active);
-  g.flags.set('hasKey');
+  g.flags.take('key');
+  check('the lock refuses a man with no key in his hand', !g.lock.start() && !g.lock.active);
+  g.flags.give('key');
   const started = g.lock.start();
-  check('with the key in his bosom the lock takes it', started && g.lock.active);
+  check('with the key in his hand the lock takes it', started && g.lock.active);
   g.input.down = true;
   let lockSteps = 0;
   while (g.lock.active && lockSteps < 400) { g.lock.update(0.05); lockSteps++; }
@@ -4615,7 +4617,75 @@ async function main() {
   check('save restores flags', g.flags.has('probe'));
   check('save restores items', g.flags.item('roll'));
   check('save restores journal', g.state.journal.length === 1);
+  g.flags.take('roll', 'left on the road');
+  const dataLost = (g.save.write(), g.save.read());
+  g.flags.reset();
+  g.save.apply(dataLost);
+  check('save keeps what the road took, and the line that says why',
+    g.items.lost('roll') && /left on the road/.test(g.items.lostWhy('roll')),
+    g.items.lostWhy('roll'));
+  g.flags.reset();
+  g.save.apply({ v: 1, flags: ['hasKey'], items: [] });
+  check('a save from before the satchel still has the key in his hand',
+    g.flags.item('key'));
   g.save.clear();
+
+  section('the satchel');
+  g.flags.reset();
+  if (g.toast) g.toast.queue = [];
+  const roster = g.items.roster;
+  check('the satchel carries the five things Bunyan puts in his hand',
+    roster.map((d) => d.id).join(',') === 'roll,bread,wine,raisins,key',
+    roster.map((d) => d.id).join(','));
+  check('every thing in it has a name, Bunyan\'s line and where it came from',
+    roster.every((d) => d.name && d.quote && d.from));
+  check('the satchel starts empty', g.items.entries().length === 0);
+
+  g.flags.give('roll');
+  check('a thing given appears in the satchel',
+    g.items.entries().length === 1 && g.items.entries()[0].id === 'roll');
+  check('a pickup is announced on screen', /roll/.test(g.toast.text), g.toast.text);
+  check('the announcement carries the thing that arrived', g.toast.frame === 0,
+    String(g.toast.frame));
+
+  g.flags.give(['wine', 'raisins']);
+  check('a list of givens puts every one of them in his hands',
+    g.flags.item('wine') && g.flags.item('raisins'));
+  check('each pickup queues its own line', g.toast.queue.length >= 1,
+    String(g.toast.queue.length));
+
+  g.flags.give('bread');
+  g.flags.take('bread', 'The Slough took it out of his coat.');
+  check('a thing taken is not carried any more', !g.flags.item('bread'));
+  check('but the satchel keeps its place',
+    g.items.entries().some((d) => d.id === 'bread'));
+  check('with the line that says what happened to it',
+    g.items.lost('bread') && /Slough/.test(g.items.lostWhy('bread')),
+    g.items.lostWhy('bread'));
+  g.flags.give('bread');
+  check('a thing given again is carried again, and the grey comes off',
+    g.flags.item('bread') && !g.items.lost('bread'));
+  check('the satchel lists them in the order the book gives them',
+    g.items.entries().map((d) => d.id).join(',') === 'roll,bread,wine,raisins');
+
+  g.flags.give('key');
+  check('the key called Promise sits with the rest, and last',
+    g.items.entries().map((d) => d.id).join(',') === 'roll,bread,wine,raisins,key');
+
+  g.hud.tap({ x: g.hud.satchelBtn.x + 11, y: g.hud.satchelBtn.y + 11 });
+  check('the satchel has its own button beside pause and the journal',
+    g.stack.top() === g.satchelUI);
+  const cell0 = g.satchelUI.cell(0);
+  g.input.tap = { x: cell0.x + 10, y: cell0.y + 10 };
+  g.satchelUI.update();
+  check('tapping a thing opens its card', g.satchelUI.open === 'roll',
+    String(g.satchelUI.open));
+  g.satchelUI.update();
+  check('a second tap puts the card away', g.satchelUI.open === null);
+  g.input.tap = { x: 240, y: g.H - 30 };
+  g.satchelUI.update();
+  g.input.tap = null;
+  check('the satchel closes from its footer', g.stack.top() !== g.satchelUI);
 
   section('world simulation');
   const home = g.content.getZone('act1.home');
@@ -5544,6 +5614,12 @@ async function main() {
   g.dlg.end();
   g.stack.push(g.journalUI);
   drawAll('journal');
+  g.stack.pop();
+  g.stack.push(g.satchelUI);
+  drawAll('satchel');
+  g.satchelUI.open = 'roll';
+  drawAll('satchel card');
+  g.satchelUI.open = null;
   g.stack.pop();
   g.stack.push(g.mapUI);
   drawAll('map');
