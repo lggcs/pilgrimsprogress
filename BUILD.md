@@ -206,10 +206,10 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
   through a stool's legs instead of stopping at a square patch of floor. A piece
   must therefore never stand on a rug cell: its transparent parts would show
   boards through the rug instead;
-- the field tileset is 64 tiles on an 8-column, 128×224 page, ids 1–28, 30–31,
-  33–112. The loose ids are the ones painted before there
+- the field tileset is 120 tiles on an 8-column, 128×240 page, ids 1–28, 30–31,
+  33–120. The loose ids are the ones painted before there
   was a spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
-  pixel-exact. It holds seven kits:
+  pixel-exact. It holds eight kits:
   - **the street**: a two-tile thatched gable, a plaster wall with a mullioned
     window and a plank door, a plain wall, a two-tile well, a two-tile signpost,
     fence rail and post, hedge, drystone wall, milestone, tree canopy and trunk,
@@ -261,17 +261,27 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
     and the harness holds it to the list of tiles it may show, because the hill
     generator is dressed out of grass, clump, hedge, tree, bush, blooms, reeds,
     sedge, wildflower and sapling, and any char the zone leaves unshadowed comes
-    back as green.
+    back as green;
+  - **the wilderness** (ids 113–120, row 15, cut for the stretch between the
+    valley and the fair): dry earth in two tones that quilt at sixteen pixels, and
+    the same ground again with a few pebbles laid on it so the road has somewhere
+    stony to run; a dry tuft of three dead stalks with the seed still standing; a
+    low mound of thorn; a cave mouth in two cells with a black arch across the
+    seam; blood, ashes and a skull with two sockets in it; and the little ascent,
+    a bank cast up on purpose so a man on it can see ahead. The first two are the
+    generators' own '.' and ',' and the rest are patches, so the level is dressed
+    by the same seed that lays its grass-turned-dust.
 
 Ground and set pieces are separate cells. Every set piece is composited over
 the exact grass, mire or road it stands on — a hedge's skirt is grass, a stump's
 roots are mud — so a piece never floats on a square patch of a different ground.
 The atlas grew to 128×160 for the field kit, 128×176 for the town and 128×224 for
-the village kit; ids 33–59 were already taken by the cottage, so the bog and the
-mountain continue at 60 and the town takes 76 without moving any id. The cells
-left loose in the first four rows are where the later kits grew — the fire at
-4–8, the burnt valley at 12–16, 27–28 and 30–31 — so no id ever moved to make
-room.
+the village kit, and 128×240 for the wilderness row; ids 33–59 were already taken
+by the cottage, so the bog and the mountain continue at 60 and the town takes 76
+without moving any id. The cells left loose in the first four rows are where the
+later kits grew — the fire at 4–8, the burnt valley at 12–16, 27–28 and 30–31 —
+so no id ever moved to make room, and the wilderness took row 15 because rows 0
+to 13 were full.
 
 Every outdoor screen is 30×17 tiles. `tileAt()` in `src/game/world.js` lays the
 bands and a light scatter; every shape with a silhouette is a `patches` entry the
@@ -396,7 +406,7 @@ the draper's house, the carter's yard, the washhouse and the neighbour's kitchen
 Systems wired and exercised: flags and intents (no numeric stats), the journal
 (7 entries per page, tap the lower half to page), autosave + continue +
 export-save, pause menu with 1×/2× text size and mute, the road map screen,
-procedural WebAudio — a song for each of the twenty-six levels (see "A song for
+procedural WebAudio — a song for each of the twenty-seven levels (see "A song for
 every level") — and effect one-shots, the slough minigame, and the book minigame
 in the draper's parlour.
 
@@ -814,6 +824,57 @@ piece of plumbing: `src/game/health.js`, which is loaded after `actor.js`.
   faces the road he is straddling instead of turning his back on it.
 
 
+
+The morning at the far rim of the shadow opens on a wilderness, not on the town.
+Bunyan puts a whole chapter between the valley and the fair — the bones, the
+cave, Faithful, Talkative, and Evangelist coming up at the last — and it is the
+only stretch of the book where the road is wide and empty and the company is the
+whole of it. **The Wilderness** (`act3.approach`) is three plain screens laid out
+of the field page's fifteenth row.
+
+- **The ground is the field with the green taken out of it, not a new page.** The
+  wilderness kit is eight cells on row 15: dry earth in two tones that quilt at
+  sixteen pixels and the same ground again with pebbles on it, a dead tuft, thorn
+  scrub, a cave mouth in two cells, bones and ashes, and the little ascent. The
+  field legend was already full — every printable character is a key — so the zone
+  declares its own `legend` and `world.js` merges it last. '.' and ',' are dust
+  here and grass a level ago, and the harness holds the level to the list of tiles
+  it may show, so no unshadowed char can come back green.
+- **The bones lie on the road he comes out of.** "At the end of this valley lay
+  blood, bones, ashes, and mangled bodies of men, even of pilgrims that had gone
+  this way formerly" — the patches are on the road rows, so he walks over them
+  before the level has shown him anything else.
+- **The cave is a mouth and a voice, never a fight.** Pope and Pagan are too old
+  and too stiff to come out; one of them is dead already. The giant is not in the
+  cast and has no sheet, and the scene is his one sentence — "You will never mend
+  till more of you be burned" — and a man walking on. He is a `SPEAKERS` entry with
+  `sprite: null`, so the box shows the book where a face would be.
+- **The meeting is a page, because the boast and the fall are one motion.** He
+  overtakes Faithful on the little ascent, smiles at it, and is on the ground
+  before the smile has left his face. Nothing thuds: the fall is Bunyan's own
+  sentence, and a pip under it would make a joke of the one moment in the chapter
+  that is not one. Faithful comes up, takes his hand, and the greeting's
+  `leave: 'stay'` puts him behind the dreamer at a follower's gap for the rest of
+  the level — and for every later visit, gated on `metFaithful`.
+- **Faithful's own account is the middle of the chapter** and it is all in his
+  words: the fire his neighbours would not believe in, Pliable in the mire and
+  ruined after, Wanton, Adam the First in the town of Deceit, Moses knocking him
+  down on the hill, and Discontent in the Valley of Humility. It plays in the box
+  with the road still moving under it, because that is what the walk was.
+- **Talkative is the one conversation with answers to give.** Six keepers ask
+  what you will buy in the fair; here the player is inside a debate and Faithful
+  wins it. Two choice points, a plain question about heart-work, and every road
+  out arrives at the same place: he leaves by the next turning (`talkativeGone`),
+  because Bunyan's verdict on the man is not a thing Christian can change.
+- **Evangelist comes up behind them, and the level stages that.** He is a
+  `hidden: true` cast figure off-stage east, and the last scene walks him on with
+  a `{move}` beat and waits for his last step (`{waitFor}`) before he speaks. The
+  prophecy is his nearly whole — "one or both of you must seal the testimony which
+  you hold, with blood" — because it is the only thing in the book that says out
+  loud what the fair will do, and it is what Faithful remembers on the post.
+- **Nothing in the wilderness falls.** Bunyan's man "went by and catched no hurt",
+  so the level declares no `falls` and no checkpoints: a pit here would be the road
+  punishing him for nothing.
 
 The morning at the far rim of the shadow opens on a town, and the town is a
 fair. Vanity Fair is four town screens of booths, a crier working the road, a
@@ -1299,7 +1360,7 @@ slough is brown; this river is not the slough.
 
 ## A song for every level
 
-Twenty-six places, twenty-six songs, and one more for the turn. The book shared
+Twenty-seven places, twenty-seven songs, and one more for the turn. The book shared
 three cues (`road`, `burden`, `gate`) across every act, so the mire sounded like
 the dungeon and Doubting Castle sounded like Vanity Fair; worse, the Delectable
 Mountains and Beulah each asked for a cue (`hill`, `beulah`) that had never been
@@ -1678,9 +1739,10 @@ then drives the real game loop. It checks:
 - every referenced file exists (scripts, stylesheet, manifest, both icons);
 - `PG.content.validate()` is clean and the zone chain is
   home → street → pursuit → talk → slough → wiseman → evangelist → gate → hill →
-  humiliation → shadow;
+  humiliation → shadow → the wilderness → the fair;
 - every scene in the game reaches its end, and the "tap the first answer" path
-  walks all eleven zones, sets `act1.done` and records 12 unique journal entries;
+  walks all twenty-two zones, sets `act1.done` and records 12 unique journal
+  entries;
 - the gate is under fire before it is a conversation: nothing speaks on the
   approach, the knock and the pull open only when he stands under the arch, the
   arch is clear on the road's own rows with stone over it, the castle stands
@@ -1701,7 +1763,17 @@ then drives the real game loop. It checks:
   is not in the cast when the valley is loaded again;
 - the shadow: the ditch row is rock and the road row under it is walkable, the
   valley starts dark, and each of the four places lightens it;
-- the fair: the shadow leads out into it, it is a town four screens long, the
+- the wilderness: it is three plain screens of the field page's fifteenth row with
+  nothing green in it, its ground comes from the zone's own shadowed legend, he is
+  set down on the road it starts him on, there is no pit or checkpoint in it, the
+  bones and the cave lie before the greeting's gate, Faithful is in the cast only
+  behind `metFaithful` and the greeting keeps him at a follower's gap, the cave is
+  a voice with no sheet, Talkative's debate has two choice points and every road
+  out sends him off the road, Evangelist is off-stage until a `{move}` beat walks
+  him up and `{waitFor}` holds the scene until he lands, and his prophecy is
+  journalled;
+- the fair: the shadow leads out through the wilderness into it, it is a town four
+  screens long, the
   dreamer lands on cobbles he can stand on, every keeper, stall, boy, hoop, dog
   and buyer stands on ground a man can walk to, the six booth keepers each open a
   scene that exists, and the cage, stocks and stake are in the cast;
@@ -1945,12 +2017,12 @@ pilgrimsprogress/
   src/content/act1/   z1_home … z8_gate z9_parlour z10_hill z11_stable
                       z12_washhouse z13_kitchen z14_armoury
   src/content/act2/   z1_humiliation z2_shadow
-  src/content/act3/   z1_vanity z2_court
+  src/content/act3/   z0_approach z1_vanity z2_court
   src/content/act4/   z1_road z2_bypath z3_castle
   src/content/act5/   z1_mountains z2_ground z3_beulah
   src/content/act6/   z1_river z2_city
   src/main.js         boot, screens, update/draw routing
-  assets/             font.png, tiles_field.png (128×224), tiles_fair.png
+  assets/             font.png, tiles_field.png (128×240), tiles_fair.png
                       (128×80), tiles_interior.png (128×128), tiles_castle.png
                       (128×112), sprites/*.png
                       (twenty-three 96x96 figure sheets, a

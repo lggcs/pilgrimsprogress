@@ -50,7 +50,7 @@ Act I total: 37 screens, ~5,900 words.
 
 Act II total: 33 screens, ~5,100 words.
 
-### Act III — Sanctuary, Combat & The Dark Valleys
+### Act III — Sanctuary, Combat, the Valleys & the Wilderness
 
 | # | Zone | Scr | Tileset | Cast | Mechanic | Words |
 |---|------|-----|---------|------|----------|-------|
@@ -58,39 +58,38 @@ Act II total: 33 screens, ~5,100 words.
 | 15 | `humiliation.valley` | 6 | valley | Apollyon | Debate + shield sequence | 1,600 |
 | 16 | `shadow.valley` | 9 | shadow | Voices (no bodies) | Lantern walk; do not answer | 500 |
 | 17 | `shadow.exit` | 3 | shadow-dawn | — | None | 200 |
+| 18 | `wilderness.approach` | 3 | field | Faithful, Talkative, Evangelist, Pagan (voice) | The bones and the cave; the meeting; the debate; the prophecy | 2,000 |
 
-Act III total: 30 screens, ~4,500 words.
+Act III total: 33 screens, ~6,500 words.
 
-### Act IV — Fellowship & Vanity Fair
+### Act IV — Vanity Fair & The Trial
 
 | # | Zone | Scr | Tileset | Cast | Mechanic | Words |
 |---|------|-----|---------|------|----------|-------|
-| 18 | `road.faithful` | 5 | road | Faithful | Testimony walk | 700 |
-| 19 | `road.talkative` | 9 | road | Talkative, Faithful, Evangelist | Three-beat walk-and-talk | 1,700 |
-| 20 | `fair.outskirts` | 4 | fair-ext | Crowd ×20 | Approach; the noise | 400 |
-| 21 | `fair.streets` | 10 | fair | Crowd ×48, Vendors, Envy, Superstition | Gaze meter; 3 refusals; arrest | 1,400 |
-| 22 | `fair.cage` | 3 | fair-cage | Crowd ×12 | Endure mockery | 500 |
-| 23 | `fair.trial` | 5 | court | Judge, Witnesses, Faithful, Hopeful | Evidence from the Journal | 2,000 |
-| 24 | `fair.aftermath` | 3 | fair-dusk | Hopeful | Walk out | 600 |
+| 19 | `fair.outskirts` | 4 | fair-ext | Crowd ×20 | Approach; the noise | 400 |
+| 20 | `fair.streets` | 10 | fair | Crowd ×48, Vendors, Envy, Superstition | Gaze meter; 3 refusals; arrest | 1,400 |
+| 21 | `fair.cage` | 3 | fair-cage | Crowd ×12 | Endure mockery | 500 |
+| 22 | `fair.trial` | 5 | court | Judge, Witnesses, Faithful, Hopeful | Evidence from the Journal | 2,000 |
+| 23 | `fair.aftermath` | 3 | fair-dusk | Hopeful | Walk out | 600 |
 
-Act IV total: 39 screens, ~7,300 words.
+Act IV total: 25 screens, ~4,900 words.
 
 ### Act V — Temptation, Captivity & The End
 
 | # | Zone | Scr | Tileset | Cast | Mechanic | Words |
 |---|------|-----|---------|------|----------|-------|
-| 25 | `lucre.hill` | 5 | hill-dusk | Demas | Silver temptation | 600 |
-| 26 | `bypath.meadow` | 6 | meadow | Hopeful | The stile; storm | 400 |
-| 27 | `doubting.castle` | 8 | castle | Giant Despair, Diffidence | 3 days; despair; the key | 1,700 |
-| 28 | `mountains.delectable` | 9 | mountains | Knowledge, Experience, Watchful, Sincere | Telescope; hill Error; the stile | 1,500 |
-| 29 | `ground.enchanted` | 8 | ground | Hopeful | Drowsiness; keep talking | 1,200 |
-| 30 | `beulah` | 4 | beulah | — | Rest; nothing to solve | 300 |
-| 31 | `river.death` | 4 | river | Hopeful, Shining Ones | Letting go | 500 |
-| 32 | `city.celestial` | 3 | city | Shining Ones | None | 300 |
+| 24 | `lucre.hill` | 5 | hill-dusk | Demas | Silver temptation | 600 |
+| 25 | `bypath.meadow` | 6 | meadow | Hopeful | The stile; storm | 400 |
+| 26 | `doubting.castle` | 8 | castle | Giant Despair, Diffidence | 3 days; despair; the key | 1,700 |
+| 27 | `mountains.delectable` | 9 | mountains | Knowledge, Experience, Watchful, Sincere | Telescope; hill Error; the stile | 1,500 |
+| 28 | `ground.enchanted` | 8 | ground | Hopeful | Drowsiness; keep talking | 1,200 |
+| 29 | `beulah` | 4 | beulah | — | Rest; nothing to solve | 300 |
+| 30 | `river.death` | 4 | river | Hopeful, Shining Ones | Letting go | 500 |
+| 31 | `city.celestial` | 3 | city | Shining Ones | None | 300 |
 
 Act V total: 47 screens, ~6,500 words.
 
-**Whole game: 32 zones, ~186 screens, ~29,300 words of dialogue.**
+**Whole game: 31 zones, ~175 screens, ~28,900 words of dialogue.**
 That is roughly the length of a short novel's dialogue and about four times the
 text of a typical narrative indie game. It is the single biggest cost in the
 project and the reason Act I must ship before Act II is written.

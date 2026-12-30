@@ -54,6 +54,9 @@
     // The man met on the wilderness road who will not stop talking: no deed in
     // the book at all, only a mouth, and he leaves by the next turning.
     talkative: { name: 'Talkative', sprite: 'talkative' },
+    // The giant who is too stiff to come out of his cave. A voice with no sheet:
+    // he is never a figure on the road, and a portrait of nobody is the book.
+    pagan: { name: 'The Old Man in the Cave', sprite: null },
     hategood: { name: 'Lord Hate-good', sprite: 'hategood' },
     envy: { name: 'Envy', sprite: 'street_man' },
     superstition: { name: 'Superstition', sprite: 'street_man' },

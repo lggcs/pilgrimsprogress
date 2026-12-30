@@ -360,6 +360,32 @@
       ]
     },
 
+    // The wilderness. It is the same tonic as the fair that follows -- D -- but in
+    // dorian, with the natural sixth, so the tune wanders rather than settles. The
+    // fair will take that same D and put a major third under it at 138, and the
+    // change of mode is the town arriving: the road has been this key all along and
+    // has only now decided what to do with it. Quiet cue, one pass a section.
+    approach: {
+      bpm: 78, key: 'Dm', leadType: 'triangle', bassType: 'sine',
+      padStyle: 'offbeat', bassStyle: 'pulse', kit: 'soft',
+      leadGain: 0.054, bassGain: 0.078, padGain: 0.028, echo: 0.18,
+      sections: [
+        { name: 'intro', bars: 1, loops: 1, chords: 'D3 F3 A3', bass: 'D2', perc: 'h...h...' },
+        {
+          name: 'a', bars: 4, loops: 1,
+          chords: 'D3 F3 A3 | C3 E3 G3 | D3 F3 A3 | A2 C3 E3',
+          bass: 'D2 | C2 | D2 | A1', perc: 'h...h...',
+          lead: 'D5:4 A4:2 C5:2 | D5:2 E5:2 G5:4 | F5:2 E5:2 D5:2 C5:2 | A4:4 -:4'
+        },
+        {
+          name: 'b', bars: 4, loops: 1,
+          chords: 'F2 A2 C3 | G2 B2 D3 | A2 C3 E3 | D3 F3 A3',
+          bass: 'F1 | G1 | A1 | D2', perc: 'h...h..s',
+          lead: 'F5:2 A5:2 C6:2 A5:2 | B5:4 D6:2 B5:2 | C6:2 B5:2 A5:2 G5:2 | D5:4 -:4'
+        }
+      ]
+    },
+
     // Act III -- the fair and the court.
     vanity: {
       bpm: 138, key: 'D', leadType: 'square', bassType: 'triangle',

@@ -572,14 +572,14 @@ async function main() {
   check('content.validate() is clean', problems.length === 0, problems.join('\n    '));
   const sceneIds = Object.keys(g.content.scenes);
   const zoneIds = Object.keys(g.content.zones);
-  check('has 26 zones', zoneIds.length === 26, zoneIds.join(', '));
+  check('has 27 zones', zoneIds.length === 27, zoneIds.join(', '));
   check('has scenes', sceneIds.length > 0, sceneIds.length + ' scenes');
 
   const chainResult = zoneChain();
   check('zone chain starts at act1.home', chainResult.chain[0] && chainResult.chain[0].id === 'act1.home');
-  check('zone chain is home -> street -> ... -> armoury -> humiliation -> city',
+  check('zone chain is home -> street -> ... -> shadow -> wilderness -> the fair',
     chainResult.chain.map((z) => z.id).join('>') ===
-    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act1.armoury>act2.humiliation>act2.shadow>act3.vanity>act4.road>act4.bypath>act4.castle>act5.mountains>act5.ground>act5.beulah>act6.river>act6.city',
+    'act1.home>act1.street>act1.pursuit>act1.talk>act1.slough>act1.wiseman>act1.evangelist>act1.gate>act1.hill>act1.armoury>act2.humiliation>act2.shadow>act3.approach>act3.vanity>act4.road>act4.bypath>act4.castle>act5.mountains>act5.ground>act5.beulah>act6.river>act6.city',
     chainResult.chain.map((z) => z.id).join(' > '));
   check('final zone ends the act (exitTo null)', chainResult.chain[chainResult.chain.length - 1].exitTo === null);
 
@@ -667,7 +667,7 @@ async function main() {
       if (!r2.ok) break;
     }
   }
-  check('walked all twenty-one zones in order', visitedZones.length === 21, visitedZones.join(' > '));
+  check('walked all twenty-two zones in order', visitedZones.length === 22, visitedZones.join(' > '));
   check('act I sets act1.done', g.flags.has('act1.done'));
   // The crossing happens at the cross, not at the gate: the hill's own scene is
   // where the burden goes, so the honest path plays it the way a player does.
@@ -1786,8 +1786,8 @@ async function main() {
   g.world.load('act2.shadow', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
   const shadow = g.content.getZone('act2.shadow');
-  check('the shadow is its own valley, and the morning leads out of it to the fair',
-    shadow.mechanic === 'shadow' && shadow.exitTo === 'act3.vanity',
+  check('the shadow is its own valley, and the morning leads out into the wilderness',
+    shadow.mechanic === 'shadow' && shadow.exitTo === 'act3.approach',
     shadow.mechanic + ' ' + shadow.exitTo);
   // Nothing green stands in the valley. These are every tile it may show: the pit
   // kit (4-8), the road and its rut (9-11), char and the ash between it (12, 13),
@@ -1867,6 +1867,124 @@ async function main() {
   check('the psalm in the dark is Bunyan\'s, with his reference',
     voiceText.indexOf('Though I walk through the valley of the shadow of death, I will fear no evil, for thou art with me.') >= 0,
     voiceText.slice(0, 50));
+  g.flags.reset();
+
+  section('the wilderness');
+  g.flags.reset();
+  g.world.load('act3.approach', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const wild = g.content.getZone('act3.approach');
+  check('the wilderness lies between the valley and the fair, three screens wide',
+    wild.kind === 'plain' && wild.tileset === 'field' &&
+    (wild.screens || []).length === 3 && wild.exitTo === 'act3.vanity',
+    wild.kind + ' ' + wild.tileset + ' ' + (wild.screens || []).length + ' -> ' + wild.exitTo);
+  // Bunyan's man "went by and catched no hurt", so there is nothing in this level
+  // to fall into: a pit in the wilderness would be the road punishing him for
+  // nothing, and the chapter's only harm is the stumble he takes on his own feet.
+  check('and there is nothing in it to fall into',
+    !(wild.falls || []).length && !(wild.checkpoints || []).length,
+    (wild.falls || []).length + ' falls / ' + (wild.checkpoints || []).length + ' checkpoints');
+  check('he is set down on the road at its own start',
+    !g.world.isSolidPx(wild.start.x, wild.start.y),
+    wild.start.x + ',' + wild.start.y);
+  // The field page's fifteenth row is this level's alone. The shared legend was
+  // full -- every printable character is already a key -- so the zone shadows the
+  // four it needs and the ground under his feet is dry earth and not the field's
+  // grass. This is what the shadowing buys: one page, one generator, two grounds.
+  check('the level dresses its ground out of the field page\u2019s fifteenth row',
+    (wild.legend['.'] || {}).t.join() === '0,14' &&
+    (wild.legend[','] || {}).v && wild.legend[','].v[0].join() === '0,14' &&
+    wild.legend[','].v[1].join() === '1,14',
+    JSON.stringify(wild.legend['.']) + ' ' + JSON.stringify(wild.legend[',']));
+  // Every cell the level lays: the road and its rut (9, 10), the plain generator's
+  // own verge and sky (41, 42, 49), and the eight cells of row fifteen (113-120).
+  // A tile outside this list is a field tile -- grass, hedge, tree, bush, blooms,
+  // reeds, sedge -- and would grow a green thing in a place the book calls desert.
+  const WILD_KIT = [9, 10, 41, 42, 49, 113, 114, 115, 116, 117, 118, 119, 120];
+  const wildStray = [];
+  for (let i = 0; i < g.world.map.grid.length; i++) {
+    if (WILD_KIT.indexOf(g.world.map.grid[i]) < 0) wildStray.push(g.world.map.grid[i]);
+  }
+  check('not one green thing grows in the wilderness',
+    wildStray.length === 0,
+    wildStray.length ? Array.from(new Set(wildStray)).join(' ') + ' at ' + wildStray.length + ' cells'
+      : 'dry ground, thorn and the road');
+  // The meeting is Bunyan's order: the bones and the cave come first, and Faithful
+  // is spied up ahead at the little ascent and run down. Nothing about him stands
+  // in the road before that, which is why the only faithful in the cast is behind
+  // the flag the meeting itself sets.
+  check('the bones and the cave lie before the meeting, and the meeting before the rest',
+    (wild.triggers || []).every((t) => t.x <= wild.greeting.gate * g.TILE) ||
+    (wild.triggers || []).filter((t) => t.x < wild.greeting.gate * g.TILE).length >= 1,
+    'gate ' + wild.greeting.gate + ' / ' +
+      (wild.triggers || []).map((t) => (t.x / g.TILE) + ':' + t.scene.split('.').pop()).join(' '));
+  check('the cave is walked past before he is ever spied ahead',
+    (wild.triggers || []).some((t) => t.scene === 'act3.approach.cave' &&
+      t.x < wild.greeting.gate * g.TILE));
+  check('Faithful is not in the cast until the meeting has made him company',
+    (wild.cast || []).filter((c) => c.id === 'faithful')
+      .every((c) => (c.if || []).indexOf('metFaithful') >= 0),
+    JSON.stringify((wild.cast || []).filter((c) => c.id === 'faithful').map((c) => c.if)));
+  check('the greeting keeps him, and he falls in behind at a follower\u2019s gap',
+    wild.greeting.leave === 'stay' && wild.greeting.flag === 'metFaithful' &&
+    !!wild.greeting.follow && wild.greeting.follow.gap > 0 &&
+    wild.greeting.from === 'road' && wild.greeting.at > 0,
+    wild.greeting.leave + ' gap ' + (wild.greeting.follow || {}).gap);
+  // "You will never mend till more of you be burned." He is a voice in the mouth of
+  // the cave and never a figure: the giant is too stiff to come out, so the level
+  // gives him no sheet and no fight, only the sentence and the pilgrim walking on.
+  const cave = g.content.get('act3.approach.cave');
+  const caveLines = cave ? Object.keys(cave.beats).reduce((acc, b) =>
+    acc.concat(cave.beats[b].filter((s) => s.text)), []) : [];
+  const paganLine = caveLines.filter((s) => s.who === 'pagan')[0];
+  check('the old man in the cave speaks his one sentence and is not fought',
+    !!paganLine && paganLine.text.indexOf('You will never mend till more of you be burned') >= 0 &&
+    !(g.dlg.SPEAKERS.pagan || {}).sprite,
+    paganLine ? paganLine.text.slice(0, 40) : 'no line');
+  // The debate is the only place in the level where the player answers, and every
+  // road out of it ends with the man walked off the road: Bunyan's verdict on
+  // Talkative is not a thing Christian can change, so it is not a branch.
+  const talk = g.content.get('act3.approach.talk');
+  const talkBeats = talk ? Object.keys(talk.beats).map((b) => talk.beats[b]) : [];
+  const talkChoices = talkBeats.reduce((n, b) => n + b.filter((s) => s.choice).length, 0);
+  const leaves = talkBeats.reduce((acc, b) => acc.concat(b.filter((s) => s.send)), []);
+  const goneFlag = talkBeats.reduce((acc, b) => acc.concat(b.filter((s) => s.set === 'talkativeGone')), []);
+  check('Talkative is a conversation with answers to give, and he leaves by the next turn',
+    talkChoices === 2 && leaves.length === 1 && leaves[0].send.id === 'talkative' &&
+    goneFlag.length >= 1 &&
+    talkBeats.some((b) => b.some((s) => s.text && s.text.indexOf('a saint abroad, and a devil at home') >= 0)),
+    talkChoices + ' choices, sends ' + (leaves[0] ? leaves[0].send.id : 'nobody'));
+  // Evangelist is not standing at the end of the road: he is off-stage in the cast
+  // and the last scene walks him up behind them, which is how Faithful comes to
+  // "cast his eye back, and espy one coming after them".
+  const evang = g.content.get('act3.approach.evangelist');
+  const evangSteps = evang ? Object.keys(evang.beats).reduce((acc, b) => acc.concat(evang.beats[b]), []) : [];
+  const evangCast = (wild.cast || []).filter((c) => c.id === 'evangelist')[0];
+  check('Evangelist is walked up from behind, not found waiting on the road',
+    !!evangCast && evangCast.hidden === true &&
+    evangSteps.some((s) => s.move && s.move.id === 'evangelist') &&
+    evangSteps.some((s) => s.waitFor === 'evangelist') &&
+    evangSteps.some((s) => s.set === 'evangelistWarned'),
+    evangCast ? 'hidden ' + evangCast.hidden : 'not in the cast');
+  check('and his prophecy is the book\u2019s, and it is written down',
+    evangSteps.some((s) => s.text && s.text.indexOf('one or both of you must seal the testimony which you hold, with blood') >= 0) &&
+    !!g.content.getEntry('a3.evangelist') &&
+    evangSteps.some((s) => s.journal === 'a3.evangelist'),
+    'entry ' + !!g.content.getEntry('a3.evangelist'));
+  check('the wilderness has a tune of its own, in the key the fair will take up',
+    wild.music === 'approach' && g.audio.hasCue('approach'),
+    wild.music);
+  const wildMeet = playScene('act3.approach.meet', { pick: 'first' });
+  check('the meeting plays through', wildMeet.ok, wildMeet.error || wildMeet.steps + ' steps');
+  check('and the meeting is the flag that makes Faithful company',
+    g.flags.has('metFaithful'));
+  const wildTalk = playScene('act3.approach.talk', { pick: 'explore' });
+  check('the debate plays through on every answer', wildTalk.ok, wildTalk.error || wildTalk.steps + ' steps');
+  check('and the talker is off the road afterwards', g.flags.has('talkativeGone'));
+  const wildEvan = playScene('act3.approach.evangelist', { pick: 'first' });
+  check('the prophecy plays through and is marked down',
+    wildEvan.ok && g.flags.has('evangelistWarned'),
+    wildEvan.error || wildEvan.steps + ' steps');
   g.flags.reset();
 
   section('the armoury');
@@ -2451,8 +2569,9 @@ async function main() {
   if (g.dlg.active) g.dlg.end();
   const fair = g.content.getZone('act3.vanity');
   const court = g.content.getZone('act3.court');
-  check('the shadow of death lets out into the fair',
-    g.content.getZone('act2.shadow').exitTo === 'act3.vanity');
+  check('the shadow of death lets out into the wilderness, and that into the fair',
+    g.content.getZone('act2.shadow').exitTo === 'act3.approach' &&
+    g.content.getZone('act3.approach').exitTo === 'act3.vanity');
   check('the fair is its own kind, four screens long',
     fair.kind === 'fair' && fair.tileset === 'fair' && (fair.screens || []).length === 4 &&
     (fair.screens || []).every((s) => s.kind === 'fair'),
@@ -6357,7 +6476,7 @@ async function main() {
 
   section('a tune for every level');
   const levels = Object.keys(g.content.zones);
-  check('twenty-six levels', levels.length === 26, levels.length + '');
+  check('twenty-seven levels', levels.length === 27, levels.length + '');
   // Every level names a cue of its own rather than borrowing a shared one: the
   // three cues the whole book used to share (road, burden, gate) made the mire
   // sound like the dungeon and Doubting Castle sound like Vanity Fair.

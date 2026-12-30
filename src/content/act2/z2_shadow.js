@@ -284,9 +284,10 @@
     ],
     start: { x: 5 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
     entry: 'act2.shadow.arrive',
-    // The morning opens on the town: the way out of the shadow of death is the
-    // fair, and Act III is on the other side of it.
-    exitTo: 'act3.vanity',
+    // The morning opens on the wilderness, not on the town: the way out of the
+    // shadow of death is the bones and the wide road, and Vanity is three screens
+    // further on than it used to be.
+    exitTo: 'act3.approach',
     // A cast-down on this road goes back to the last station he got through, not
     // to the rim. Three screens of dark walked again would be the punishment, and
     // the valley is a place he has to get through.

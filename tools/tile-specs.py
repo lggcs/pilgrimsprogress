@@ -2933,7 +2933,8 @@ def verify(path, ids=None):
 
 FIELD_IDS = (list(range(1, 29)) + [30, 31]
              + list(range(33, 89))
-             + list(range(89, 106)) + [107, 108, 109, 110, 111, 112])
+             + list(range(89, 106)) + [107, 108, 109, 110, 111, 112]
+             + list(range(113, 121)))
 
 
 def verify_field(path, ids=None):
