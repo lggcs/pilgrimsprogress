@@ -1127,7 +1127,7 @@ figure('christian_armoured',
        skin='#5f3c22', skin2='#94643c', hair='#241a12', hair2='#3d2c1c',
        tunic='#8d96a6', tunic2='#4d5566', leg='#3a4150', boot='#241a12',
        sash=22, sash_color='#7a2a2a', faces=[FACE_STEADY],
-       extra_legend={'r': '#a3262b'})
+       extra_legend={'r': '#a3262b', 'o': '#c9a227', 'y': '#f2ecd2'})
 
 HELM_FRONT = [(2, 8, 15, 'T'), (3, 7, 16, 'T'), (4, 6, 17, 'T'),
               (5, 6, 6, 't'), (5, 17, 17, 't'), (6, 6, 6, 't'), (6, 17, 17, 't')]
@@ -1236,6 +1236,20 @@ SHIELD_SIDE = shield_spans(15, 15, 7, 9, 'T', 'k', 'r')
 SWORD_FRONT = sword_spans(1, 4, 17, 0, 3)
 SWORD_SIDE = sword_spans(20, 3, 14, 18, 23)
 
+# The road figure does not raise it. Bunyan gives him the sword last "because a man
+# should carry it in his hand and not on his back", so on the way out of the room it
+# hangs point down at his side: pommel under the fist, the guard above the blade,
+# the tip near the ground. The champion's raised blade stays the difference between
+# a man walking and a man fighting.
+SWORD_CARRY_FRONT = ([(y, 1, 2, 'y') for y in range(20, 29)] +
+                     [(19, 0, 3, 'o')] +
+                     [(y, 1, 2, 'k') for y in range(16, 19)] +
+                     [(15, 1, 2, 'o')])
+SWORD_CARRY_SIDE = ([(y, 21, 22, 'y') for y in range(20, 29)] +
+                    [(19, 20, 23, 'o')] +
+                    [(y, 21, 22, 'k') for y in range(16, 19)] +
+                    [(15, 21, 22, 'o')])
+
 
 def mirror(spans):
     """The same spans seen from behind: the cell's columns are reversed."""
@@ -1267,6 +1281,23 @@ figure('christian_champion',
 
 armour('christian_champion')
 champion('christian_champion')
+
+
+def carry_sword(name):
+    """The road figure with the sword the armoury gave him in his hand."""
+    cells = FIGURES[name]['cells']
+    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], SWORD_CARRY_FRONT)
+    for key in ('side-stand', 'side-step', 'side-face', 'side-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], SWORD_CARRY_SIDE)
+    for key in ('back-stand', 'back-step', 'back-face', 'back-step2'):
+        if cells.get(key):
+            cells[key] = stencil(cells[key], mirror(SWORD_CARRY_FRONT))
+
+
+carry_sword('christian_armoured')
 
 # One of the three Shining Ones who meet him at the cross: a white robe with the
 # light about the head drawn as a gold band above the crown, hands out of the
