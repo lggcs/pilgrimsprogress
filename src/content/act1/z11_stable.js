@@ -1,6 +1,11 @@
 (function (PG) {
   'use strict';
 
+  PG.content.entry('a1.cartHill',
+    "The carter loads the King's materials for the Slough: rubble and lime on the floor of the bed, gravel and straw over them, and the books on top. They go in, and it is the Slough still.", [641], 1);
+  PG.content.entry('a1.cartCount',
+    'The carter loads for the count, not the hill. The surveyors pay by the load, and this one will be off the tail before the bottom.', [641], 1);
+
   PG.content.scene('act1.stable.arrive', {
     mode: 'inline',
     entry: 'start',
@@ -11,15 +16,48 @@
         { goto: 'first' }
       ],
       first: [
-        { text: 'The yard smells of straw and cold iron. The cart is backed into the cart-house with its shafts down, and the sacks are still on the floor where the last man put them.', who: 'narrator' },
-        { text: 'There he is. The dreamer himself, come to see how a cart is loaded.', who: 'carter' },
-        { text: 'Every man in this town thinks a load is a heap. It is not a heap. Put the heavy ones on the floor of the bed and the light ones over them, or the whole thing walks off the tail on the first hill.', who: 'carter' },
-        { text: 'The sacks have their weights chalked on the neck. The lantern in the doorway is lit, because there is no loading after dark.', who: 'narrator' },
-        { text: 'Tap the cart when you are ready to load it.', who: 'narrator' },
+        { text: 'The yard smells of wet straw and paper. The cart is backed into the cart-house with its shafts down, and five roped bales stand on the boards, each one chalked with its weight.', who: 'narrator' },
+        { text: 'The top bale is split, and a quire of printed paper shows through the rope.', who: 'narrator' },
+        { text: 'You are the man with the book. I have heard of you.', who: 'carter' },
+        { text: 'I carry books myself. That is the joke, if you want it.', who: 'carter' },
+        { text: 'Do they mend it? The mire?', who: 'lad' },
+        { text: 'No.', who: 'carter' },
+        { text: 'Then why do we carry them?', who: 'lad' },
+        { text: 'The surveyors pay by the load.', who: 'carter' },
+        { text: 'The lad lit the lantern and set it in the doorway, because there is no loading after dark.', who: 'narrator' },
+        { text: 'Heavy ones under. The books ride on top, where the surveyors can count them before they go in.', who: 'carter' },
+        { text: 'He looked at the burden on your back once, and did not offer to help.', who: 'narrator' },
+        { text: 'That is not one of mine. A cart is for goods.', who: 'carter' },
+        { goto: 'ask' }
+      ],
+      ask: [
+        { choice: {
+          prompt: 'The carter waits with the chalk in his hand.',
+          options: [
+            { intent: 'answer', say: 'Load her for the hill.', set: 'loadForHill', goto: 'hill' },
+            { intent: 'ask', say: 'Why is the mire not mended?', goto: 'why' },
+            { intent: 'refuse', say: 'Load her for the count.', set: 'loadForCount', goto: 'count' }
+          ]
+        } }
+      ],
+      why: [
+        { text: "Sixteen hundred years, they say. My grandfather's grandfather hauled for the surveyors, and his before him.", who: 'carter' },
+        { text: "Wholesome instructions, the surveyors call it. Sermons, catechisms, psalters, the King's book by the gross. It goes into the mire and the mire stays mire.", who: 'carter' },
+        { text: 'They pay by the load. That is the whole of the argument.', who: 'carter' },
+        { goto: 'ask' }
+      ],
+      hill: [
+        { text: 'Heavy ones under, then. The books ride on top, where the surveyors can count them before they go in.', who: 'carter' },
+        { text: 'Tap the cart when you are ready.', who: 'narrator' },
+        { end: true }
+      ],
+      count: [
+        { text: 'Load her as she lies. The surveyors count loads, not axles.', who: 'carter' },
+        { text: 'Tap the cart when you are ready.', who: 'narrator' },
         { end: true }
       ],
       loaded: [
-        { text: 'The cart stands loaded, the tail board up, the ropes down. The carter walks round it once with his hand on the load, the way a man greets a horse.', who: 'narrator' },
+        { text: 'The cart stands loaded, the tailboard up, the ropes down. The carter walks round it once with his hand on the load, the way a man greets a horse.', who: 'narrator' },
         { text: 'It will ride. Go on, then, before the light goes.', who: 'carter' },
         { end: true }
       ],
@@ -36,10 +74,23 @@
     entry: 'start',
     beats: {
       start: [
-        { text: 'The last sack goes over the top and sits down into the load with a sound like a door closing.', who: 'narrator' },
-        { text: 'There. That is a load. A man could take that down to the bottom of the hill and never touch the reins.', who: 'carter' },
-        { text: 'He put a hand flat on the sacks and pressed, and the cart did not so much as creak.', who: 'narrator' },
-        { text: 'You learn the road by carrying something on it. Remember that when your bundle starts to talk to you.', who: 'carter' },
+        { if: { flag: 'loadedQuick', then: 'quick', else: 'hill' } }
+      ],
+      hill: [
+        { text: 'The last bale goes over the top and sits down into the load with a sound like a door closing.', who: 'narrator' },
+        { text: 'There. That is a load. She will take the hill.', who: 'carter' },
+        { text: 'He put a hand flat on the books and pressed, and the cart did not so much as creak.', who: 'narrator' },
+        { text: 'It will go into the mire with the rest. The surveyors will have their count.', who: 'carter' },
+        { text: 'He did not look at the burden on your back. A cart is for goods.', who: 'narrator' },
+        { journal: 'a1.cartHill' },
+        { end: true }
+      ],
+      quick: [
+        { text: 'The last bale drops on and the tailboard takes the weight with a knock.', who: 'narrator' },
+        { text: 'That is a load for the count, not for the hill.', who: 'carter' },
+        { text: 'It will be off the tail before the bottom. But it is loaded, and the surveyors pay for loaded.', who: 'carter' },
+        { text: 'The lad looked at the tailboard and said nothing.', who: 'narrator' },
+        { journal: 'a1.cartCount' },
         { end: true }
       ]
     }
@@ -52,7 +103,7 @@
       start: [
         { text: 'The wick sank into the oil and the yard went the colour of the inside of a hat.', who: 'narrator' },
         { text: 'Leave it. A half load in the dark is a broken axle by morning.', who: 'carter' },
-        { text: 'He took the sack out of your hands himself, and set it down gently, which was somehow worse than being told off.', who: 'narrator' },
+        { text: 'He took the bale out of your hands himself, and set it down gently, which was somehow worse than being told off.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -63,12 +114,22 @@
     entry: 'start',
     beats: {
       start: [
-        { if: { flag: 'loadedCart', then: 'loaded' } },
+        { if: { flag: 'loadedTrue', then: 'true' } },
+        { if: { flag: 'loadedQuick', then: 'quick' } },
+        { if: { flag: 'halfLoad', then: 'half' } },
         { if: { flag: 'keptSilence', then: 'kept' } },
         { goto: 'plain' }
       ],
-      loaded: [
-        { text: 'A cart is the only argument the road ever listens to.', who: 'carter' },
+      true: [
+        { text: 'The load went down whole. The surveyors will have their count.', who: 'carter' },
+        { end: true }
+      ],
+      quick: [
+        { text: 'It went off the tail on the hill. The surveyors paid all the same.', who: 'carter' },
+        { end: true }
+      ],
+      half: [
+        { text: 'We load by daylight now.', who: 'carter' },
         { end: true }
       ],
       kept: [
@@ -78,6 +139,7 @@
       ],
       plain: [
         { text: 'The road is no place for a book, I said, and I will say it again when you come back.', who: 'carter' },
+        { text: 'I carry them for the surveyors. That is not the same as reading them.', who: 'carter' },
         { end: true }
       ]
     }
@@ -88,20 +150,25 @@
     entry: 'start',
     beats: {
       start: [
-        { if: { flag: 'loadedCart', then: 'loaded' } },
+        { if: { flag: 'loadedTrue', then: 'whole' } },
+        { if: { flag: 'loadedQuick', then: 'quick' } },
         { if: { flag: 'halfLoad', then: 'half' } },
         { goto: 'empty' }
       ],
-      loaded: [
-        { text: 'The load sits down into the bed the way it was taught: meal and apples on the floor of it, salt on the top like a lid.', who: 'narrator' },
+      whole: [
+        { text: 'The load sits down into the bed the way it was taught: rubble on the floor of it, lime over, the books on top like a lid.', who: 'narrator' },
+        { end: true }
+      ],
+      quick: [
+        { text: 'The books are on the bottom, the rubble riding over them, and the tailboard straining at the ropes.', who: 'narrator' },
         { end: true }
       ],
       half: [
-        { text: 'Three sacks in the bed and two on the floor, and the lantern hanging cold in the doorway.', who: 'narrator' },
+        { text: 'Three bales in the bed and two on the floor, and the lantern hanging cold in the doorway.', who: 'narrator' },
         { end: true }
       ],
       empty: [
-        { text: 'The cart is empty and the sacks are waiting. The carter has chalked the weights on them and gone to see to the horse.', who: 'narrator' },
+        { text: 'The cart is empty and the bales are waiting. The carter has chalked the weights on them and gone to see to the horse.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -175,11 +242,16 @@
       { id: 'carter', sprite: 'street_man', x: 10 * PG.TILE + 8, y: 7 * PG.TILE + 14,
         scene: 'act1.stable.carter',
         bark: [
+          { say: 'The load went down whole. The surveyors had their count.', if: ['loadedTrue'] },
+          { say: 'It went off the tail on the hill. The surveyors paid all the same.', if: ['loadedQuick'] },
+          { say: 'We load by daylight now.', if: ['halfLoad'] },
           { say: 'Heavy ones under, dreamer. Heavy ones under.', if: ['loadedCart'] },
           { say: 'The lantern is lit. Get it in before the light goes.' }
         ] },
       { id: 'lad', sprite: 'child', x: 12 * PG.TILE + 8, y: 4 * PG.TILE + 14,
         bark: [
+          { say: 'The books ride on top. They are the first thing the mire takes.', if: ['loadedTrue'] },
+          { say: 'The tailboard is still open.', if: ['loadedQuick'] },
           { say: 'I hold the light. That is all I do. I hold the light.' }
         ] },
       // The cart itself, standing in the cart-house with its shafts down.
@@ -189,7 +261,11 @@
     props: [
       // The bed of the cart is the button. Tapping it walks him to the tail and
       // opens the loading; once the load is in, it only shows him what he loaded.
+      // `hit` is the whole handcart's drawn rectangle, so the bed, the wheels and
+      // the shafts all answer a thumb and not only the cell at the middle of it.
       { id: 'load', x: 8 * PG.TILE, y: 4 * PG.TILE, use: 'sacks',
+        hit: { x: 7 * PG.TILE, y: 3 * PG.TILE + 12, w: 48, h: 32 },
+        mark: { x: 8 * PG.TILE + 8, y: 4 * PG.TILE + 12 },
         stand: { x: 8 * PG.TILE + 8, y: 7 * PG.TILE + 14 } }
     ]
   });

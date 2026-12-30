@@ -95,6 +95,19 @@
         { text: 'Still, as the sinner is awakened about his lost condition, there ariseth in his soul many fears and doubts, which all get together and settle in this place.', who: 'help' },
         { text: 'There are, by the direction of the Law-giver, certain good and substantial steps, placed even through the very midst of this slough.', who: 'help' },
         { text: 'But at such time as this place doth much spew out its filth, these steps are hardly seen. Yet the ground is good when you are once got in at the gate.', who: 'help' },
+        { if: { flag: 'loadedTrue', then: 'cartTrue' } },
+        { if: { flag: 'loadedQuick', then: 'cartQuick' } },
+        { journal: 'a1.steps' },
+        { goto: 'thanks' }
+      ],
+      cartTrue: [
+        { text: 'You have seen the carts go down. Twenty thousand cart-loads, yea, millions of wholesome instructions, have been swallowed up here;', who: 'help' },
+        { text: 'they are the best materials to make good ground of the place, and it is the Slough still.', who: 'help' },
+        { journal: 'a1.steps' },
+        { goto: 'thanks' }
+      ],
+      cartQuick: [
+        { text: 'The carts that do not reach it are no loss to it. It is the Slough still.', who: 'help' },
         { journal: 'a1.steps' },
         { goto: 'thanks' }
       ],

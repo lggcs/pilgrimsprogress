@@ -1135,7 +1135,21 @@ async function main() {
   const loadProp = g.world.props.find((pr) => pr.use === 'sacks');
   check('the bed of the cart is the button, and its stand is reachable',
     !!loadProp && !g.world.isSolidPx(loadProp.stand.x, loadProp.stand.y));
+  // The cart is cast as a body as well as drawn by the load prop. A tap on it used
+  // to land on the silent actor and do nothing: the prop has to answer the thumb.
+  const cartActor = g.world.actors.find((a) => a.id === 'cart');
+  check('the cart is cast in the yard', !!cartActor);
+  const cartTap = g.camera.toScreen(cartActor.x, cartActor.y - 12);
+  check('tapping the cart reaches the load, not the silent cast body',
+    g.world.tap(cartTap) === true && (g.world.pendingUse === loadProp || g.sacks.active),
+    g.world.pendingUse ? 'pendingUse ' + g.world.pendingUse.id : 'active ' + g.sacks.active);
+  let walkTicks = 0;
+  while (!g.sacks.active && walkTicks++ < 900) g.world.update(1 / 30);
+  check('the loading opens when he walks up to the cart',
+    g.sacks.active, 'ticks ' + walkTicks);
+  if (g.sacks.active) g.sacks.stop();
   const sacks = g.sacks;
+  check('the loading draws its bales from a sprite', !!g.assets.img('bale'));
   check('the loading waits in the yard', sacks.start() === true && sacks.active);
   const sackRow = sacks.layoutRow();
   check('five sacks stand on the floor', sackRow.length === 5,
@@ -1187,6 +1201,53 @@ async function main() {
   check('the carter has a word for a good load',
     !!g.dlg.active && g.dlg.scene.id === 'act1.stable.loaded',
     g.dlg.scene && g.dlg.scene.id);
+  check('a sound load is marked whole for the Slough',
+    g.flags.has('loadedTrue') && !g.flags.has('loadedQuick'));
+  for (let i = 0; i < 60 && g.dlg.active; i++) g.dlg.advance();
+  check('the hill load is written in the journal', g.journal.has('a1.cartHill'));
+  if (g.dlg.active) g.dlg.end();
+
+  // The other half of the carter's choice: load her as she lies, for the count,
+  // and the books can go under the rubble without the lantern charging for it.
+  g.flags.reset();
+  g.flags.set('loadForCount');
+  check('the count opens on a fresh cart', sacks.start() === true);
+  check('the loading knows which order the carter was paid for', sacks.count === true);
+  const countRow = sacks.layoutRow();
+  sacks.tap({ x: countRow[0].x + 4, y: countRow[0].y + 4 });
+  check('counting takes a light bale without a burn penalty',
+    sacks.verdict === 1 && sacks.placed.length === 1 && sacks.state() === 3,
+    sacks.verdict + ' ' + sacks.burn);
+  sacks.update(1);
+  for (let k = 1; k < 5; k++) {
+    const row = sacks.layoutRow();
+    sacks.tap({ x: row[0].x + 4, y: row[0].y + 4 });
+    sacks.update(1);
+  }
+  check('the count fills the bed whatever the order, and knows it is unsound',
+    sacks.placed.length === 5 && sacks.bad === true);
+  sacks.update(2);
+  check('a count load is marked quick for the hill',
+    sacks.active === false && g.flags.has('loadedCart') &&
+    g.flags.has('loadedQuick') && !g.flags.has('loadedTrue'));
+  check('the carter has a word for a count load',
+    !!g.dlg.active && g.dlg.scene.id === 'act1.stable.loaded',
+    g.dlg.scene && g.dlg.scene.id);
+  for (let i = 0; i < 60 && g.dlg.active; i++) g.dlg.advance();
+  check('the count load is written in the journal', g.journal.has('a1.cartCount'));
+  if (g.dlg.active) g.dlg.end();
+
+  // Help's answer about the mire now has the cart in it, and only for a player
+  // who has seen a load go down.
+  g.flags.reset();
+  g.flags.set('loadedTrue');
+  check('Help takes up the cart-loads once the yard has taught them',
+    g.dlg.start('act1.slough.help', 'why') === true);
+  let helpTicks = 0;
+  while (g.dlg.active && g.dlg.beatId !== 'cartTrue' && helpTicks++ < 80) g.dlg.advance();
+  check('Help speaks the book\'s twenty thousand cart-loads',
+    g.dlg.active && g.dlg.beatId === 'cartTrue',
+    g.dlg.beatId);
   if (g.dlg.active) g.dlg.end();
   g.flags.reset();
 

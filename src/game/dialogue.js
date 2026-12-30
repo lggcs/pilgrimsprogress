@@ -15,6 +15,7 @@
     // waits for him in the draper's parlour.
     draper: { name: 'The Draper', sprite: 'street_man' },
     carter: { name: 'The Carter', sprite: 'street_man' },
+    lad: { name: "The Carter's Lad", sprite: 'child' },
     woman: { name: 'The Woman at the Door', sprite: 'street_woman' },
     dame: { name: "The Draper's Wife", sprite: 'street_woman' },
     neighbour: { name: 'The Neighbour', sprite: 'pliable' },

@@ -445,15 +445,28 @@ interior (the cart-house he backs the cart into, and the stall end where the
 harness hangs) at the cottage's 2×, leaving him under the same gate he came in by.
 
 - In the cart-house the bed of the cart is the button. Tapping it starts **the
-  loading**, a full-screen minigame: five sacks on the floor, each with its weight
-  chalked on the neck, and five places in the bed. Tapping a sack lifts it; the
-  heaviest remaining sack goes on the floor of the bed, the lightest on top, because
-  a load that is built the other way walks off its own tail on the first hill.
-- The lantern in the doorway is the clock, in three states of 10 s. A sack set down
-  out of order comes off again and costs a whole state; a right one costs a beat.
-  Five right sacks set `loadedCart`; a spent lantern leaves the cart half loaded and
-  sets `halfLoad`. Neither can be reached twice, and there is no game over — the
-  carter simply loads it himself by daylight.
+  loading**, a full-screen minigame: five roped bales on the floor, chalked with
+  their weights — rubble 5, lime 4, gravel 3, straw 2, and the books 1 — and five
+  places in the bed. The bales are drawn from `assets/sprites/bale.png`, with the
+  old procedural shape kept as the fallback.
+- The yard is the town's answer to the Slough: the King's surveyors pay the carter
+  by the load to put wholesome instruction into the mire. The cart is for goods.
+  When the dreamer comes in with his burden, the carter looks at it once and says
+  it is not one of his. Bunyan's only cart is Help's twenty thousand cart-loads of
+  wholesome instructions (p. 641); the yard dramatizes that sentence and never
+  offers to take the burden off Christian.
+- The carter offers one choice, and it is the whole of the argument. **For the
+  hill** stacks heaviest first: a bale out of order comes off again and costs a
+  whole lantern state. **For the count** takes any bale in any order, because the
+  surveyors count loads and not axles; a heavy bale over a light one is allowed,
+  but the cart remembers it.
+- The lantern in the doorway is the clock, in three states of 10 s. A spent
+  lantern leaves the cart half loaded and sets `halfLoad`. A full bed sets
+  `loadedCart` and then `loadedTrue` if the load is sound, or `loadedQuick` if a
+  heavy bale went over a light one. The two endings are written in the journal
+  (`a1.cartHill`, `a1.cartCount`), the street carter and the lad answer them, and
+  Help's answer about the mire takes up the cart-loads once the dreamer has seen
+  one go down. Neither ending can be reached twice, and there is no game over.
 
 ## Act II: the two valleys
 
@@ -1593,11 +1606,13 @@ then drives the real game loop. It checks:
   a terrace door answers through the tap path (walk to the step, then the scene)
   rather than from the middle of the road;
 - the carter's yard: the second door in the terrace opens into `act1.stable`, the
-  gate's step and the yard's return spawn are the same place, the loading offers
-  five fat targets over five bed places, a sack put down out of order costs a whole
-  lantern state and goes back on the floor, a spent lantern ends the chore with
-  `halfLoad`, five right sacks set `loadedCart`, and neither ending can be reached
-  twice;
+  gate's step and the yard's return spawn are the same place, tapping the cart
+  reaches the load prop rather than the silent cast body, the loading offers five
+  fat bale targets over five bed places, a bale out of order costs a whole lantern
+  state in hill order, the count takes any order but marks the load unsound, a
+  spent lantern ends the chore with `halfLoad`, a full bed sets `loadedCart` and
+  then `loadedTrue` or `loadedQuick`, both endings are written in the journal, and
+  neither can be reached twice;
 - the town's other rooms: a door opens into the washhouse and another into the
   neighbour's kitchen, both authored 26×9 interiors at 2× that return him to their
   own doorstep; the washerwoman stands at her copper on open boards, the shirt

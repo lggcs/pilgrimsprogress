@@ -2929,14 +2929,29 @@
       let bestD = 26;
       this.actors.forEach((a) => {
         if (a.hidden) return;
+        // A body with nothing to say or open is scenery. It must not swallow a
+        // tap meant for the prop it stands over: the carter's cart is cast so it
+        // can be seen and walked round, and the bed of it is the room's one
+        // button. Only a body that answers a tap can take one.
+        if (!a.scene && !a.look && !a.onTap) return;
         const d = Math.hypot(a.x - w.x, a.y - 12 - w.y);
         if (d < bestD) { bestD = d; best = a; }
       });
       if (!best) {
         this.props.forEach((pr) => {
           if (!this.propLive(pr)) return;
-          const d = Math.hypot(pr.x + 8 - w.x, pr.y + 8 - w.y);
-          if (d < 20 && d < bestD) { bestD = d; best = pr; }
+          // A prop may declare the rectangle its art occupies, so the whole cart
+          // is a thumb target and not only the cell at the middle of its bed.
+          let d;
+          if (pr.hit) {
+            if (w.x < pr.hit.x || w.x > pr.hit.x + pr.hit.w ||
+                w.y < pr.hit.y || w.y > pr.hit.y + pr.hit.h) return;
+            d = 0;
+          } else {
+            d = Math.hypot(pr.x + 8 - w.x, pr.y + 8 - w.y);
+            if (d >= 20) return;
+          }
+          if (d < bestD) { bestD = d; best = pr; }
         });
       }
 

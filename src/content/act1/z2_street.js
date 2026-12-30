@@ -313,6 +313,9 @@
       { id: 'carter', sprite: 'street_man', x: 45 * PG.TILE, y: 7 * PG.TILE + 12,
         scene: 'act1.mock.carter',
         bark: [
+          { say: 'The load went down whole. The surveyors had their count.', if: ['loadedTrue'] },
+          { say: 'It went off the tail on the hill. The surveyors paid all the same.', if: ['loadedQuick'] },
+          { say: 'We load by daylight now.', if: ['halfLoad'] },
           { say: 'He had an answer for the draper. I heard it from the road.', if: ['keptSilence'] },
           { say: 'The road only goes one way, he says. Hah.', if: ['mocked.carter'] },
           { say: 'The road is no place for a book, neighbour.' }
