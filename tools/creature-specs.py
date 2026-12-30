@@ -1508,6 +1508,58 @@ def stone_hit():
     return {'cellw': 10, 'h': 8, 'frames': [_grid(f) for f in frames]}
 
 
+def imp():
+    """A small imp of the mouth of hell, 24x24, two frames: crouched with its knees
+    up, a pair of bone horns sweeping back off the brow, two lit eyes and claws on
+    the forward hand. Bunyan never numbers these -- the men coming out of the valley
+    counted only hobgoblins, satyrs and dragons and left the rest of the noise
+    uncounted -- so they are drawn small enough to crowd a bank. Facing right; the
+    world flips them, and the second frame bobs at the knees and opens the claws."""
+    def build(step):
+        g = canvas(24, 24)
+        # the tail curling behind, with a lit tip
+        for x, y in ((5, 15), (4, 14), (3, 13), (3, 12)):
+            px(g, x, y, 'J')
+        px(g, 2, 11, 'r')
+        # the far leg, drawn first
+        blob(g, 9 - step, 19, 2, 3, 'J')
+        rect(g, 8 - step, 21, 9 - step, 23, 'J')
+        px(g, 7 - step, 23, 'l')
+        # haunch, back and shoulders, hunched forward over the knees
+        blob(g, 11, 16, 5, 5, 'J')
+        blob(g, 11, 16, 4, 4, 'e')
+        blob(g, 9, 13, 4, 3, 'J')
+        blob(g, 9, 14, 3, 2, 'e')
+        # the near leg stepping
+        rect(g, 13 + step, 19, 14 + step, 23, 'J')
+        px(g, 12 + step, 23, 'l')
+        px(g, 15 + step, 23, 'l')
+        # the head, low and thrust forward
+        blob(g, 15, 10, 4, 3, 'J')
+        blob(g, 15, 10, 3, 2, 'e')
+        # horns: two sweeps of bone up and back off the brow
+        for x, y in ((13, 7), (12, 6), (11, 5), (10, 4), (9, 3)):
+            px(g, x, y, 'l')
+        for x, y in ((15, 6), (14, 5), (13, 4), (12, 3)):
+            px(g, x, y, 'n')
+        # pointed ear, and one lit eye under the horn
+        px(g, 12, 9, 'J')
+        px(g, 16, 10, 'y')
+        px(g, 17, 10, 'r')
+        # jaw and its two teeth
+        rect(g, 16, 12, 19, 12, 'J')
+        px(g, 17, 12, 'l')
+        px(g, 19, 12, 'l')
+        # the near arm reaching for him, claws out
+        ax = 17 + step
+        blob(g, ax, 14, 2, 3, 'J')
+        px(g, ax + 2, 16, 'l')
+        px(g, ax + 2, 18, 'l')
+        px(g, ax + 1, 19, 'l')
+        return rows_of(g)
+    return {'cellw': 24, 'h': 24, 'frames': [build(0), build(1)]}
+
+
 def hobgoblin():
     """One of the valley's hobgoblins, 32x32, two frames: a hunched, long-armed
     thing with pointed ears and two coal-red eyes. Facing right; the world flips
@@ -1537,19 +1589,29 @@ def hobgoblin():
         blob(g, 10, 17, 3, 4, 'e')
         for sx, sy in [(6, 14), (6, 16), (7, 12), (8, 15), (8, 18), (5, 18)]:
             px(g, sx, sy, 'J')
-        # head, ears and horns
+        # head, and a pair of bone horns off the brow curling up and back over the
+        # skull. The horns are what tells a hobgoblin from a hunchback at a glance:
+        # the ears alone read as a man's, from this distance, in this dark.
         blob(g, 22, 11, 6, 5, 'J')
         blob(g, 22, 11, 5, 4, 'e')
         blob(g, 24, 11, 3, 3, 'c')
-        for ex, ey in [(17, 6), (18, 7), (16, 8), (27, 5), (26, 6), (28, 7)]:
-            px(g, ex, ey, 'J')
-        px(g, 17, 5, 'e')
-        px(g, 27, 4, 'e')
-        # glowing eyes and a toothy jaw
+        for hx, hy in [(20, 6), (19, 5), (19, 4), (18, 3), (17, 2),
+                       (25, 5), (26, 4), (26, 3), (27, 2)]:
+            px(g, hx, hy, 'l')
+        px(g, 16, 2, 'n')
+        px(g, 16, 1, 'n')
+        px(g, 28, 2, 'n')
+        px(g, 29, 2, 'n')
+        # the pointed ears left small, under the horns
+        px(g, 17, 8, 'J')
+        px(g, 16, 9, 'J')
+        px(g, 28, 8, 'J')
+        px(g, 29, 9, 'J')
+        # two lit eyes under the brow
         px(g, 21, 10, 'r')
         px(g, 22, 10, 'y')
-        px(g, 25, 10, 'r')
-        px(g, 26, 10, 'f')
+        px(g, 25, 10, 'y')
+        px(g, 26, 10, 'r')
         rect(g, 21, 14, 26, 14, 'J')
         px(g, 22, 14, 'l')
         px(g, 24, 14, 'l')
@@ -1595,12 +1657,14 @@ def satyr():
         blob(g, 23, 12, 5, 5, 'J')
         blob(g, 23, 12, 4, 4, 'e')
         blob(g, 25, 12, 3, 3, 'c')
-        # horns curling up and back
-        for hx, hy in [(20, 8), (19, 7), (18, 6), (17, 5), (17, 4), (16, 3),
-                       (25, 7), (25, 5), (26, 4), (26, 3)]:
+        # bone horns off the brow, thick where they leave the skull and curling up
+        # and back with a pale tip. At this size they are the whole difference
+        # between a faun and a fiend, and a faun is not what stands in this valley.
+        for hx, hy in [(20, 7), (19, 7), (19, 6), (18, 5), (17, 4), (16, 3),
+                       (26, 7), (27, 7), (27, 6), (28, 5), (28, 4)]:
             px(g, hx, hy, 'l')
-        px(g, 16, 2, 'n')
-        px(g, 26, 2, 'n')
+        for hx, hy in [(15, 2), (15, 3), (29, 3), (29, 2)]:
+            px(g, hx, hy, 'n')
         # pointed ear and amber eye
         px(g, 18, 11, 'J')
         px(g, 17, 12, 'J')
@@ -1658,14 +1722,18 @@ def pit_dragon():
         # head
         blob(g, 41, 15, 6, 5, 'J')
         blob(g, 41, 15, 5, 4, 'd')
-        # horns and ridge
-        for hx, hy in [(38, 10), (38, 8), (39, 6), (39, 4), (43, 9), (43, 7), (44, 5)]:
-            px(g, hx, hy, 'J')
-        px(g, 39, 3, 'l')
-        px(g, 44, 4, 'l')
-        # ember eye
+        # bone horns, thick at the brow and sweeping up and back off the skull. The
+        # old pair was drawn in the same timber colour as the head and a single
+        # pixel wide, so the head read as a spiny lump; bone at this size is the
+        # only thing that says horn rather than scale.
+        for hx, hy in [(38, 10), (37, 9), (37, 8), (37, 7), (38, 6), (38, 5), (39, 4),
+                       (44, 10), (45, 9), (45, 8), (46, 7), (46, 6), (47, 5)]:
+            px(g, hx, hy, 'l')
+        for hx, hy in [(39, 3), (39, 4), (47, 4), (47, 5)]:
+            px(g, hx, hy, 'n')
+        # ember eye, two pixels of it so it burns at a distance
         px(g, 42, 13, 'y')
-        px(g, 43, 13, 'r')
+        px(g, 43, 13, 'y')
         if step == 0:
             # maw shut with a seam of embers
             rect(g, 39, 18, 46, 19, 'J')
@@ -1822,6 +1890,7 @@ CREATURES = {
     'hobgoblin': hobgoblin(),
     'satyr': satyr(),
     'pit_dragon': pit_dragon(),
+    'imp': imp(),
     'pit_fire': pit_fire(),
     'quag_bubbles': quag_bubbles(),
 }

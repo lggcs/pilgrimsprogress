@@ -1789,10 +1789,18 @@ async function main() {
   check('the shadow is its own valley, and the morning leads out of it to the fair',
     shadow.mechanic === 'shadow' && shadow.exitTo === 'act3.vanity',
     shadow.mechanic + ' ' + shadow.exitTo);
+  // At the mouth of the pit the pinch is no longer rock above the rut: the fire
+  // is drawn down to the shoulder and the quag climbs up under it, so the rut is
+  // one row wide between two bands that both cost him. Rock that stopped his
+  // feet would have been the safer valley; this one only has to be narrow.
+  const above = g.world.inFall(45 * g.TILE, 9 * g.TILE + 8);
+  const below = g.world.inFall(45 * g.TILE, 11 * g.TILE + 8);
+  const rut = g.world.inFall(45 * g.TILE, 10 * g.TILE + 14);
   check('the ditch and the quag pinch the road to one rut',
-    g.world.isSolidPx(45 * g.TILE, 9 * g.TILE + 8) &&
-    !g.world.isSolidPx(45 * g.TILE, 10 * g.TILE + 14),
-    'row 9 / row 10');
+    !!above && above.kind === 'lava' && !!below && below.kind === 'quag' &&
+    !rut && !g.world.isSolidPx(45 * g.TILE, 10 * g.TILE + 14),
+    above && below ? above.kind + ' above, ' + below.kind + ' below, ' +
+      (rut ? rut.kind : 'nothing') + ' on the rut' : 'one hand is free');
   const dark0 = g.world.shadow;
   check('the valley is dark when he walks into it', dark0 > 0.7, dark0.toFixed(2));
   g.flags.set('shadowPit');
@@ -2217,9 +2225,22 @@ async function main() {
   g.flags.reset();
   g.world.load('act2.shadow', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
+  // "So far as this valley reached" is the whole length of it. The bands used to
+  // be a handful of short patches with safe ground between them, and a count of
+  // eight stood in for that; now the ditch reaches from the top of the valley to
+  // the fire and from the fire to the bottom of it, and the quag runs the floor,
+  // so it is the ground they cover that says whether a step off the rut costs
+  // him -- a long band and three short ones cover the same road.
+  const ditchTiles = shadow.falls.filter((f) => f.kind === 'ditch')
+    .reduce((n, f) => n + f.w / g.TILE, 0);
+  const quagTiles = shadow.falls.filter((f) => f.kind === 'quag')
+    .reduce((n, f) => n + f.w / g.TILE, 0);
+  const fireBand = shadow.falls.find((f) => f.kind === 'lava');
   check('the shadow of death is the level that can put him off the road',
-    shadow.hp === 5 && (shadow.falls || []).length >= 8,
-    shadow.hp + ' hp, ' + (shadow.falls || []).length + ' falls');
+    shadow.hp === 5 && ditchTiles >= 40 && quagTiles >= 70 &&
+    !!fireBand && fireBand.dmg === 2,
+    shadow.hp + ' hp; ditch ' + ditchTiles + ' tiles, quag ' + quagTiles +
+    ', fire ' + (fireBand ? fireBand.w / g.TILE : 0) + ' at ' + (fireBand && fireBand.dmg));
   check('the things the men coming back named are all in the valley',
     ['hobgoblin', 'satyr', 'pitdragon'].every((id) =>
       (shadow.cast || []).some((c) => c.id === id && !!c.touch)),

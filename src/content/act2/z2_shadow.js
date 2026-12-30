@@ -6,6 +6,10 @@
   // one backslash of miscount moves the ditch a tile.
   function rock(n) { return '\\'.repeat(n); }
 
+  // The same for any one character: the fire is twenty-nine tiles long and nobody
+  // counts twenty-nine letters by eye.
+  function run(ch, n) { return ch.repeat(n); }
+
   PG.content.entry('a2.shadow',
     'Though I walk through the valley of the shadow of death, I will fear no evil, for thou art with me.', [1180, 480], 2);
 
@@ -161,6 +165,23 @@
     }
   });
 
+  // The fire. It is not the ditch and it is not the quag: it is the mouth of hell
+  // standing hard by the wayside, and it takes more than a pip because a man who
+  // stepped into it would not be stepped out of again.
+  PG.content.scene('act2.shadow.lavafall', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { text: 'The crust broke at the edge of the rut and the fire took him to the knee. The flames came over him with a sound like a furnace door, and the sparks went up and blew about him in the dark.', who: 'narrator' },
+        { text: 'He was out of it and back on the rut before he knew he had moved, and the smell of his own coat came up with him. The whole bank was alight, and there was no end to it that he could see.', who: 'narrator' },
+        { text: 'He put up his sword, and betook himself to that other weapon, All-prayer.', who: 'narrator' },
+        { set: 'fellLava' },
+        { end: true }
+      ]
+    }
+  });
+
   PG.content.scene('look.shadow', {
     mode: 'inline',
     entry: 'start',
@@ -180,8 +201,19 @@
     tileset: 'field',
     mechanic: 'shadow',
     // The valley is the one level that can put him down for good: the ditch, the
-    // quag, and the fiends that shove him toward both.
+    // fire, the quag, and the fiends that shove him toward all three.
     hp: 5,
+    // The field atlas has no char left for fire in the ground, so the valley draws
+    // four of its own: 'L' the pool -- three frames stepped by the cell's row like
+    // the river's, so the fire moves -- 'C' the crust that cools at its edge, 'S'
+    // the bank burnt through to char above it, and 'P' the rut in the dark, which is
+    // the road with the light taken out of it.
+    legend: {
+      'L': { t: [3, 0], frames: [[4, 0], [5, 0]], kind: 0 },
+      'C': { t: [6, 0], kind: 0 },
+      'S': { t: [7, 0], kind: 0 },
+      'P': { t: [2, 1], kind: 0 }
+    },
     screens: [
       { kind: 'hill', seed: 151 },
       { kind: 'hill', seed: 152 },
@@ -197,15 +229,31 @@
       { x: 6, y: 12, rows: ['VVVVVVVYYYYY'] },
       { x: 22, y: 9, rows: [rock(18)] },
       { x: 22, y: 12, rows: ['YZVZYVZZVY'] },
-      // The mouth of hell stands hard by the wayside at the middle of the valley.
-      { x: 42, y: 7, rows: ['wwwwww'] },
-      { x: 42, y: 8, rows: ['wwwwww'] },
-      { x: 40, y: 9, rows: [rock(8)] },
-      { x: 41, y: 12, rows: ['YYYY'] },
-      { x: 58, y: 9, rows: [rock(13)] },
+      { x: 63, y: 9, rows: [rock(8)] },
       { x: 58, y: 12, rows: ['VYVZYVZVYV'] },
       { x: 74, y: 9, rows: [rock(9)] },
-      { x: 74, y: 12, rows: ['YVZYV'] }
+      { x: 74, y: 12, rows: ['YVZYV'] },
+
+      // The mouth of hell. Bunyan puts it "about the midst of this valley" and
+      // "hard by the wayside", and says his pilgrim went on "a great while" with
+      // the flames still reaching towards him: so it is not a hole in the bank but
+      // the bank itself broken open for a screen and a half -- burnt ground above,
+      // three rows of fire, its cooled crust at either end where a man can stand
+      // and look in, and the road running along its edge the whole way.
+      { x: 34, y: 6, rows: [run('S', 29)] },
+      { x: 34, y: 7, rows: [run('L', 29)] },
+      { x: 34, y: 8, rows: [run('L', 29)] },
+      { x: 34, y: 9, rows: ['CC' + run('L', 25) + 'CC'] },
+      // The valley bed under the fire, so the quag is on the other hand of the rut
+      // for the whole of it.
+      { x: 33, y: 12, rows: ['VYVZYVZYVYVZYVZYVYVZYVZYVYVZYVZYV'] },
+      // The way along the fire is the rut in the dark: the road with the light
+      // taken out of it, laid from before the pit to after it, so the way through
+      // is there to be found and not simply followed.
+      { x: 32, y: 10, rows: [run('P', 33)] },
+      // ...and at the mouth itself the quag climbs to the rut, so for eleven tiles
+      // the footing is one tile wide, with the fire above it and no bottom below.
+      { x: 32, y: 11, rows: [run('P', 12) + run('V', 11) + run('P', 10)] }
     ],
     start: { x: 5 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
     entry: 'act2.shadow.arrive',
@@ -221,29 +269,27 @@
       { flag: 'shadowFiends', x: 60 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
       { flag: 'shadowVoice', x: 78 * PG.TILE + 8, y: 10 * PG.TILE + 14 }
     ],
-    // The road is a rut with no shoulder. Step off it into the rock on the right
-    // hand or the reeds on the left, and there is no bottom: one pip and back on
-    // the road, and the first fall gets the scene it has earned.
+    // The road is a rut with the ditch on the one hand and the quag on the other,
+    // and the fire at the midst of it. A fall costs a pip and puts him back on the
+    // rut; the fire is not a fall, it is the mouth of hell, and it costs two.
     falls: [
-      { x: 6 * PG.TILE, w: 13 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
+      // "So far as this valley reached, there was on the right hand a very deep
+      // ditch." The rock lip is solid, so this band is what a shove finds.
+      { x: 6 * PG.TILE, w: 27 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
         scene: 'act2.shadow.ditchfall', kind: 'ditch' },
-      { x: 22 * PG.TILE, w: 18 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
+      { x: 63 * PG.TILE, w: 21 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
         scene: 'act2.shadow.ditchfall', kind: 'ditch' },
-      { x: 40 * PG.TILE, w: 8 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
-        scene: 'act2.shadow.ditchfall', kind: 'ditch' },
-      { x: 58 * PG.TILE, w: 13 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
-        scene: 'act2.shadow.ditchfall', kind: 'ditch' },
-      { x: 74 * PG.TILE, w: 9 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE - 4,
-        scene: 'act2.shadow.ditchfall', kind: 'ditch' },
-      { x: 6 * PG.TILE, w: 13 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
+      // "So far as this valley reached" is the quag too: one band down the whole
+      // length of the bed, beginning where the mire is drawn and not above it.
+      { x: 6 * PG.TILE, w: 78 * PG.TILE, y0: 12 * PG.TILE + 4, y1: 13 * PG.TILE,
         scene: 'act2.shadow.quagfall', kind: 'quag' },
-      { x: 22 * PG.TILE, w: 10 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
-        scene: 'act2.shadow.quagfall', kind: 'quag' },
-      { x: 41 * PG.TILE, w: 4 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
-        scene: 'act2.shadow.quagfall', kind: 'quag' },
-      { x: 58 * PG.TILE, w: 11 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
-        scene: 'act2.shadow.quagfall', kind: 'quag' },
-      { x: 74 * PG.TILE, w: 5 * PG.TILE, y0: 11 * PG.TILE + 6, y1: 13 * PG.TILE,
+      // The fire is drawn down to the road's shoulder, so its band ends at the
+      // bottom of its lowest row: a step up out of the rut is a step into it.
+      { x: 36 * PG.TILE, w: 25 * PG.TILE, y0: 7 * PG.TILE, y1: 9 * PG.TILE + 15,
+        scene: 'act2.shadow.lavafall', kind: 'lava', dmg: 2 },
+      // At the mouth the quag is up against the rut itself, and the rut is one
+      // tile wide with the fire above it.
+      { x: 44 * PG.TILE, w: 11 * PG.TILE, y0: 11 * PG.TILE + 4, y1: 13 * PG.TILE,
         scene: 'act2.shadow.quagfall', kind: 'quag' }
     ],
     triggers: [
@@ -268,29 +314,75 @@
       { id: 'returner_2', sprite: 'returner_2', x: 10 * PG.TILE + 8, y: 10 * PG.TILE + 12,
         block: false, radius: 0, dir: 'left', not: ['menFled'] },
       { id: 'hobgoblin', sprite: 'hobgoblin', cellW: 32, cellH: 32,
-        x: 33 * PG.TILE, y: 11 * PG.TILE,
+        x: 29 * PG.TILE, y: 11 * PG.TILE,
         block: false, radius: 0, speed: 24,
-        wander: { x0: 26 * PG.TILE, x1: 40 * PG.TILE, y0: 9 * PG.TILE, y1: 11 * PG.TILE + 8 },
+        wander: { x0: 23 * PG.TILE, x1: 33 * PG.TILE, y0: 10 * PG.TILE, y1: 11 * PG.TILE + 8 },
         touch: { dmg: 1, push: 30, r: 20, windup: 0.42 },
         bark: [{ say: 'There is a man here, alone, and the dark is ours.' }] },
       { id: 'satyr', sprite: 'satyr', cellW: 32, cellH: 40,
-        x: 55 * PG.TILE, y: 9 * PG.TILE + 6,
+        x: 66 * PG.TILE, y: 10 * PG.TILE + 6,
         block: false, radius: 0, speed: 30,
-        wander: { x0: 48 * PG.TILE, x1: 60 * PG.TILE, y0: 8 * PG.TILE, y1: 10 * PG.TILE },
+        wander: { x0: 63 * PG.TILE, x1: 72 * PG.TILE, y0: 10 * PG.TILE, y1: 11 * PG.TILE },
         touch: { dmg: 1, push: 32, r: 20, windup: 0.55 },
         bark: [{ say: 'Turn back. The pit is before thee and the ditch is behind.' }] },
+      // The dragon of the pit does not walk the road. It wades in the fire, and its
+      // reach is long enough to cross the rut.
       { id: 'pitdragon', sprite: 'pit_dragon', cellW: 48, cellH: 48, dir: 'right',
-        x: 44 * PG.TILE, y: 8 * PG.TILE + 8,
+        x: 44 * PG.TILE, y: 9 * PG.TILE + 10,
         block: false, radius: 0, speed: 22,
-        wander: { x0: 40 * PG.TILE, x1: 48 * PG.TILE, y0: 7 * PG.TILE, y1: 9 * PG.TILE + 4 },
+        wander: { x0: 38 * PG.TILE, x1: 50 * PG.TILE, y0: 8 * PG.TILE, y1: 9 * PG.TILE + 10 },
         touch: { dmg: 1, push: 26, r: 22, windup: 0.62 } },
-      // The mouth of hell is a fire in the road's own dark: four frames on its
-      // own clock, and the only warm light in the valley. The pit scene flares it
-      // when the flames come out at him.
+      // Imps crowd the mouth of hell the way flies crowd a wound: two in the fire
+      // itself, one on the charred bank above it, two on the crust at either end and
+      // one in the reeds beyond. The men coming out of the valley counted only
+      // "hobgoblins, satyrs, and dragons"; these are the "continual howling" they did
+      // not count, and every one of them has a word for him.
+      { id: 'imp_1', sprite: 'imp', cellW: 24, cellH: 24, dir: 'left',
+        x: 34 * PG.TILE + 6, y: 9 * PG.TILE + 12,
+        block: false, radius: 0, speed: 20,
+        wander: { x0: 33 * PG.TILE, x1: 38 * PG.TILE, y0: 9 * PG.TILE, y1: 9 * PG.TILE + 12 },
+        touch: { dmg: 1, push: 24, r: 16, windup: 0.34 },
+        bark: [{ say: 'This way, dreamer. Put thy foot here, upon the dark.' }] },
+      { id: 'imp_2', sprite: 'imp', cellW: 24, cellH: 24, dir: 'right',
+        x: 41 * PG.TILE + 4, y: 8 * PG.TILE + 12,
+        block: false, radius: 0, anim: 3,
+        bark: [{ say: 'Warm thyself. There is a place kept for thee at the bottom of it.' }] },
+      { id: 'imp_3', sprite: 'imp', cellW: 24, cellH: 24, dir: 'left',
+        x: 48 * PG.TILE + 4, y: 9 * PG.TILE + 14,
+        block: false, radius: 0, anim: 4,
+        bark: [{ say: 'We saw thee lay thy burden down at the cross. It is a long way back.' }] },
+      { id: 'imp_4', sprite: 'imp', cellW: 24, cellH: 24, dir: 'right',
+        x: 54 * PG.TILE + 8, y: 6 * PG.TILE + 12,
+        block: false, radius: 0, anim: 5,
+        bark: [{ say: 'Thou art alone in the valley, and the valley hath many mouths.' }] },
+      { id: 'imp_5', sprite: 'imp', cellW: 24, cellH: 24, dir: 'left',
+        x: 59 * PG.TILE + 6, y: 9 * PG.TILE + 12,
+        block: false, radius: 0, anim: 3,
+        bark: [{ say: 'The path is one foot wide, and thou hast two feet.' }] },
+      { id: 'imp_6', sprite: 'imp', cellW: 24, cellH: 24, dir: 'left',
+        x: 70 * PG.TILE + 6, y: 11 * PG.TILE + 12,
+        block: false, radius: 0, speed: 22,
+        wander: { x0: 66 * PG.TILE, x1: 74 * PG.TILE, y0: 10 * PG.TILE, y1: 11 * PG.TILE + 12 },
+        touch: { dmg: 1, push: 22, r: 16, windup: 0.3 },
+        bark: [{ say: 'Dost thou know thy own voice yet, dreamer?' }] },
+      // The fire itself, four tongues of it along the bank: the only warm light in
+      // the valley, each on its own clock so the wall of flame breathes instead of
+      // pulsing in step. Two of them carry their light; the whole valley ablaze with
+      // haloes would be day, and the dark is the level.
       { id: 'pitfire', sprite: 'pit_fire', cellW: 48, cellH: 40,
-        x: 45 * PG.TILE, y: 9 * PG.TILE + 2,
+        x: 40 * PG.TILE, y: 9 * PG.TILE + 12,
         block: false, radius: 0, anim: 4, noShadow: true,
         light: { r: 58, glow: 0.26, tint: '250,150,70' } },
+      { id: 'pitfire_2', sprite: 'pit_fire', cellW: 48, cellH: 40,
+        x: 47 * PG.TILE, y: 9 * PG.TILE + 14,
+        block: false, radius: 0, anim: 5, noShadow: true },
+      { id: 'pitfire_3', sprite: 'pit_fire', cellW: 48, cellH: 40,
+        x: 54 * PG.TILE, y: 9 * PG.TILE + 12,
+        block: false, radius: 0, anim: 3, noShadow: true,
+        light: { r: 62, glow: 0.24, tint: '250,150,70' } },
+      { id: 'pitfire_4', sprite: 'pit_fire', cellW: 48, cellH: 40,
+        x: 60 * PG.TILE, y: 8 * PG.TILE + 8,
+        block: false, radius: 0, anim: 6, noShadow: true },
       // The quag breathes where the footing has no bottom: a patch of pale
       // bubbles on the black water, stepping its three frames on its own clock.
       { id: 'quag_a', sprite: 'quag_bubbles', cellW: 12, cellH: 8,
@@ -310,8 +402,10 @@
         block: false, radius: 0, anim: 4, noShadow: true }
     ],
     props: [
-      { id: 'shadow', x: 44 * PG.TILE, y: 9 * PG.TILE, look: true,
-        stand: { x: 45 * PG.TILE + 8, y: 10 * PG.TILE + 14 } }
+      // The one place to stand and look at it: the crust at the pit's eastern end,
+      // where the fire has cooled enough to carry a man's weight.
+      { id: 'shadow', x: 61 * PG.TILE, y: 9 * PG.TILE, look: true,
+        stand: { x: 62 * PG.TILE + 8, y: 10 * PG.TILE + 14 } }
     ]
   });
 })(window.PG);

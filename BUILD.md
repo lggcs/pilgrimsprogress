@@ -206,10 +206,10 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
   through a stool's legs instead of stopping at a square patch of floor. A piece
   must therefore never stand on a rug cell: its transparent parts would show
   boards through the rug instead;
-- the field tileset is 64 tiles on an 8-column, 128×224 page, ids 1–3, 9–10,
-  17–20, 25–26, 33–86 and 89–105. The loose ids are the ones painted before there
+- the field tileset is 64 tiles on an 8-column, 128×224 page, ids 1–11, 17–20,
+  25–26, 33–112. The loose ids are the ones painted before there
   was a spec; the block from 33 up is authored in `tools/tile-specs.py` and diffs
-  pixel-exact. It holds five kits:
+  pixel-exact. It holds six kits:
   - **the street**: a two-tile thatched gable, a plaster wall with a mullioned
     window and a plank door, a plain wall, a two-tile well, a two-tile signpost,
     fence rail and post, hedge, drystone wall, milestone, tree canopy and trunk,
@@ -240,7 +240,15 @@ sheets currently verify `EXACT (0 mismatched pixels)`.
   - **Sinai and the gate**: cliff face and cliff top, crag, small and large
     boulders, a dead tree, coursed wall with a cap course, the two gate posts
     (a lantern on the left one), the wicket, and the wayside cross with its
-    stone footing.
+    stone footing;
+  - **the pit** (ids 4–8, cut for the valley): fire in three frames, the crust
+    that cools at its edge, and the bank burnt through to char above it, plus
+    `path, in shadow` (id 11) — the road tile with the light taken out of it and
+    no pale grit, so a rut can be drawn that has to be found. The fire is drawn
+    the right way round: molten ground first, then the black plates that have not
+    broken up floating on it, then heat bands that travel a row at a time. Crust
+    over a dark seam reads as wet stone, and the first two attempts did exactly
+    that.
 
 Ground and set pieces are separate cells. Every set piece is composited over
 the exact grass, mire or road it stands on — a hedge's skirt is grass, a stump's
@@ -604,7 +612,14 @@ flag, so a save made in armour reloads in armour.
   valiant man quitting the field.
 - Behind it lies the Valley of the Shadow of Death. The way is one rut: a rock
   ditch on the right hand and the quag on the left, and the player walks the row
-  between them. The valley brings its own weather — a darkness overlay that starts
+  between them. Both run "so far as this valley reached" — the falls bands are the
+  whole length of the valley and not a handful of patches with safe ground between
+  them — and at the mouth of hell the quag climbs to the rut itself, so for eleven
+  tiles the footing is one tile wide with the fire above it and no bottom below.
+  The road through that stretch is not the road: it is `path, in shadow` (field id
+  11), the same rut with the light taken out of it and the pale grit dropped, so
+  the way is there to be found by looking for it rather than followed. The valley
+  brings its own weather — a darkness overlay that starts
   at 0.84 and drops 0.18 at each of four places (the ditch, the mouth of hell, the
   fiends, the voice). It is derived from the flags, not stored, so walking back in
   brings the dark back and the same road is lighter after each place than before.
@@ -612,18 +627,31 @@ flag, so a save made in armour reloads in armour.
   dreamer (wider after each place he passes) and around any cast entry that
   declares a `light` — the pit fire spills warm light into the ring — and the veil
   is drawn evenodd over those pools with a feathered rim, so the road is seen
-  through a hole rather than tinted. A fiend carries two gold eye-glints at the
+  through a hole rather than tinted. Each light's rim is cut out of every *other*
+  light's pool in the same path: a rim filled on its own paints a dark disc inside
+  a neighbour's lit ground, which is what blacked the dreamer's own glow as he came
+  up to the fire. A fiend carries two gold eye-glints at the
   pool's edge and burns brighter through its wind-up.
 - **The valley is walked through its own creatures.** The two men on the border
   are cast as `returner_1` / `returner_2` (road-worn travellers, one with a shut
   satchel, one already turned to run) and walked back west with a `send` beat when
   they will not choose his way, gated on `menFled`. The hobgoblin (`32×32`), satyr
   (`32×40`) and dragon of the pit (`48×48`) each come from their own strip in
-  `tools/creature-specs.py` rather than borrowed man cells. `touch: { dmg, push, r,
-  windup }` gives every one a wind-up, so the shove can be stepped out of — the
+  `tools/creature-specs.py` rather than borrowed man cells, and each of the three
+  wears a pair of bone horns — pale against the dark where the ears alone read as a
+  man's. `touch: { dmg, push, r,`
+  `windup }` gives every one a wind-up, so the shove can be stepped out of — the
   strike frame holds, the eye glints, and a lunge he leaves falls on the dark. A
   shove that lands him in a ditch or the quag costs the fall's pip and not the
   blow's, so one edge is one pip, and a short splash marks where he went over.
+- **The mouth of hell has creatures on every side of it.** The men coming back
+  counted only "hobgoblins, satyrs, and dragons"; Bunyan also hears "a continual
+  howling", and that is what six imps are (`24×24`, two frames, tail and one clawed
+  arm in silhouette). They crowd the pit the way flies crowd a wound: two in the
+  fire itself, one on the charred bank above it, two on the cooled crust at either
+  end, one in the reeds beyond. Every one of them barks, and the barks are the
+  taunt Bunyan's fiends deal in — the burden laid down at the cross, the narrow way,
+  the man who does not know his own voice yet.
 - **The mouth of hell is a fire, not a caption.** `pit_fire` (`48×40`, four frames
   on a prop's own `anim` clock) stands at the pit with `light: { r, glow, tint }`,
   and the pit scene jumps it to its leaning-out frame and steps its clock up on
@@ -736,11 +764,15 @@ piece of plumbing: `src/game/health.js`, which is loaded after `actor.js`.
   loosed from it would have stuck in the wall a foot from the bow. A zone names
   that block in `shootOver`, and `PG.arrows` lets shafts pass over it while every
   other wall — the gate's jamb, the bank — still stops them.
-- **Falling is data.** The Valley of the Shadow declares ten `falls` bands — five
-  lengths of ditch on the right hand and five of quag on the left, `y0`/`y1` in
-  pixels, a `kind`, and a scene. Stepping into one costs a pip, clamps him back
-  onto the road at `10*T+12`, and plays its scene the first time only (the flag
-  is `fell_ditch` or `fell_quag`). The hobgoblin, the satyr and the dragon of the
+- **Falling is data.** The Valley of the Shadow declares its `falls` bands as
+  lengths of ditch on the right hand and of quag on the left — `x`/`w` and
+  `y0`/`y1` in pixels, a `kind`, and a scene — and the bands run the valley's whole
+  length, so there is no stretch of safe shoulder between them. The fire is one of
+  them (`kind: 'lava'`, `dmg: 2`): the same plumbing, a heavier price, because a
+  man who stepped into the mouth of hell would not be stepped out of again.
+  Stepping into a band costs its pips, clamps him back onto the road at `10*T+12`,
+  and plays its scene the first time only (the flag is `fell_ditch`, `fell_quag` or
+  `fell_lava`). The hobgoblin, the satyr and the dragon of the
   pit wander their own stretch of the dark with `touch: { dmg, push, r }`, so a
   shove can put a careless walk into the ditch on either side.
 - **Apollyon is a dragon and is drawn as one.** `assets/sprites/dragon.png` is a

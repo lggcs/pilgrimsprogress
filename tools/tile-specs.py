@@ -2156,6 +2156,30 @@ FTILES[9] = road(12)
 FNAMES[10] = 'road, ruts'
 FTILES[10] = road(13, ruts=True)
 
+
+def path_dark(seed=29):
+    """The rut in the dark: the road with the light taken out of it. It keeps the
+    road's one rut through the middle, so the way is the same way a man has been
+    walking, but it is drawn a value down and without the pale grit: in the valley
+    it has to be found by looking for it, which is the whole of Bunyan's road."""
+    g = blank('J')
+    for y in range(16):
+        for x in range(16):
+            h = pick(x, y, seed)
+            if h < 0.12:
+                g[y][x] = 'k'
+            elif h > 0.88:
+                g[y][x] = 's'
+    for y in (7, 8):
+        for x in range(16):
+            if pick(x, y, seed + 5) < 0.6:
+                g[y][x] = 's'
+    return rows_of(g)
+
+
+FNAMES[11] = 'path, in shadow'
+FTILES[11] = path_dark()
+
 FNAMES[17] = 'mire'
 FTILES[17] = MIRE
 FNAMES[18] = 'mire, scum'
@@ -2445,6 +2469,91 @@ FTILES[111] = tomb_chest()
 FNAMES[112] = 'field gate'
 FTILES[112] = field_gate()
 
+# The mouth of hell is a pit of fire, and a pit has to be ground: fire the man can
+# walk into, three frames of it so the pool breathes, a cooled lip at the roadside
+# to stand on, and the burnt bank above. The fire is the ground and the crust is
+# what floats on it, not the other way round, or the pit reads as wet stone.
+def lava(phase):
+    """One frame of a molten pool: red fire with darker plates of cooled crust
+    floating in it, and bright bands of heat that travel with the frame. The fire
+    is most of the tile and the crust is the minority, or the pit reads as wet
+    stone beside the river it replaces."""
+    g = blank('r')
+    for y in range(16):
+        for x in range(16):
+            if pick(x, y, 41) > 0.46:
+                g[y][x] = 'f'
+    # the plates that have not broken up yet, floating on the fire
+    for y in range(16):
+        for x in range(16):
+            if pick(x // 3, y // 3, 59) > 0.56:
+                g[y][x] = 'J' if pick(x, y, 61) > 0.52 else 'm'
+                if pick(x, y, 63) < 0.14:
+                    g[y][x] = 'k'
+    for y in range(16):
+        for x in range(16):
+            if g[y][x] in 'Jkm':
+                continue
+            # heat crossing the pool on the diagonal, so the fire flows
+            if (x * 3 + y * 5 + phase * 4) % 16 < 3:
+                g[y][x] = 'y'
+    return rows_of(g)
+
+
+def lava_crust(seed):
+    """The lip of the pit: crust cooled over the fire to char, a thread of heat
+    still showing in the cracks. Ground a man can stand on, which is what makes
+    the pit something he steps into and not a picture on the bank."""
+    g = blank('J')
+    for y in range(16):
+        for x in range(16):
+            p = pick(x, y, seed)
+            if p < 0.30:
+                g[y][x] = 'k'
+            if p > 0.84:
+                g[y][x] = 'd'
+    # one crack across the tile, sagging in the middle, with embers in it
+    for x in range(16):
+        y = 6 + int(round(2 * (2 * x / 15.0 - 1) ** 2))
+        if y < 16:
+            g[y][x] = 'k'
+        if y + 1 < 16 and (x * 5 + seed) % 3 == 0:
+            g[y + 1][x] = 'm'
+        if y + 1 < 16 and (x * 5 + seed) % 7 == 0:
+            g[y + 1][x] = 'r'
+        if y > 0 and (x * 7 + seed) % 5 == 0:
+            g[y - 1][x] = 'd'
+    return rows_of(g)
+
+
+def scorched(seed):
+    """The bank above the pit: the field's own soil burnt through to char. It has
+    to meet the grass and the road without a seam of a different colour, so it is
+    earth with the green burned out of it and not a new country."""
+    g = blank('e')
+    for y in range(16):
+        for x in range(16):
+            p = pick(x, y, seed)
+            if p > 0.58:
+                g[y][x] = 's'
+            if p < 0.34:
+                g[y][x] = 'k'
+            if p > 0.94:
+                g[y][x] = 'J'
+    return rows_of(g)
+
+
+FNAMES[4] = 'lava, molten'
+FTILES[4] = lava(0)
+FNAMES[5] = 'lava, molten 2'
+FTILES[5] = lava(1)
+FNAMES[6] = 'lava, molten 3'
+FTILES[6] = lava(2)
+FNAMES[7] = 'lava, crust'
+FTILES[7] = lava_crust(23)
+FNAMES[8] = 'burnt bank'
+FTILES[8] = scorched(37)
+
 
 def shape(tiles, names, tid):
     rows = tiles[tid]
@@ -2499,7 +2608,8 @@ def verify(path, ids=None):
     return diff(path, TILES, NAMES, ids or sorted(TILES))
 
 
-FIELD_IDS = ([1, 2, 3, 9, 10, 17, 18, 19, 20, 25, 26] + list(range(33, 89))
+FIELD_IDS = ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 17, 18, 19, 20, 25, 26]
+             + list(range(33, 89))
              + list(range(89, 106)) + [107, 108, 109, 110, 111, 112])
 
 

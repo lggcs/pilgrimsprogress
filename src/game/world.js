@@ -2583,6 +2583,11 @@
         ctx.fillStyle = 'rgba(6,5,9,' + a.toFixed(3) + ')';
         ctx.fill('evenodd');
         // Feather the hole edges back into the dark so each pool has a soft rim.
+        // A rim is cut out of every other light's pool: two lights standing close
+        // -- the dreamer's own sight and the mouth of hell -- used to stamp a disc
+        // of dark across each other's hole, so his glow went black in his face as
+        // he came up to the fire. Even-odd here means "this light's ring, less the
+        // other lights' holes", and the union of the pools stays lit.
         lights.forEach((l) => {
           const sx = (l.x - cam.x) * z;
           const sy = (l.y - cam.y) * z;
@@ -2596,7 +2601,15 @@
             ctx.fillStyle = g;
             ctx.beginPath();
             ctx.arc(sx, sy, r, 0, Math.PI * 2);
-            ctx.fill();
+            lights.forEach((o) => {
+              if (o === l) return;
+              const ox = (o.x - cam.x) * z;
+              const oy = (o.y - cam.y) * z;
+              const or = o.r * z;
+              ctx.moveTo(ox + or, oy);
+              ctx.arc(ox, oy, or, 0, Math.PI * 2);
+            });
+            ctx.fill('evenodd');
           }
         });
         // Warm light spills out of a lit prop into the dark around the hole.
@@ -2654,7 +2667,10 @@
       this.splashes.forEach((s) => {
         const k = s.t / (s.life || 0.35);
         const sp = { x: (s.x - cam.x) * z, y: (s.y - 10 - cam.y) * z };
-        const col = s.kind === 'quag' ? '196,185,163' : '107,74,44';
+        // The mire throws pale water, the ditch throws brown earth, and the mouth
+        // of hell throws sparks: what comes up tells him what he stepped into.
+        const col = s.kind === 'quag' ? '196,185,163'
+          : (s.kind === 'lava' ? '250,150,60' : '107,74,44');
         ctx.fillStyle = 'rgba(' + col + ',' + (0.75 * (1 - k)).toFixed(3) + ')';
         const spread = Math.round((4 + k * 10) * z);
         const lift = Math.round((1 - k) * 7 * z);
