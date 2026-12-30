@@ -1618,10 +1618,46 @@ async function main() {
   check('and he stands on ground a man can reach',
     !!fiend && !g.world.isSolidPx(fiend.x, fiend.y),
     fiend ? fiend.x + ',' + fiend.y : 'none');
-  check('the meeting fires before he is reached, and only once',
-    valley.triggers.length === 1 && valley.triggers[0].scene === 'act2.humiliation.meet' &&
-    valley.triggers[0].once === 'metApollyon' && valley.triggers[0].x < fiend.x,
-    valley.triggers.map((t) => t.scene).join(' '));
+  // The meeting opens in the throat, two cells short of the fiend's body, so the
+  // walk up to him is played with the dragon filling the road; and the road is
+  // shut at his near edge until the duel is won, so a band that has been spent
+  // cannot be walked past.
+  const meetBand = valley.triggers[0];
+  check('the meeting opens in the throat, just before the fiend',
+    valley.triggers.length === 2 && meetBand.scene === 'act2.humiliation.meet' &&
+    meetBand.once === 'metApollyon' && meetBand.x >= 68 * g.TILE &&
+    meetBand.x + meetBand.w <= fiend.x,
+    meetBand.x + '+' + meetBand.w + ' vs fiend at ' + fiend.x);
+  check('after the argument the same road opens the fight, not the argument',
+    valley.triggers[1].scene === 'act2.humiliation.talk' &&
+    valley.triggers[1].if.indexOf('metApollyon') >= 0 &&
+    valley.triggers[1].reenter === true);
+  check('the road is shut at the fiend until the duel is won',
+    !!valley.hold && valley.hold.until === 'apollyonSlain' && valley.hold.x <= fiend.x,
+    valley.hold ? valley.hold.x + ' vs ' + fiend.x : 'no hold');
+
+  // Walk him at the fiend with the argument already had and the fiend still
+  // standing: the road has to end at him, and the shadow never open.
+  g.flags.setAll(['metApollyon', 'apollyonPressed']);
+  g.world.player.x = 69 * g.TILE;
+  g.world.player.y = 10 * g.TILE + 14;
+  g.input.keys.ArrowRight = true;
+  let holdTicks = 0;
+  while (holdTicks++ < 900 && g.world.zone.id === 'act2.humiliation') g.world.update(1 / 30);
+  g.input.keys.ArrowRight = false;
+  if (g.dlg.active) g.dlg.end();
+  check('there is no walking round a fiend he has not beaten',
+    g.world.zone.id === 'act2.humiliation' &&
+    Math.abs(g.world.player.x - valley.hold.x) < 1,
+    g.world.zone.id + ' x=' + Math.round(g.world.player.x));
+
+  // A won duel is a road opened: the clamp reads the flag, and nothing else.
+  g.flags.set('apollyonSlain');
+  g.world.player.x = valley.hold.x + 8;
+  g.world.update(1 / 30);
+  check('and a won duel opens the road again',
+    g.world.player.x > valley.hold.x, 'x=' + Math.round(g.world.player.x));
+  g.flags.reset();
   const meet = g.content.get('act2.humiliation.meet');
   const meetText = meet ? Object.keys(meet.beats).reduce((s, b) =>
     s + meet.beats[b].map((st) => st.text || '').join(' '), '') : '';

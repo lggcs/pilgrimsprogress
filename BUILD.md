@@ -575,12 +575,22 @@ flag, so a save made in armour reloads in armour.
   puts the fiend to flight clears it, and the road before and after carries the
   sword on the hip.
 
-- Apollyon is in the road, not in a menu. Walking up the valley fires the meeting
-  once; tapping him afterwards starts it again, and after the duel is won he is
-  gone from the cast, because a cast entry may now be conditioned on the flags
-  (`if` / `not`) the same way a bark line is. The argument is Bunyan's from
-  `{143}` to `{149}`: "Whence come you? and whither are you bound?" through the
-  straddling of the way and "here will I spill thy soul."
+- Apollyon is in the road, not in a menu. The throat the banks close into ends at
+  him, and the band that opens the meeting sits in the last two cells before his
+  body, so the walk up to the dragon is played with him filling the road: the page
+  used to open eight cells short and take the approach away. The same stretch of
+  road is armed until the argument has been had, and after that it opens the fight
+  rather than the argument, for a man coming back at him.
+- There is no walking round him. A zone may name a `hold` — an x the road is shut
+  at and the flag that opens it (`{ x: 71 * PG.TILE, until: 'apollyonSlain' }`) —
+  and `world.holdPlayer` clamps the dreamer there after both the keys and the path
+  have moved him, so no tap on the far road carries him past a fiend he has not
+  beaten, and a band that has already been spent cannot be slipped through. Tapping
+  him afterwards still starts the fight again, and after the duel is won he is gone
+  from the cast, because a cast entry may be conditioned on the flags (`if` / `not`)
+  the same way a bark line is. The argument is Bunyan's from `{143}` to `{149}`:
+  "Whence come you? and whither are you bound?" through the straddling of the way
+  and "here will I spill thy soul."
 - The duel is tap-only and two-button. He telegraphs a flaming dart or a
   straddling rush for 2.2 s. The shield answers the dart and the sword answers the
   rush; the right answer takes one of his three strength and a wrong one takes one
@@ -1621,8 +1631,9 @@ then drives the real game loop. It checks:
   loses one pip, the bowmen pace the wall-walk two courses below the frame's top
   edge, and a shaft is drawn along its own flight so one from the wall leans down;
 - the valley: the hill's rim now leads into it, the fiend stands on open road, the
-  meeting fires once and before he is reached, and the argument is checked word for
-  word against the book;
+  meeting opens in the throat just before his body, the road is shut at him until
+  the duel is won and a walk at him from inside the throat ends there rather than
+  at the shadow, and the argument is checked word for word against the book;
 - the duel both ways: three right answers set `apollyonSlain` and play the winning
   scene with Micah 7:8 and Romans 8:37 in it; three wrong answers set
   `apollyonPressed` and play the fall, without killing the run; a beaten Apollyon

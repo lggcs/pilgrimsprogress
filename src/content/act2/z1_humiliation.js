@@ -224,8 +224,21 @@
     start: { x: 20 * PG.TILE + 8, y: 10 * PG.TILE + 14 },
     entry: 'act2.humiliation.arrive',
     exitTo: 'act2.shadow',
+    // The meeting opens in the throat, two cells short of the fiend's body, so the
+    // last of the narrow way is walked with the dragon filling it. It used to open
+    // at the mouth of the throat, eight cells off, and the page took the walk up.
+    //
+    // And there is no walking round him. `hold` shuts the road at his near edge
+    // until the duel is won, so no key, tap or path carries a man past a fiend he
+    // has not beaten; the band that opens the argument is armed until it has been
+    // had, and after that the same stretch of road opens the fight rather than the
+    // argument, for a man who lost once and comes back at him.
+    hold: { x: 71 * PG.TILE, until: 'apollyonSlain' },
     triggers: [
-      { x: 64 * PG.TILE, w: 7 * PG.TILE, scene: 'act2.humiliation.meet', once: 'metApollyon' }
+      { x: 70 * PG.TILE, w: 2 * PG.TILE, scene: 'act2.humiliation.meet',
+        once: 'metApollyon', not: ['apollyonSlain'] },
+      { x: 70 * PG.TILE, w: 2 * PG.TILE, scene: 'act2.humiliation.talk',
+        if: ['metApollyon'], not: ['apollyonSlain', 'apollyonPressed'], reenter: true }
     ],
     cast: [
       // The fiend himself: a dragon with wings like a dragon's and feet like a

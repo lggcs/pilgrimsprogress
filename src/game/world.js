@@ -880,6 +880,20 @@
       if (this.player) this.player.path = [];
     },
 
+    // A body standing in the road is not a tile, and a band that opens a scene can
+    // be spent: the zone names the x the road is shut at and the flag that opens
+    // it, and no key, tap or path carries the dreamer across that line. Apollyon
+    // straddling the way is the first of them: there is no walking round him,
+    // only through him.
+    holdPlayer() {
+      const h = this.zone && this.zone.hold;
+      const p = this.player;
+      if (!h || !p || p.x <= h.x) return;
+      if (h.until && PG.flags.has(h.until)) return;
+      p.x = h.x;
+      if (p.path && p.path.length) p.path = [];
+    },
+
     // Falling to the last pip is not the end of the dream: the level starts again
     // from its own beginning, and everything the story has already said stays said.
     // The entry scene is skipped, because arriving was a one-time event and a
@@ -2046,6 +2060,10 @@
         // the man behind -- the faster walker of the two -- has closed up.
         if (!this.railHeld()) PG.actor.update(p, dt, this);
       }
+      // A shut road is shut to keys and taps alike, so the clamp runs after both
+      // have moved him. A scene that is walking him somewhere owns the road and
+      // is not clamped: nobody writes a walk through a fiend.
+      if (!this.rails && !this.held) this.holdPlayer();
       // The slough reads p.moving because the key/pad path never fills p.path,
       // so deciding "moving" from the path made the mire un-sinkable on a phone.
       p.moving = !!(kx || ky) || p.path.length > 0;
