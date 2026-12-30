@@ -378,14 +378,14 @@ in the draper's parlour.
 
 The gate is the end of the town and the start of the hill: the road past it climbs
 between walls, and walking up to the footing of the cross is the last scene of the
-act. There the load comes off and `crossed` is set, and the page ends where Bunyan
-leaves him — looking and weeping, with the three Shining Ones come to him and
-standing on the road under the three crosses. Each of them answers to his own tap,
-in the order the book gives them: the first says Mark's word of forgiveness, the
-second the change of raiment, and the third sets the mark and gives him the roll.
-Only the next of the three wears the gold, so a player is never guessing which one
-to touch. Their going is said once, by the page that actually takes them off the
-road — "So they went their way" — and after it he leaps for joy, sings, and
+act. There the load comes off and `crossed` is set, and the page goes on where Bunyan
+leaves him — looking and weeping, with the three Shining Ones come to him. They come
+to him one at a time and he hears them in the order the book gives them: the first
+says Mark's word of forgiveness, the second the change of raiment, and the third sets
+the mark and gives him the roll. Each is walked up to his side as his turn comes and
+his line opens when he has arrived, so there is nothing to tap and nothing to get
+wrong; the order is the scene's. Their going is said once, on the line that takes them
+off the road — "So they went their way" — and after it he leaps for joy, sings, and
 `act1.done` is set with the roll in his hand.
 
 ## The street and the room

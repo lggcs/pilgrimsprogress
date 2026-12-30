@@ -2386,12 +2386,6 @@
 
     talkTo(a) {
       if (!a) return;
-      // A station that waits on another answers only when its turn has come. The
-      // three who come to him under the crosses speak in the order Bunyan gives
-      // them -- Mark's forgiveness, then the change of raiment, then the mark and
-      // the roll -- so the second will not speak over the first, and a tap on a
-      // man whose turn has not come does nothing at all.
-      if (a.needs && !PG.flags.has(a.needs)) return;
       this.haltPlayer();
       this.player.dir = a.x > this.player.x ? 'right' : 'left';
       a.flip = a.x > this.player.x;
@@ -2426,13 +2420,15 @@
 
     // Three come to him while he stands weeping, and they stand where he can see
     // them: on the road under the three crosses, each in his own column.
+    // The hill's three are `shining1`..`shining3` and nothing else: the men of
+    // Beulah and of the city wear an underscore, and a page that says "they went
+    // their way" on the hill must not empty the bank of the last level.
     shiningOnes() {
       this.actors.forEach((a) => {
-        if (a.id.indexOf('shining') === 0) {
-          a.hidden = false;
-          a.dir = 'down';
-          a.flip = false;
-        }
+        if (!/^shining\d$/.test(a.id)) return;
+        a.hidden = false;
+        a.dir = 'down';
+        a.flip = false;
       });
     },
 
@@ -2441,12 +2437,18 @@
     // else hides them, so the narration and the empty bank are the same moment.
     shiningGone() {
       this.actors.forEach((a) => {
-        if (a.id.indexOf('shining') === 0) {
-          a.hidden = true;
-          a.scene = null;
-          a.needs = null;
-        }
+        if (/^shining\d$/.test(a.id)) a.hidden = true;
       });
+    },
+
+    // Bunyan has the three come to him where he weeps, and each of them say his own
+    // word as he comes, so the walk is the beat: one of them is walked to the
+    // dreamer's side and the page waits on the arrival before it gives the line.
+    // Nothing is asked of the player -- there is no tap to make and no order of his
+    // to get right, because the order is the scene's.
+    comeTo(id, dx) {
+      if (!this.player) return false;
+      return this.moveActor({ id: id, x: this.player.x + (dx || 0), y: this.player.y });
     },
 
     // A line the villager will say when the dreamer comes near. The cast lists
@@ -3255,14 +3257,14 @@
         // A person with something to say is marked over the head, as a door is
         // marked over the latch.
         this.actors.forEach((a) => {
-          if (a.path.length || !a.scene) return;
+          // A body that is not on stage wears nothing. The hill's three stand off
+          // the road until the cross page brings them on, and gold over a person
+          // who is not drawn is gold on the empty cobbles.
+          if (a.hidden || a.path.length || !a.scene) return;
           // A companion walking beside him is not a station in the road. He wears
           // no mark until the thing he is there to answer is on his friend: then
           // the gold comes up over the one person who can talk him awake.
           if (a.markWhen != null && this.drowse < a.markWhen) return;
-          // A station whose turn has not come is not lit either: the hill's three
-          // Shining Ones stand in a row, and only the next of them wears the gold.
-          if (a.needs && !PG.flags.has(a.needs)) return;
           const near = this.nearness(a.x, a.y - 26);
           if (near > 0) this.drawGuide(ctx, cam, a.x, a.y - 26, near);
         });

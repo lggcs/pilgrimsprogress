@@ -674,21 +674,25 @@ async function main() {
   const rcross = playScene('act1.hill.cross', { pick: 'first' });
   check('the cross scene completes', rcross.ok, rcross.error || (rcross.steps + ' steps'));
   check('act I takes the burden off him at the cross', g.flags.has('crossed'));
-  // Bunyan brings the three one at a time while he stands weeping, so that page
-  // ends at the weeping and the roll is the third one's to give: the first two
-  // speak, and it is still not in his hand.
-  check('the page ends at his weeping, with none of the three yet spoken',
-    !g.flags.has('seenShining1') && !g.flags.item('roll'));
-  const rsh1 = playScene('act1.hill.shining1', { pick: 'first' });
-  check('the first Shining One speaks', rsh1.ok, rsh1.error || (rsh1.steps + ' steps'));
-  check('the first gives his own word and no roll',
-    g.flags.has('seenShining1') && !g.flags.item('roll'));
-  const rsh2 = playScene('act1.hill.shining2', { pick: 'first' });
-  check('the second Shining One speaks', rsh2.ok, rsh2.error || (rsh2.steps + ' steps'));
-  check('the second clothes him and still no roll',
-    g.flags.has('seenShining2') && !g.flags.item('roll'));
-  const rsh3 = playScene('act1.hill.shining3', { pick: 'first' });
-  check('the third Shining One speaks', rsh3.ok, rsh3.error || (rsh3.steps + ' steps'));
+  // Bunyan brings the three to him one at a time while he stands weeping, and the
+  // order is the scene's: the cross page walks each of them up to his side and says
+  // his word on arrival, so one page carries all three and the roll comes on the
+  // third. There is nothing to tap, so nothing can be tapped out of order.
+  const crossScene = g.content.get('act1.hill.cross');
+  const crossGlad = crossScene.beats.glad || [];
+  check('the cross page walks the three up to him in Bunyan\'s order',
+    crossGlad.filter((s) => s.waitFor).map((s) => s.waitFor).join(',') ===
+      'shining1,shining2,shining3',
+    crossGlad.filter((s) => s.waitFor).map((s) => s.waitFor).join(',') || 'no walks');
+  const crossText = Object.keys(crossScene.beats)
+    .map((b) => crossScene.beats[b].filter((s) => s.text).map((s) => s.text).join(' '))
+    .join(' ');
+  const crossSaid = ['Thy sins be forgiven thee', 'clothed thee with change of raiment',
+    'give in at the Celestial Gate', 'So they went their way', 'three leaps for joy']
+    .map((t) => crossText.indexOf(t));
+  check('and their words come in the book\'s order, their going after the last of them',
+    crossSaid.every((i) => i >= 0) && crossSaid.every((i, n) => n === 0 || i > crossSaid[n - 1]),
+    crossSaid.join(','));
   check('act I gives him the roll', g.flags.item('roll'));
   check('journal recorded entries along the way', g.state.journal.length > 0, g.state.journal.length + ' entries');
   const uniqueJournal = new Set(g.state.journal.map((e) => e.id));
@@ -763,25 +767,32 @@ async function main() {
     shining.every((a) => hillAt(standCol(a), standRow(a)) === '=' ||
       hillAt(standCol(a), standRow(a)) === '-'),
     shining.map((a) => hillAt(standCol(a), standRow(a))).join(''));
-  check('the second and the third wait for the one before them',
-    shining[1].needs === 'seenShining1' && shining[2].needs === 'seenShining2',
-    shining.map((a) => a.needs).join(','));
-  // A tap out of order does nothing at all: the second will not speak over the
-  // first, so only the next one is worth a tap and only the next one is lit. The
-  // page itself is not opened here -- a scene left running would hold the rest of
-  // the harness -- so the call is recorded instead, and the second tap is the
-  // positive control that the gate is a gate and not a wall.
-  const opened = [];
-  const realStartScene = g.world.startScene;
-  g.world.startScene = function (id) { opened.push(id); return true; };
-  g.flags.clear('seenShining1');
-  g.world.talkTo(shining[1]);
-  g.flags.set('seenShining1');
-  g.world.talkTo(shining[1]);
-  g.world.startScene = realStartScene;
-  check('the second will not speak before the first, and does after',
-    opened.length === 1 && opened[0] === 'act1.hill.shining2', opened.join(','));
-  g.flags.set('seenShining2');
+  check('the three carry no page of their own, so no tap opens them and no gold marks them',
+    shining.every((a) => !a.scene && !a.look));
+
+  // The three come to him where he weeps: the cross page walks each of them up to
+  // his side and gives his word on arrival, so the order is the scene's and there is
+  // nothing for the player to get right. Played for real, with the world ticking
+  // under the page -- a walk is only a walk if the ground is walked -- and with the
+  // dreamer left where the cross's own band halts him.
+  g.flags.reset();
+  g.world.load('act1.hill', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  g.world.player.x = 62 * g.TILE - 12 + 6;
+  g.world.player.y = 10 * g.TILE + 12;
+  const rhill = playScene('act1.hill.cross', { pick: 'first' });
+  check('the cross page carries the whole encounter', rhill.ok,
+    rhill.error || (rhill.steps + ' steps'));
+  check('the roll comes with the last of them, and the first act is done',
+    g.flags.item('roll') && g.flags.has('raiment') && g.flags.has('act1.done'));
+  const came = g.world.actors.filter((a) => /^shining\d$/.test(a.id))
+    .sort((a, b) => a.x - b.x);
+  const reach = (a) => Math.round(Math.hypot(a.x - g.world.player.x, a.y - g.world.player.y));
+  check('each of the three came to him where he stood',
+    came.length === 3 && came.every((a) => reach(a) < 72),
+    came.map(reach).join(','));
+  check('and they are gone when the page ends, so he is his own man again',
+    came.every((a) => a.hidden) && !g.dlg.active);
 
   // The Street is the one zone that has to feel inhabited, so the things that
   // make it inhabited are asserted, not assumed: the terrace is brick with doors

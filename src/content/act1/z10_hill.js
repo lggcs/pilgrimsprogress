@@ -56,56 +56,25 @@
         { text: 'He hath given me rest by his sorrow, and life by his death.', who: 'christian' },
         { text: 'Then was Christian glad and lightsome, and said it with a merry heart. Then he stood still awhile to look and wonder; for it was very surprising to him, that the sight of the cross should thus ease him of his burden.', who: 'narrator' },
         { text: 'He looked therefore, and looked again, even till the springs that were in his head sent the waters down his cheeks. [Zech. 12:10]', who: 'narrator' },
-        // His weeping is where this page ends. The three who come to him are on the
-        // road now, one under each cross, and each answers to his own tap: the page
-        // says who arrived, and the taps say what each of them says.
+        // The three come to him while he weeps, and Bunyan brings them one at a
+        // time: the first's word is Mark's forgiveness, the second's Zechariah's
+        // change of raiment, the third's the mark and the roll of Ephesians. Each
+        // is walked up to his side and his line opens when he has arrived, so the
+        // order is the scene's and there is nothing here for the player to do but
+        // read it. They go on the line that says they go, and he is his own man
+        // again when the page ends.
         { call: function () { PG.world.shiningOnes(); } },
         { text: 'Now, as he stood looking and weeping, behold three Shining Ones came to him and saluted him with "Peace be unto thee".', who: 'narrator' },
-        { end: true }
-      ]
-    }
-  });
-
-  // The three who come to him while he weeps. Bunyan gives them one at a time and
-  // each has his own word out of the book -- Mark's forgiveness, Zechariah's change
-  // of raiment, the mark and the roll of Ephesians -- so each is his own page and
-  // the next one is the only one lit. Nothing here narrates their going: they go
-  // once, on the line that says they go, and no line is said twice.
-  PG.content.scene('act1.hill.shining1', {
-    mode: 'inline',
-    entry: 'speak',
-    beats: {
-      speak: [
+        { call: function () { PG.world.comeTo('shining1', -30); } },
+        { waitFor: 'shining1' },
         { text: 'Thy sins be forgiven thee. [Mark 2:5]', who: 'shining1' },
-        { set: 'seenShining1' },
-        { end: true }
-      ]
-    }
-  });
-
-  PG.content.scene('act1.hill.shining2', {
-    mode: 'inline',
-    entry: 'speak',
-    beats: {
-      speak: [
+        { call: function () { PG.world.comeTo('shining2', 30); } },
+        { waitFor: 'shining2' },
         { text: 'I have stripped thee of thy rags, and clothed thee with change of raiment. [Zech. 3:4]', who: 'shining2' },
-        { set: 'seenShining2' },
-        { end: true }
-      ]
-    }
-  });
-
-  // The third sets the mark and gives him the roll, and on that line they go their
-  // way: the page hides them as it says so, so the empty road and the words are the
-  // same moment. Then he leaps and sings, and the first act is done.
-  PG.content.scene('act1.hill.shining3', {
-    mode: 'stage',
-    entry: 'speak',
-    beats: {
-      speak: [
+        { call: function () { PG.world.comeTo('shining3', 62); } },
+        { waitFor: 'shining3' },
         { text: 'I have set a mark on thy forehead, and given thee a roll with a seal upon it, which thou shalt look on as thou runnest, and give in at the Celestial Gate. [Eph. 1:13]', who: 'shining3' },
         { give: 'roll' },
-        { set: 'seenShining3' },
         { text: 'So they went their way.', who: 'narrator' },
         { call: function () { PG.world.shiningGone(); } },
         { text: 'Then Christian gave three leaps for joy, and went on singing.', who: 'narrator' },
@@ -189,25 +158,13 @@
     cast: [
       { id: 'burden', sprite: 'burden', cellW: 24, cellH: 24, x: 1000, y: 140, hidden: true, block: false, radius: 0 },
       // The three stand on the road under the three crosses, one to a column, and
-      // they speak in the order Bunyan brings them: the first's word is Mark's
-      // forgiveness, the second's Zechariah's change of raiment, the third's the
-      // mark and the roll. Each waits for the one before him, so the second cannot
-      // speak over the first and only the next is lit.
-      { id: 'shining1', sprite: 'shining', x: 55 * PG.TILE + 8, y: 10 * PG.TILE + 12, hidden: true, block: false, scene: 'act1.hill.shining1' },
-      { id: 'shining2', sprite: 'shining', x: 62 * PG.TILE + 8, y: 10 * PG.TILE + 12, hidden: true, block: false, scene: 'act1.hill.shining2', needs: 'seenShining1' },
-      { id: 'shining3', sprite: 'shining', x: 67 * PG.TILE + 8, y: 10 * PG.TILE + 12, hidden: true, block: false, scene: 'act1.hill.shining3', needs: 'seenShining2' }
+      // are off the road until the cross page brings them on: they wear no page of
+      // their own and take no tap. Each is walked up to his side as his turn comes
+      // and says his own word there, so the order Bunyan gives them -- Mark's
+      // forgiveness, the change of raiment, the mark and the roll -- is the page's.
+      { id: 'shining1', sprite: 'shining', x: 55 * PG.TILE + 8, y: 10 * PG.TILE + 12, hidden: true, block: false },
+      { id: 'shining2', sprite: 'shining', x: 62 * PG.TILE + 8, y: 10 * PG.TILE + 12, hidden: true, block: false },
+      { id: 'shining3', sprite: 'shining', x: 67 * PG.TILE + 8, y: 10 * PG.TILE + 12, hidden: true, block: false }
     ]
-  });
-
-  PG.content.scene('act1.hill.shining', {
-    mode: 'inline',
-    entry: 'start',
-    beats: {
-      start: [
-        { text: 'They are gone as quickly as they came, and the mark on his forehead stays.', who: 'narrator' },
-        { text: 'Look on the roll as thou runnest, and give it in at the Celestial Gate. [Eph. 1:13]', who: 'shining3' },
-        { end: true }
-      ]
-    }
   });
 })(window.PG);
