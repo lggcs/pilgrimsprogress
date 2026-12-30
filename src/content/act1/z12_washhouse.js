@@ -148,8 +148,8 @@
   //   u stool  M mangle
   const WASH = [
     'WWWWWWWWWWWWW',
-    'fffffffRfffff',
-    '+++++++++++++',
+    'fffNfffRfffff',
+    '+++n+++++++++',
     '>>>>>>>>>>>>>',
     '>>tM>>>>>>>>g',
     '>>>>>>>o>>>>>',

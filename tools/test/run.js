@@ -1385,6 +1385,31 @@ async function main() {
   if (g.dlg.active) g.dlg.end();
   g.flags.reset();
 
+  // A room's way out is a door drawn in its wall. Two of the cottage rooms -- the
+  // neighbour's kitchen and the washhouse -- declared an exit on bare plaster and
+  // wainscot, so the only thing at the threshold was the marker: a gold chevron
+  // over a wall, with no door under it at all. Every room on the cottage kit has
+  // to carry the atlas door, top half over bottom half, in the cell it exits by.
+  // The castle is not on this list: its way on is the king's highway itself.
+  section('the way out of every room');
+  const DOOR_TOP = 25;
+  const DOOR_BOTTOM = 26;
+  const cellAt = (z, x, y) => {
+    const def = z.legend[(z.rows[y] || '')[x]];
+    return def && def.t ? def.t[1] * 8 + def.t[0] + 1 : 0;
+  };
+  Object.keys(g.content.zones).sort().forEach((id) => {
+    const z = g.content.zones[id];
+    if (z.kind !== 'interior' || z.tileset !== 'interior') return;
+    if (!z.exitTo || !z.exitAt) return;
+    const cx = Math.floor(z.exitAt.x / g.TILE);
+    const cy = Math.floor(z.exitAt.y / g.TILE);
+    check(id + ' draws a door at its exit',
+      cellAt(z, cx, cy) === DOOR_TOP && cellAt(z, cx, cy + 1) === DOOR_BOTTOM,
+      'cells ' + cellAt(z, cx, cy) + '/' + cellAt(z, cx, cy + 1) +
+        ' at ' + cx + ',' + cy);
+  });
+
   section('the washhouse');
   g.world.load('act1.washhouse', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();

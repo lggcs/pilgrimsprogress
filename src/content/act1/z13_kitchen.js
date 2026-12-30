@@ -132,8 +132,8 @@
   //   c coffer  o barrel  y cradle  e chair  i pail  1 candle
   const KITCHEN = [
     'WWWWKKWWWWWWW',
-    'fpffMMfffffRf',
-    '++++Jj+++++++',
+    'fpfNMMfffffRf',
+    '+++nJj+++++++',
     '>>>>hh>>1>>>>',
     '>>>Aa>>>p>>>>',
     '>>>Dd>>>>u>>>',
