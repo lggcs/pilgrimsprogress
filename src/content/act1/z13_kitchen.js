@@ -46,8 +46,8 @@
       ],
       loaf: [
         { text: 'Keep it for my children. There is no bread in that house, and it is three doors from here.', who: 'christian' },
-        { text: 'They are fed. I fed them at noon and I will feed them at dark, and you may stand in my kitchen and hear me say it.', who: 'goodwife' },
-        { text: 'She said it without heat, the way a woman states a debt that has been paid. The loaf stayed on the board, and he had nothing to answer.', who: 'narrator' },
+        { text: 'No. I will not be your alms. Feed them yourself, or carry the not feeding of them up that hill with the rest of it.', who: 'goodwife' },
+        { text: 'The loaf stayed on the board. She had not offered to feed them and she had not said who would, and he went out with neither answer.', who: 'narrator' },
         { set: 'askedLoaf' },
         { end: true }
       ],
@@ -63,8 +63,8 @@
         { end: true }
       ],
       againAsked: [
-        { text: 'The plates are stacked by the sink and the children are asleep in the next room, and were fed before they were put there.', who: 'narrator' },
-        { text: 'You need not look in at the window on your way past. They are fed.', who: 'goodwife' },
+        { text: 'The plates are stacked by the sink, and the pot is on the hook, and whether there was bread on any of them he is not told.', who: 'narrator' },
+        { text: 'You asked me to feed your children. I have not forgotten it, and I have not answered it.', who: 'goodwife' },
         { end: true }
       ],
       againRefused: [
@@ -92,7 +92,7 @@
         { end: true }
       ],
       children: [
-        { text: 'They are asleep, and they are fed, and they did not ask for you tonight. Go on before they wake and ask you why.', who: 'goodwife' },
+        { text: 'You asked me to feed them for you. I did not say yes and I did not say no, and you went anyway.', who: 'goodwife' },
         { end: true }
       ],
       cold: [
@@ -116,8 +116,8 @@
         { end: true }
       ],
       asked: [
-        { text: 'Six loaves on the dresser, cooling in a row, and two small ones set apart at the end that were not there this morning.', who: 'narrator' },
-        { text: 'The town will eat tomorrow whether or not he is in it, and his children will eat with it.', who: 'narrator' },
+        { text: 'Six loaves on the dresser, cooling in a row, each with the mark of the same hand on it.', who: 'narrator' },
+        { text: 'He asked her to keep one for his children. None of them is set apart, and she has not said whether one will be.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -201,7 +201,7 @@
         scene: 'act1.kitchen.goodwife',
         bark: [
           { say: 'The bread is in your coat. It will not keep on that road.', if: ['ateBread'] },
-          { say: 'Your children ate here. You need not look in at the window.', if: ['askedLoaf'] },
+          { say: 'You asked me for the loaf. I have not said yes.', if: ['askedLoaf'] },
           { say: 'You would not eat in my house. The street has heard it.', if: ['refusedBread'] },
           { say: 'Mind the oven, dreamer. Mind the oven.' }
         ] },

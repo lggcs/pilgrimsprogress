@@ -1623,9 +1623,10 @@ then drives the real game loop. It checks:
   bed, a loaf and his wife and four children sent for, and turns the draper's jest
   about "bread enough and to spare" into the offer itself, so that each answer
   writes its own flag (`ateBread` with `bread` in the pack, `askedLoaf` with the
-  loaf refused on his children's behalf, `refusedBread` with the kitchen cold on
-  every later visit), and the loaf he ate for is a journal entry (`a1.bread`) that
-  the mire later takes off him;
+  loaf refused — she will not be his alms, and Bunyan never says who feeds them,
+  so neither she nor the game says either — `refusedBread` with the kitchen cold
+  on every later visit), and the loaf he ate for is a journal entry (`a1.bread`)
+  that the mire later takes off him;
 - walking east into the Slough sinks the player and brings Help without the
   player seeking it;
 - wading into the mire slows the player, and sinking takes seconds of walking

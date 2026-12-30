@@ -1301,8 +1301,17 @@ async function main() {
   const kitchenStuck = g.world.actors.filter((a) => g.world.isSolidPx(a.x, a.y));
   check('the goodwife and her cat stand on open boards',
     kitchenStuck.length === 0, kitchenStuck.map((a) => a.id).join(' '));
-  const kitchenFirst = (g.content.get('act1.kitchen.arrive').beats.first || [])
-    .filter((s) => s.text).map((s) => s.text).join(' ');
+  const beatText = (scene, name) => {
+    const beat = (g.content.get(scene).beats[name] || []);
+    return beat.filter((s) => s.text).map((s) => s.text).join(' ');
+  };
+  const kitchenFirst = beatText('act1.kitchen.arrive', 'first');
+  const kitchenLoaf = beatText('act1.kitchen.arrive', 'loaf');
+  const kitchenAll = ['act1.kitchen.arrive', 'act1.kitchen.goodwife'].map((id) => {
+    const beats = g.content.get(id).beats;
+    return Object.keys(beats).map((k) => beatText(id, k)).join(' ');
+  }).join(' ') + ' ' + g.content.getZone('act1.kitchen').cast
+    .filter((c) => c.bark).map((c) => c.bark.map((b) => b.say).join(' ')).join(' ');
   check('the goodwife offers him his family back, the way the Wiseman did',
     /send for your wife and children/i.test(kitchenFirst));
   check('she is not the town\u2019s one good person: she has heard the news',
@@ -1319,7 +1328,9 @@ async function main() {
     g.flags.item('bread') && g.flags.has('ateBread'));
   check('the eating is written in the journal', g.journal.has('a1.bread'));
 
-  // Asking after his children is not the same as being given the loaf.
+  // Asking after his children is not the same as being given the loaf, and the
+  // neighbour is not his alms: she will not do his duty for him, and Bunyan never
+  // says who feeds them, so the game does not say either.
   g.flags.reset();
   g.dlg.start('act1.kitchen.arrive');
   let kitAsk = 0;
@@ -1328,6 +1339,10 @@ async function main() {
   while (g.dlg.active && kitAsk++ < 80) g.dlg.advance();
   check('asking her to feed his children is answered, not granted',
     g.flags.has('askedLoaf') && !g.flags.item('bread') && !g.flags.has('ateBread'));
+  check('she refuses to be his alms rather than doing the duty for him',
+    /will not be your alms/i.test(kitchenLoaf), kitchenLoaf.slice(0, 60));
+  check('nobody in the town is written as feeding his children',
+    !/I fed them|they are fed|I will feed|ate here/i.test(kitchenAll));
   g.dlg.start('act1.kitchen.arrive');
   let kitBack = 0;
   while (g.dlg.active && g.dlg.beatId === 'start' && kitBack++ < 10) g.dlg.advance();
