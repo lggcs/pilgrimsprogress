@@ -301,6 +301,80 @@ ROBED_SIDE = ADULT_SIDE[:24] + [
     '.......kkkk.............',
 ]
 
+# Lot's wife: the roadside monument on the plain beyond the fair, a woman caught
+# mid-turn and turned to salt. Her own body, not a white recolor of the town's
+# women: a hooded robe with her hands folded across the front and a hem that
+# flares at the base like a casting, so the white silhouette reads as a statue.
+STATUE_FRONT = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHWWWWWWWWHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSmmmmSSSk......',
+    '......kSSSSSSSSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+    '.........kHhhHk.........',
+    '.....kkHHHHHHHHHHkk.....',
+    '....kHHHHHHHHHHHHHHk....',
+    '...kTTTtTTTTTTTTtTTTk...',
+    '...kTTTtTTTTTTTTtTTTk...',
+    '...kTTTtTTTTTTTTtTTTk...',
+    '...kTTTtTTSSSSTTtTTTk...',
+    '....kTTtTTssssTTtTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....kTTTTTTTTTTTTTTk....',
+    '.....kTTTTTTTTTTTTk.....',
+    '.....kTTTTTTTTTTTTk.....',
+    '....kTTTTTTTTTTTTTTk....',
+    '....ktTTTTTTTTTTTTtk....',
+    '....kBBBk....kBBBk......',
+    '....kBBBk....kBBBk......',
+    '....kBBBk....kBBBk......',
+    '....kkkkk....kkkkk......',
+]
+
+STATUE_SIDE = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '.......kHHHHHHHHk.......',
+    '.......kHSSSSSSSk.......',
+    '.......kHSSkSSSSk.......',
+    '.......kHSSSSSSSSk......',
+    '.......kSSSSSSSSSk......',
+    '.......kSSSSSSk.........',
+    '.......kSSkkkSk.........',
+    '.......kssssssk.........',
+    '.......kkkkkkkk.........',
+    '..........kssk..........',
+    '..........kssk..........',
+    '.....kkHHHHHHHHk........',
+    '.....kTTTTTTTTk.........',
+    '.....kTTTTTTTTk.........',
+    '.....kTTTTTTTTk.........',
+    '.....kTTTTTTTTk.........',
+    '.....kTTTTTTTTk.........',
+    '.....kttttttttk.........',
+    '.....kTTTTTTTTk.........',
+    '......kTTTTTTk..........',
+    '.....kTTTTTTTTk.........',
+    '.....kTTTTTTTTk.........',
+    '.....kTTTTTTTTk.........',
+    '.....kttttttttk.........',
+    '.......kBBk.............',
+    '.......kBBk.............',
+    '.......kBBk.............',
+    '.......kkkk.............',
+]
+
 # A child: shorter than an adult, and the head is wider than the shoulders --
 # the proportion, not the height, is what reads as a child. A head only 8 px
 # across leaves 4 px of skin, which cannot hold two eyes and a mouth.
@@ -1051,6 +1125,10 @@ def figure(name, skin, skin2, hair, hair2, tunic, tunic2, leg, boot,
         front, side = JUDGE_FRONT, JUDGE_SIDE
         head_rows = (3, 12)
         leg_start, side_leg_start = 28, 28
+    elif body == 'statue':
+        front, side = STATUE_FRONT, STATUE_SIDE
+        head_rows = (3, 12)
+        leg_start, side_leg_start = 28, 28
     elif body == 'child':
         front, side = CHILD_FRONT, CHILD_SIDE
         head_rows = (6, 14)
@@ -1170,6 +1248,15 @@ figure('wife',
        skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
        tunic='#6b7285', tunic2='#454b5c', leg='#454b5c', boot='#241a12',
        body='woman', faces=[FACE_GRIEVED])
+
+# Lot's wife, the white salt statue on the road beyond the fair. All salt-white,
+# bone and stone-lit, with a highlight along the crown and shoulders so the white
+# figure reads against the plain instead of dissolving into the tile grass.
+figure('lotwife',
+       skin='#c4b9a3', skin2='#e8e6df', hair='#e8e6df', hair2='#c4b9a3',
+       tunic='#e8e6df', tunic2='#c4b9a3', leg='#c4b9a3', boot='#9aa3b3',
+       body='statue', faces=[FACE_SERENE],
+       extra_legend={'W': '#ffffff'})
 
 figure('child',
        skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',

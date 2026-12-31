@@ -30,7 +30,7 @@
       PG.assets.add('tiles_castle', 'assets/tiles_castle.png');
       PG.assets.add('items', 'assets/sprites/items.png');
       ['christian_burden', 'christian', 'christian_raiment', 'christian_armoured', 'christian_drawn',
-        'christian_champion', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'child',
+        'christian_champion', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'lotwife', 'child',
         'street_woman', 'street_man', 'juggler', 'fool', 'ape', 'shining', 'dog', 'cat', 'chicken', 'sheep', 'carriage', 'candle', 'burden',
         'handcart', 'bale', 'stall', 'hoop', 'bucket', 'apollyon', 'dragon', 'faithful', 'hopeful', 'talkative', 'hategood', 'shepherd',
         'cage', 'stocks', 'chain', 'stake', 'stake_fire', 'despair',

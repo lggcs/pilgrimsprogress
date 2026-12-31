@@ -230,7 +230,7 @@
     entry: 'start',
     beats: {
       start: [
-        { text: 'A pillar of salt, waist high and grained like a winter post, with the words cut over it: Remember Lot\'s Wife.', who: 'narrator' },
+        { text: 'A white statue of Lot\'s wife, turned to salt where she stood, her face still looking back across the plain. The words are cut beneath her: Remember Lot\'s Wife.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -255,11 +255,6 @@
       { x: 40, y: 5, rows: ['\\\\\\\\\\\\'] },
       { x: 41, y: 6, rows: ['"', '\''] },
       { x: 38, y: 7, rows: ['sssss'] },
-      // The pillar of salt, one column of rock standing by itself at the roadside,
-      // with the meadow grass grown up round its foot.
-      { x: 58, y: 5, rows: ['\\\\'] },
-      { x: 58, y: 6, rows: ['\\\\'] },
-      { x: 58, y: 7, rows: ['\\\\'] },
       // The river of the water of life: a band of water across the top of the last
       // screen, with the trees of its banks above it and the meadow below, so the
       // road runs along the water rather than over it.
@@ -281,7 +276,7 @@
       { x: 19 * PG.TILE, once: 'easeSaidTalk',
         text: 'By-ends talks as he walks, and every sentence of his is a step sideways. Hopeful says nothing and keeps his eyes on the road.' },
       { x: 38 * PG.TILE, once: 'easeSaidPillar',
-        text: 'A column of rock stands by itself ahead, waist high, grained like a winter post. There is writing cut over it.' },
+        text: 'A white statue of a woman stands by itself ahead, all of salt, with writing cut beneath her.' },
       { x: 62 * PG.TILE, once: 'easeSaidRiver',
         text: 'The air changes before the water is in sight: cold, and green, and moving. It is the river, and the road runs along its bank from here.' }
     ],
@@ -292,10 +287,7 @@
       { x: 56 * PG.TILE, w: 3 * PG.TILE, scene: 'act4.road.salt', once: 'sawSalt' },
       { x: 70 * PG.TILE, w: 6 * PG.TILE, scene: 'act4.road.river', once: 'sawRiver' }
     ],
-    props: [
-      { id: 'pillar', x: 58 * PG.TILE, y: 7 * PG.TILE, look: true,
-        scene: 'look.pillar', stand: { x: 58 * PG.TILE + 8, y: 8 * PG.TILE + 12 } }
-    ],
+    props: [],
     cast: [
       // Hopeful came out of the fair with him, and the road's own words assume
       // him ("his fellow, Hopeful"), so he is company on this crossing and not a
@@ -312,6 +304,10 @@
           { say: 'A fair day for it. A very fair day for it.' },
           { say: 'I never strive against wind and tide, and I have done very well by it.', if: ['byendsMet'] }
         ] },
+      // The monument by the highway: a white figure of Lot's wife turned to salt,
+      // standing just off the road so the dreamer can stop at her.
+      { id: 'pillar', sprite: 'lotwife', x: 58 * PG.TILE + 8, y: 8 * PG.TILE + 12,
+        dir: 'down', radius: 14, scene: 'look.pillar' },
       { id: 'demas', sprite: 'street_man', x: 45 * PG.TILE + 8, y: 10 * PG.TILE + 12,
         scene: 'act4.road.demas',
         bark: [

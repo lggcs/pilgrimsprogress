@@ -3726,8 +3726,13 @@ async function main() {
   check('By-ends\'s narration waits until the dreamer comes up to him',
     !road.entry && !!byTrigger && byTrigger.x >= 13 * g.TILE && byTrigger.x <= 16 * g.TILE,
     (road.entry || 'no entry') + ' at ' + (byTrigger ? byTrigger.x / g.TILE : '?'));
-  check('the pillar of salt is something he can stop at',
-    (road.props || []).some((p) => p.look && !!g.content.get(p.scene)));
+  const saltStatue = (road.cast || []).filter((c) => c.id === 'pillar')[0];
+  check('the pillar of salt is a white statue he can stop at',
+    !!saltStatue && saltStatue.sprite === 'lotwife' && saltStatue.scene === 'look.pillar' &&
+    !!g.content.get(saltStatue.scene) &&
+    !(road.patches || []).some((p) => p.x === 58 && p.y >= 5 && p.y <= 7 &&
+      (p.rows || []).some((r) => r.indexOf('\\') >= 0)),
+    saltStatue ? saltStatue.sprite : 'no statue');
   // The road is quiet on arrival, and the approach to By-ends opens the scene.
   g.world.player.x = 6 * g.TILE;
   g.world.player.path = [];
@@ -5856,7 +5861,7 @@ async function main() {
     panels.push({ x: x, y: y, w: w, h: h, fill: fill });
     return realPanel.apply(this, arguments);
   };
-  rw.caption = { text: 'A pillar of salt, waist high and grained like a winter post, with writing cut over it.', t: 4 };
+  rw.caption = { text: 'A white statue of a woman stands by itself ahead, all of salt, with writing cut beneath her.', t: 4 };
   rw.drawCaption(makeCtx({ width: 480, height: 270 }));
   g.render.panel = realPanel;
   const strip = panels.filter((d) => d.w >= 440 && d.y > 200 && d.y + d.h <= 270 &&
