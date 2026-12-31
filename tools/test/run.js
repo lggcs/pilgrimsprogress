@@ -3829,6 +3829,17 @@ async function main() {
     !!bypath.legend && bypath.legend.A && bypath.legend.A.t[1] === 15,
     pitTop + '/' + pitBottom + ' kind=' + g.world.tileKind(47, 6));
 
+  // Doubting Castle was five rows of `#`, the field legend's dirt tile, with its
+  // gate in `w` (water). It is now its own grey masonry strip over the meadow.
+  const byCastle = (bypath.cast || []).filter((c) => c.id === 'castle')[0];
+  check('Doubting Castle is a castle sprite over the meadow, not bare dirt tiles',
+    !!byCastle && byCastle.sprite === 'doubting_castle' &&
+    byCastle.cellW === 160 && byCastle.cellH === 80 &&
+    !!g.assets.img('doubting_castle') &&
+    !(bypath.patches || []).some((p) => p.x === 80 && p.y <= 6 &&
+      (p.rows || []).some((r) => r.indexOf('#') >= 0 || r.indexOf('w') >= 0)),
+    byCastle ? byCastle.sprite + ' ' + byCastle.cellW + 'x' + byCastle.cellH : 'no castle cast');
+
   // He came over the stile with him, because the meadow's own words have
   // Christian say "come, good Hopeful" and Hopeful answer: a companion spoken
   // to who is not on the map is a voice out of the air.

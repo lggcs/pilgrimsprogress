@@ -203,15 +203,7 @@
       { x: 62, y: 3, rows: ['~~~~~~~~~~~~'] },
       { x: 62, y: 4, rows: [';~;~;~;~;~;~'] },
       { x: 62, y: 5, rows: ['~;~;~;~;~;~;'] },
-      { x: 62, y: 6, rows: [';~;~;~;~;~;~'] },
-      { x: 80, y: 2, rows: ['##.##.##.#'] },
-      { x: 80, y: 3, rows: ['##########'] },
-      { x: 80, y: 4, rows: ['##########'] },
-      // The castle stands over its own gate at the end of the grounds: a wall of
-      // quarry stone with the arch of its gate at the level of the meadow, so the
-      // giant can stand in the mouth of it and look down at them.
-      { x: 80, y: 5, rows: ['######ww##'] },
-      { x: 80, y: 6, rows: ['######ww##'] }
+      { x: 62, y: 6, rows: [';~;~;~;~;~;~'] }
     ],
     start: { x: 4 * PG.TILE + 8, y: 7 * PG.TILE + 12 },
     entry: 'act4.bypath.stile',
@@ -242,7 +234,9 @@
         speed: 26,
         scene: 'act4.bypath.stile',
         bark: [{ say: 'To the Celestial Gate. It is this way; keep to the path.' }] },
-      { id: 'despair', sprite: 'despair', cellW: 48, x: 86 * PG.TILE + 8, y: 6 * PG.TILE + 16,
+      { id: 'castle', sprite: 'doubting_castle', cellW: 160, cellH: 80,
+        x: 85 * PG.TILE, y: 7 * PG.TILE, block: false, noShadow: true },
+      { id: 'despair', sprite: 'despair', cellW: 48, x: 85 * PG.TILE, y: 7 * PG.TILE + 12,
         not: ['castleEscaped'],
         scene: 'act4.bypath.caught',
         bark: [{ say: 'These are my grounds. You lie in them like cattle.' }] }

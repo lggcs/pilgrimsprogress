@@ -38,6 +38,8 @@ P = {
     'V': '#24405f',  # glass, deep
     'U': '#5d86a8',  # glass, lit
     'J': '#241a12',  # timber
+    'q': '#242b3a',  # castle stone, deepest
+    'Q': '#343c4e',  # castle stone, dark
 }
 
 H = 32
@@ -1864,6 +1866,127 @@ def quag_bubbles():
     return {'cellw': 12, 'h': 8, 'frames': [_grid(f) for f in frames]}
 
 
+def doubting_castle():
+    """Doubting Castle from its own meadow, 160x80: two battlemented towers and
+    a curtain wall, with a taller gatehouse over the dark arched gate and one lit
+    keep window above it. The masonry is the same cold stone as the castle's own
+    atlas, a 6x4 block pattern with staggered joints, so the outside and the room
+    inside are one building. One frame: a castle does not walk."""
+    W, H = 160, 80
+    m = [[False] * W for _ in range(H)]
+
+    def mrect(x0, y0, x1, y1):
+        for y in range(max(0, y0), min(H, y1 + 1)):
+            for x in range(max(0, x0), min(W, x1 + 1)):
+                m[y][x] = True
+
+    # Towers at either hand, each with three merlons, and the curtain wall
+    # between them with its own run of seven.
+    mrect(4, 16, 38, 79)
+    for x0 in (6, 19, 32):
+        mrect(x0, 8, x0 + 6, 15)
+    mrect(121, 16, 155, 79)
+    for x0 in (121, 134, 147):
+        mrect(x0, 8, x0 + 6, 15)
+    mrect(38, 36, 121, 79)
+    for x0 in range(38, 117, 12):
+        mrect(x0, 28, x0 + 6, 35)
+    # The gatehouse stands proud of the wall between the towers.
+    mrect(58, 12, 102, 79)
+    for x0 in (58, 70, 82, 94):
+        mrect(x0, 4, x0 + 7, 11)
+
+    g = canvas(W, H)
+    for y in range(H):
+        for x in range(W):
+            if not m[y][x]:
+                continue
+            row = y // 4
+            off = 4 if row % 2 else 0
+            if y % 4 == 3 or (x + off) % 8 == 0:
+                g[y][x] = 'q'
+            else:
+                h = ((x * 73856093) ^ (y * 19349663) ^ (row * 83492791)) & 0xffffffff
+                h = (h * 2654435761) & 0xffffffff
+                p = ((h >> 9) & 0x3fff) / 16383.0
+                if p > 0.82:
+                    g[y][x] = 't'
+                elif p < 0.16:
+                    g[y][x] = 'Q'
+                else:
+                    g[y][x] = 'd'
+
+    # One-pixel ink outline round the silhouette, so the building stands out
+    # from the meadow rather than dissolving into it.
+    for y in range(H):
+        for x in range(W):
+            if not m[y][x]:
+                continue
+            edge = False
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if xx < 0 or xx >= W or yy < 0 or yy >= H or not m[yy][xx]:
+                    edge = True
+                    break
+            if edge:
+                g[y][x] = 'k'
+
+    cx = 80
+
+    def half(y, r):
+        if y >= 56:
+            return r
+        dy = 56 - y
+        if dy >= r:
+            return -1
+        return int(math.sqrt(r * r - dy * dy))
+
+    # The arch: a pale stone frame, then the dark mouth, then the raised
+    # portcullis caught in the top of it.
+    for y in range(39, H):
+        ho = half(y, 17)
+        if ho >= 0:
+            rect(g, cx - ho, y, cx + ho, y, 't')
+    for y in range(40, H):
+        ho = half(y, 17)
+        if ho >= 0:
+            g[y][cx - ho] = 'w'
+            g[y][cx + ho] = 'k'
+    for y in range(42, H):
+        hi = half(y, 14)
+        if hi >= 0:
+            rect(g, cx - hi, y, cx + hi, y, 'k')
+    for bx in range(67, 95, 4):
+        for y in range(42, 53):
+            hi = half(y, 14)
+            if hi >= 0 and abs(bx - cx) <= hi:
+                g[y][bx] = 'd'
+    for y in (46, 51):
+        hi = half(y, 14)
+        if hi >= 0:
+            rect(g, cx - hi, y, cx + hi, y, 'd')
+            for bx in range(67, 95, 4):
+                g[y][bx] = 'k'
+
+    # The lit keep window, high over the gate: a narrow arched light in the
+    # gatehouse, the one warm thing in the masonry.
+    for y in range(17, 34):
+        hw = 3 if y in (17, 33) else (5 if y in (18, 32) else 6)
+        rect(g, cx - hw, y, cx + hw, y, 'J')
+    for y in range(19, 32):
+        hw = 2 if y in (19, 31) else (4 if y in (20, 30) else 5)
+        rect(g, cx - hw, y, cx + hw, y, 'y' if y < 29 else 'f')
+    rect(g, cx, 20, cx, 31, 'J')
+    rect(g, cx - 5, 26, cx + 5, 26, 'J')
+
+    # Arrow loops in the towers.
+    for sx in (21, 137):
+        rect(g, sx, 28, sx + 1, 42, 'k')
+        rect(g, sx - 2, 34, sx + 3, 35, 'k')
+
+    return {'cellw': W, 'h': H, 'frames': [rows_of(g)]}
+
+
 CREATURES = {
     'dog': dog(),
     'cat': cat(),
@@ -1881,6 +2004,7 @@ CREATURES = {
     'chain': chain(),
     'stake': stake(),
     'despair': despair(),
+    'doubting_castle': doubting_castle(),
     'scourge': scourge(),
     'cudgel': cudgel(),
     'knife': knife(),

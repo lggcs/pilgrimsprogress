@@ -33,7 +33,7 @@
         'christian_champion', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'lotwife', 'child',
         'street_woman', 'street_man', 'vain', 'juggler', 'fool', 'ape', 'shining', 'dog', 'cat', 'chicken', 'sheep', 'carriage', 'candle', 'burden',
         'handcart', 'bale', 'stall', 'hoop', 'bucket', 'apollyon', 'dragon', 'faithful', 'hopeful', 'talkative', 'hategood', 'shepherd',
-        'cage', 'stocks', 'chain', 'stake', 'stake_fire', 'despair',
+        'cage', 'stocks', 'chain', 'stake', 'stake_fire', 'despair', 'doubting_castle',
         'scourge', 'cudgel', 'knife', 'sword', 'stone', 'stone_hit',
         'returner_1', 'returner_2', 'hobgoblin', 'satyr', 'pit_dragon', 'imp', 'pit_fire',
         'quag_bubbles']
