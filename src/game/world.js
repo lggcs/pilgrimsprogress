@@ -1536,6 +1536,12 @@
     // itself, `at` pixels ahead of (or behind) the dreamer and walking the way he
     // walks. Either way he is a figure in the world before he is a voice.
     greeterFigure(spec, i, n, g) {
+      // A body already in the cast does not want a twin: the giant on the
+      // by-path stands at his gate from the first screen, and the greeting
+      // walks that same figure out to meet the dreamer instead of spawning a
+      // second one beside him.
+      const existing = this.actors.filter((a) => a.id === spec.id && !a.hidden)[0];
+      if (existing) return existing;
       const T = PG.TILE;
       const p = this.player;
       let x;
@@ -1555,6 +1561,7 @@
       }
       const a = PG.actor.make({
         id: spec.id, sprite: spec.sprite, x: x, y: y,
+        cellW: spec.cellW || 0, cellH: spec.cellH || 0,
         speed: spec.speed || 52, block: !!spec.block
       });
       a.goneFlag = spec.gone || g.gone || 'wisemanGone';
@@ -1578,6 +1585,9 @@
         e.a.x = mark.x;
         e.a.y = mark.y;
       }
+      // A greeting walk is an order: the man's own bark must not stop him
+      // halfway to the dreamer he is coming out to meet.
+      e.a.staged = true;
     },
 
     // The words are over. Whoever was only passing walks out of the frame -- back
@@ -2193,7 +2203,7 @@
         for (let i = 0; i < this.greetLine.length; i++) {
           const e = this.greetLine[i];
           const mark = this.greeterMark(e);
-          if (!e.a.hidden && !e.a.path.length &&
+          if (!e.a.hidden &&
               Math.hypot(e.a.x - mark.x, e.a.y - mark.y) < 16) continue;
           arrived = false;
           // The dreamer may walk on while they are still coming: the mark is his

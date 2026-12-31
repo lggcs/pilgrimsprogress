@@ -212,9 +212,16 @@
     exitTo: 'act4.castle',
     triggers: [
       { x: 42 * PG.TILE, w: 6 * PG.TILE, scene: 'act4.bypath.fall', once: 'vainFell' },
-      { x: 60 * PG.TILE, w: 6 * PG.TILE, scene: 'act4.bypath.night', once: 'bypathNight' },
-      { x: 78 * PG.TILE, w: 5 * PG.TILE, scene: 'act4.bypath.caught', once: 'caught' }
+      { x: 60 * PG.TILE, w: 6 * PG.TILE, scene: 'act4.bypath.night', once: 'bypathNight' }
     ],
+    // Despair is already at his gate, but he does not speak from it: when the
+    // dreamer comes into the grounds the giant walks out to meet him, and the
+    // capture opens only when he has reached him. Until then the road is quiet.
+    greeting: {
+      id: 'despair', sprite: 'despair', cellW: 48, cellH: 64,
+      gate: 78, to: 44, speed: 34, block: false, leave: 'stay',
+      scene: 'act4.bypath.caught', flag: 'caught'
+    },
     props: [
       { id: 'stile', x: 5 * PG.TILE, y: 8 * PG.TILE, look: true,
         scene: 'look.stile', stand: { x: 5 * PG.TILE + 8, y: 7 * PG.TILE + 12 } },

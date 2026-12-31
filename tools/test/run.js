@@ -3861,8 +3861,33 @@ async function main() {
   g.flags.reset();
   g.world.load('act4.bypath', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();
-  check('the meadow has three places on it, in the book\'s order',
-    (bypath.triggers || []).map((t) => t.once).join(',') === 'vainFell,bypathNight,caught');
+  check('the meadow has two stations on it, in the book\'s order',
+    (bypath.triggers || []).map((t) => t.once).join(',') === 'vainFell,bypathNight');
+
+  // Giant Despair stands at his gate from the first, but the capture waits on
+  // his walking out to meet the dreamer rather than on a band of road: nothing
+  // is narrated at the gate, and the scene opens when he reaches him.
+  const gateGiant = g.world.actors.filter((a) => a.id === 'despair')[0];
+  check('Giant Despair stands at his gate and the capture has not started',
+    !!gateGiant && gateGiant.x > 82 * g.TILE && !g.world.talking && !g.flags.has('caught'),
+    gateGiant ? 'x=' + gateGiant.x.toFixed(0) : 'no giant');
+  g.world.player.x = 78 * g.TILE;
+  g.world.player.path = [];
+  pumpFrames(1);
+  const greetStart = gateGiant ? gateGiant.x : 0;
+  let byWalk = 0;
+  while (!g.dlg.active && byWalk++ < 600) pumpFrames(1);
+  const greetGiant = g.world.actors.filter((a) => a.id === 'despair')[0];
+  check('Despair walks out to meet the dreamer, and the capture waits until he arrives',
+    !!greetGiant && greetGiant.x < greetStart - 12 &&
+    g.dlg.active && g.dlg.scene.id === 'act4.bypath.caught' &&
+    Math.hypot(greetGiant.x - g.world.player.x, greetGiant.y - g.world.player.y) < 70,
+    (greetGiant ? 'giant x=' + greetGiant.x.toFixed(0) + ' from ' + greetStart.toFixed(0) +
+      ' player x=' + g.world.player.x.toFixed(0) : 'no giant') + ' after ' + byWalk + ' frames');
+  if (g.dlg.active) g.dlg.end();
+  g.flags.reset();
+  g.world.load('act4.bypath', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
 
   const rst = playScene('act4.bypath.stile', { pick: 'first' });
   check('the stile is climbed and the scene completes', rst.ok, rst.error || (rst.steps + ' steps'));
@@ -3899,6 +3924,9 @@ async function main() {
     byText('act4.bypath.caught').indexOf('You have this night trespassed on me, by trampling in and lying on my grounds') >= 0);
   check('the dungeon is described with Bunyan\'s psalm against it',
     byText('act4.bypath.caught').indexOf('nasty and stinking to the spirits of these two men. [Ps. 88:18]') >= 0);
+  check('the Wednesday prison is told once, when the giant has reached them',
+    byText('act4.bypath.caught').indexOf('Here, then, they lay from Wednesday morning till Saturday night') >= 0 &&
+    byText('act4.castle.enter').indexOf('Here, then, they lay from Wednesday morning till Saturday night') < 0);
 
   section('Doubting Castle');
   g.flags.reset();

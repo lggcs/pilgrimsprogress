@@ -19,7 +19,6 @@
       start: [
         { if: { flag: 'dungeoned', then: 'again' } },
         { text: 'The door of the dungeon shut, and the bolt went home, and there was no light left in the world but what came under it.', who: 'narrator' },
-        { text: 'Here, then, they lay from Wednesday morning till Saturday night, without one bit of bread, or drop of drink, or light, or any to ask how they did; they were, therefore, here in evil case, and were far from friends and acquaintance. Now in this place Christian had double sorrow, because it was through his unadvised counsel that they were brought into this distress.', who: 'narrator' },
         { text: 'The cell is a stone box with a straw pallet in one corner, a pot in another, and a slot high in the wall with the grey of the sky on its sill. There is a door on the east side, and it is barred on the outside. Look about you: the giant comes down in his own time.', who: 'narrator' },
         { set: 'dungeoned' },
         { end: true }
