@@ -3818,6 +3818,17 @@ async function main() {
     (vainLine ? vainLine.who : 'no line') + ' / ' +
     (christianReply ? christianReply.who : 'no reply'));
 
+  // The pit used `w`, the field atlas's animated blue water tile, so it read as
+  // a pool. It is now the six-by-two ragged hole authored as field ids 121-132.
+  const pitTop = g.world.map.rows[6].slice(45, 51);
+  const pitBottom = g.world.map.rows[7].slice(45, 51);
+  check('the pit is a dark hole in the meadow, not the water tile',
+    pitTop === 'ABCDEF' && pitBottom === 'GHIJKL' &&
+    g.world.tileKind(47, 6) !== 2 && g.world.tileKind(48, 7) !== 2 &&
+    g.world.isSolidPx(47 * g.TILE + 8, 6 * g.TILE + 8) &&
+    !!bypath.legend && bypath.legend.A && bypath.legend.A.t[1] === 15,
+    pitTop + '/' + pitBottom + ' kind=' + g.world.tileKind(47, 6));
+
   // He came over the stile with him, because the meadow's own words have
   // Christian say "come, good Hopeful" and Hopeful answer: a companion spoken
   // to who is not on the map is a voice out of the air.

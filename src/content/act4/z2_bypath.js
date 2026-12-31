@@ -163,6 +163,16 @@
     kind: 'plain',
     music: 'bypath',
     tileset: 'field',
+    // The pit's twelve cells: a 6x2 ragged hole authored as one mouth over the
+    // field atlas's last rows (ids 121-132), not the animated water tile.
+    legend: {
+      'A': { t: [0, 15], solid: true }, 'B': { t: [1, 15], solid: true },
+      'C': { t: [2, 15], solid: true }, 'D': { t: [3, 15], solid: true },
+      'E': { t: [4, 15], solid: true }, 'F': { t: [5, 15], solid: true },
+      'G': { t: [6, 15], solid: true }, 'H': { t: [7, 15], solid: true },
+      'I': { t: [0, 16], solid: true }, 'J': { t: [1, 16], solid: true },
+      'K': { t: [2, 16], solid: true }, 'L': { t: [3, 16], solid: true }
+    },
     screens: [
       { kind: 'plain', seed: 264 },
       { kind: 'plain', seed: 265 },
@@ -179,11 +189,11 @@
       // the highway and leading straight at the pit.
       { x: 8, y: 7, rows: ['::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::'] },
       { x: 70, y: 7, rows: [':::::'] },
-      // The pit: a black mouth two tiles deep in the grass, ringed with boulders
-      // where the ground broke away. The path runs into it and the way round it
-      // is the grass on either hand.
-      { x: 45, y: 6, rows: ['wwwwww'] },
-      { x: 45, y: 7, rows: ['wwwwww'] },
+      // The pit: a black mouth two tiles deep in the grass, authored as one
+      // 6x2 ragged lip, ringed with boulders where the ground broke away. The
+      // path runs into it and the way round it is the grass on either hand.
+      { x: 45, y: 6, rows: ['ABCDEF'] },
+      { x: 45, y: 7, rows: ['GHIJKL'] },
       { x: 44, y: 5, rows: ['o..o'] },
       { x: 44, y: 8, rows: ['o..o'] },
       { x: 51, y: 6, rows: ['o'] },

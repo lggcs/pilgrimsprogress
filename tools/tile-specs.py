@@ -2877,6 +2877,75 @@ FTILES[119] = valley_bones(173)
 FNAMES[120] = 'little ascent'
 FTILES[120] = ascent_bank(181)
 
+# The mouth of the by-path pit: not a pool but a hole. Bunyan's Vain-confidence
+# falls into a deep pit, and the by-path had been painting it with `w`, the
+# animated blue water tile, so it read as a puddle. This is authored as one
+# 96x32 sheet -- six cells across, two down -- so the ragged lip runs on round
+# the whole mouth instead of repeating a 16-px seam at every tile, and the middle
+# falls from night at the edge to ink at the bottom. The grass rim is the field's
+# own grass, so the meadow meets the hole without a square of another country.
+def pit_art():
+    W, H = 96, 32
+    g = [list(r) for r in bg(GRASS_A, W)] + [list(r) for r in bg(GRASS_A, W)]
+    lx = [2 + int(pick(y, 0, 307) * 3) for y in range(H)]
+    rx = [W - 3 - int(pick(y, 1, 311) * 3) for y in range(H)]
+    ty = [2 + int(pick(x, 2, 313) * 3) for x in range(W)]
+    by = [H - 3 - int(pick(x, 3, 317) * 3) for x in range(W)]
+    hole = [[lx[y] < x < rx[y] and ty[x] < y < by[x]
+             for x in range(W)] for y in range(H)]
+
+    def near(x, y, r):
+        for dy in range(-r, r + 1):
+            yy = y + dy
+            if yy < 0 or yy >= H:
+                continue
+            for dx in range(-r, r + 1):
+                xx = x + dx
+                if 0 <= xx < W and hole[yy][xx]:
+                    return True
+        return False
+
+    for y in range(H):
+        for x in range(W):
+            if hole[y][x]:
+                # The wall of the hole shows as night-blue for a pixel or two and
+                # then goes to ink: deep, and definitely not water.
+                if near(x, y, 0) and not all(0 <= x + dx < W and 0 <= y + dy < H and hole[y + dy][x + dx]
+                                             for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2))):
+                    g[y][x] = 'b'
+                elif near(x, y, 0) and not all(0 <= x + dx < W and 0 <= y + dy < H and hole[y + dy][x + dx]
+                                               for dx, dy in ((-3, 0), (3, 0), (0, -3), (0, 3))):
+                    g[y][x] = 'b'
+                elif near(x, y, 0) and not all(0 <= x + dx < W and 0 <= y + dy < H and hole[y + dy][x + dx]
+                                               for dx, dy in ((-4, 0), (4, 0), (0, -4), (0, 4))):
+                    g[y][x] = 'b' if pick(x, y, 331) > 0.4 else 'k'
+                else:
+                    g[y][x] = 'k' if pick(x, y, 331) > 0.12 else 'b'
+                continue
+            d1 = near(x, y, 1)
+            d2 = near(x, y, 2)
+            d3 = near(x, y, 3)
+            if d1:
+                p = pick(x, y, 337)
+                g[y][x] = 's' if p < 0.62 else ('e' if p < 0.86 else ('d' if p < 0.94 else 'c'))
+            elif d2:
+                p = pick(x, y, 341)
+                if p > 0.88:
+                    g[y][x] = 'd' if p > 0.95 else 'e'
+                elif p > 0.58:
+                    g[y][x] = 's'
+            elif d3 and pick(x, y, 343) > 0.74:
+                g[y][x] = 'e' if pick(x, y, 347) > 0.5 else 's'
+    return rows_of(g)
+
+
+PIT = pit_art()
+for _i in range(6):
+    FNAMES[121 + _i] = 'pit, far lip %d' % (_i + 1)
+    FTILES[121 + _i] = cut(PIT, _i, 0)
+    FNAMES[127 + _i] = 'pit, near lip %d' % (_i + 1)
+    FTILES[127 + _i] = cut(PIT, _i, 1)
+
 
 def shape(tiles, names, tid):
     rows = tiles[tid]
@@ -2934,7 +3003,7 @@ def verify(path, ids=None):
 FIELD_IDS = (list(range(1, 29)) + [30, 31]
              + list(range(33, 89))
              + list(range(89, 106)) + [107, 108, 109, 110, 111, 112]
-             + list(range(113, 121)))
+             + list(range(113, 121)) + list(range(121, 133)))
 
 
 def verify_field(path, ids=None):
