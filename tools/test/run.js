@@ -3802,6 +3802,22 @@ async function main() {
     byStuck.length === 0, byStuck.map((a) => a.id).join(' '));
   check('the meadow leads into the castle', bypath.exitTo === 'act4.castle');
 
+  // Vain-confidence had the shared street sprite and Christian's reply in his
+  // mouth. The book gives him one sentence and then Christian answers.
+  const byVain = (bypath.cast || []).filter((c) => c.id === 'vain')[0];
+  const stileSteps = ((g.content.get('act4.bypath.stile') || {}).beats || {}).over || [];
+  const vainLine = stileSteps.filter((s) => s.text === 'To the Celestial Gate.')[0];
+  const christianReply = stileSteps.filter((s) =>
+    s.text && s.text.indexOf('Look, did not I tell you so?') === 0)[0];
+  check('Vain-confidence has his own sheet and only his own sentence',
+    !!byVain && byVain.sprite === 'vain' &&
+    g.dlg.SPEAKERS.vain.sprite === 'vain' &&
+    !!vainLine && vainLine.who === 'vain' &&
+    !!christianReply && christianReply.who === 'christian',
+    (byVain ? byVain.sprite : 'no vain') + ' / ' +
+    (vainLine ? vainLine.who : 'no line') + ' / ' +
+    (christianReply ? christianReply.who : 'no reply'));
+
   // He came over the stile with him, because the meadow's own words have
   // Christian say "come, good Hopeful" and Hopeful answer: a companion spoken
   // to who is not on the map is a voice out of the air.

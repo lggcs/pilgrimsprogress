@@ -40,7 +40,8 @@
       ],
       over: [
         { text: 'So Hopeful, being persuaded by his fellow, went after him over the stile. When they were gone over, and were got into the path, they found it very easy for their feet; and withal, they, looking before them, espied a man walking as they did, (and his name was Vain-confidence); so they called after him, and asked him whither that way led.', who: 'narrator' },
-        { text: 'To the Celestial Gate. Look, said Christian, did not I tell you so? By this you may see we are right.', who: 'vain' },
+        { text: 'To the Celestial Gate.', who: 'vain' },
+        { text: 'Look, did not I tell you so? By this you may see we are right.', who: 'christian' },
         { text: 'So they followed, and he went before them. But, behold, the night came on, and it grew very dark; so that they that were behind lost the sight of him that went before.', who: 'narrator' },
         { set: 'tookStile' },
         { journal: 'a4.bypath' },
@@ -225,7 +226,7 @@
       { id: 'hopeful', sprite: 'hopeful', x: 4 * PG.TILE - 18, y: 7 * PG.TILE + 12,
         if: ['hopefulJoined'],
         follow: { gap: 26 }, speed: 62, block: false },
-      { id: 'vain', sprite: 'street_man', x: 24 * PG.TILE + 8, y: 7 * PG.TILE + 12,
+      { id: 'vain', sprite: 'vain', x: 24 * PG.TILE + 8, y: 7 * PG.TILE + 12,
         not: ['vainFell'],
         patrol: [[24 * PG.TILE + 8, 7 * PG.TILE + 12], [40 * PG.TILE + 8, 7 * PG.TILE + 12]],
         speed: 26,

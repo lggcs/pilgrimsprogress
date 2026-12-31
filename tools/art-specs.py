@@ -1098,6 +1098,25 @@ FACE_TALK = [
     '........kkkkkkkk........',
 ]
 
+# Vain-confidence: the mouth turns up one corner only. A man who has already
+# answered the question before he is asked it, and is pleased with his answer.
+FACE_VAIN = [
+    '........................',
+    '........................',
+    '........kkkkkkkk........',
+    '.......kHHHHHHHHk.......',
+    '......kHHHHHHHHHHk......',
+    '......kHSSSSSSSSHk......',
+    '......kSShhSShhSSk......',
+    '......kSwpwSSwpwSk......',
+    '......kSSSSssSSSSk......',
+    '......kSSSSSSSSSSk......',
+    '......kSSSSSSSmSSk......',
+    '......kSSSmmmmSSSk......',
+    '.......kssssssssk.......',
+    '........kkkkkkkk........',
+]
+
 FIGURES = {}
 
 
@@ -1322,6 +1341,36 @@ figure('street_man',
        skin='#6f4527', skin2='#a06d45', hair='#241a12', hair2='#3d2c1c',
        tunic='#7a6a45', tunic2='#54492e', leg='#45301d', boot='#241a12',
        bearded=True, faces=[FACE_EAGER])
+
+# Vain-confidence, the man on the by-path who answers "To the Celestial Gate":
+# a fine ochre coat with a red sash and a feathered red cap, so he reads as a
+# self-satisfied traveller rather than another carter of the fair road. The cap
+# is stencilled onto every cell the way the fool's hood is, so the back and the
+# walk carry it too and the face cell keeps the standing cell's silhouette.
+VAIN_CAP = {
+    'front': [(0, 9, 14, 'C'), (1, 7, 16, 'C'), (2, 5, 18, 'C'),
+              (0, 18, 19, 'R'), (1, 17, 20, 'R')],
+    'side': [(0, 10, 14, 'C'), (1, 8, 16, 'C'), (2, 6, 18, 'C'),
+             (0, 17, 18, 'R'), (1, 17, 20, 'R')]
+}
+
+
+def vainhat(name):
+    cells = FIGURES[name]['cells']
+    for key in ('front-stand', 'front-step', 'front-face', 'front-step2'):
+        cells[key] = stencil(cells[key], VAIN_CAP['front'])
+    for key in ('back-stand', 'back-step', 'back-step2'):
+        cells[key] = stencil(cells[key], VAIN_CAP['front'])
+    for key in ('side-stand', 'side-step', 'side-step2'):
+        cells[key] = stencil(cells[key], VAIN_CAP['side'])
+
+
+figure('vain',
+       skin='#7a4f2e', skin2='#b07a4f', hair='#3d2c1c', hair2='#5a3f26',
+       tunic='#b8862a', tunic2='#6e4f14', leg='#45301d', boot='#241a12',
+       sash=21, sash_color='#a3262b', faces=[FACE_VAIN],
+       extra_legend={'C': '#a3262b', 'R': '#f0cf6a'})
+vainhat('vain')
 
 # The raiment: the same man at the cross, out of the rags and into new cloth. Every
 # part of him is christian's -- height, head, face, boots, gait -- except the coat.

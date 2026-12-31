@@ -66,7 +66,7 @@
     // they lie down.
     byends: { name: 'Mr. By-ends', sprite: 'street_man' },
     demas: { name: 'Demas', sprite: 'street_man' },
-    vain: { name: 'Vain-confidence', sprite: 'street_man' },
+    vain: { name: 'Vain-confidence', sprite: 'vain' },
     // Two 48x64 frames, not a walk sheet: he speaks through the castle's walls
     // as well as standing on the bypath, so his cell width travels with the entry
     // rather than with a live actor.
