@@ -3718,12 +3718,31 @@ async function main() {
   check('every man on the road has a scene that exists',
     (road.cast || []).every((c) => !c.scene || !!g.content.get(c.scene)),
     (road.cast || []).filter((c) => c.scene && !g.content.get(c.scene)).map((c) => c.scene).join(' '));
-  check('the road has four places on it, in the book\'s order',
+  check('the road has five stations on it, in the book\'s order',
     (road.triggers || []).map((t) => t.once).join(',') ===
-    'sawEase,metDemas,sawSalt,sawRiver',
+    'byendsMet,sawEase,metDemas,sawSalt,sawRiver',
     (road.triggers || []).map((t) => t.once).join(','));
+  const byTrigger = (road.triggers || []).filter((t) => t.scene === 'act4.road.byends')[0];
+  check('By-ends\'s narration waits until the dreamer comes up to him',
+    !road.entry && !!byTrigger && byTrigger.x >= 13 * g.TILE && byTrigger.x <= 16 * g.TILE,
+    (road.entry || 'no entry') + ' at ' + (byTrigger ? byTrigger.x / g.TILE : '?'));
   check('the pillar of salt is something he can stop at',
     (road.props || []).some((p) => p.look && !!g.content.get(p.scene)));
+  // The road is quiet on arrival, and the approach to By-ends opens the scene.
+  g.world.player.x = 6 * g.TILE;
+  g.world.player.path = [];
+  g.world.update(1 / 30);
+  const roadQuiet = !g.world.talking && !g.dlg.active;
+  g.world.player.x = byTrigger.x + 8;
+  g.world.player.path = [];
+  g.world.update(1 / 30);
+  const byStarted = g.dlg.active && g.dlg.scene && g.dlg.scene.id === 'act4.road.byends';
+  check('the road opens quietly, and By-ends speaks on his approach',
+    roadQuiet && byStarted,
+    (roadQuiet ? 'quiet' : 'talking') + ', ' + (byStarted ? 'started' : 'not started'));
+  if (g.dlg.active) g.dlg.end();
+  g.world.talking = false;
+  g.flags.reset();
 
   const rby = playScene('act4.road.byends', { pick: 'first' });
   check('By-ends overtakes them and the scene completes', rby.ok, rby.error || (rby.steps + ' steps'));

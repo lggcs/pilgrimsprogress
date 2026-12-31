@@ -269,7 +269,6 @@
       { x: 68, y: 6, rows: ['.U....U...U.', '..*..U....*.'] }
     ],
     start: { x: 4 * PG.TILE + 8, y: 10 * PG.TILE + 12 },
-    entry: 'act4.road.byends',
     // The road runs east to the stile and the meadow. Act IV's second zone is on
     // the other side of it.
     exitTo: 'act4.bypath',
@@ -287,6 +286,7 @@
         text: 'The air changes before the water is in sight: cold, and green, and moving. It is the river, and the road runs along its bank from here.' }
     ],
     triggers: [
+      { x: 14 * PG.TILE, w: 3 * PG.TILE, scene: 'act4.road.byends', once: 'byendsMet' },
       { x: 22 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.road.ease', once: 'sawEase' },
       { x: 44 * PG.TILE, w: 4 * PG.TILE, scene: 'act4.road.demas', once: 'metDemas' },
       { x: 56 * PG.TILE, w: 3 * PG.TILE, scene: 'act4.road.salt', once: 'sawSalt' },
