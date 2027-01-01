@@ -18,9 +18,20 @@
     beats: {
       start: [
         { if: { flag: 'dungeoned', then: 'again' } },
+        // The Giant arrives as a body and not as a paragraph. The picture of the
+        // door is the last thing seen before he comes through it; then the page
+        // is gone, and the walk from the door to the straw plays out on the map
+        // with nothing over it, which is the only place it can be watched. The
+        // cell opens -- and `dungeoned` is set -- once he has gone out again.
         { plate: 'castle_dungeon_door' },
-        { text: 'The door of the dungeon shut, and the bolt went home, and there was no light left in the world but what came under it.', who: 'narrator' },
+        { text: 'The Giant, therefore, drove them before him, and put them into his castle, into a very dark dungeon, nasty and stinking to the spirits of these two men. [Ps. 88:18]', who: 'narrator' },
+        { prop: { id: 'despair', hidden: false } },
+        { move: { id: 'despair', x: 7 * T + 8, y: 9 * T + 14 } },
+        { waitFor: 'despair' },
         { plate: 'castle_cell' },
+        { prop: { id: 'despair', hidden: true } },
+        { text: 'He came in and stood over them where they lay, and looked at them a long while, and said nothing at all; and then he went out again and shut the door, and drove the bolt home behind him, and there was no light left in the world but what came under it.', who: 'narrator' },
+        { text: 'Here, then, they lay from Wednesday morning till Saturday night, without one bit of bread, or drop of drink, or light, or any to ask how they did; they were, therefore, here in evil case, and were far from friends and acquaintance. Now in this place Christian had double sorrow, because it was through his unadvised counsel that they were brought into this distress.', who: 'narrator' },
         { text: 'The cell is a stone box with a straw pallet in one corner, a pot in another, and a slot high in the wall with the grey of the sky on its sill. There is a door on the east side, and it is barred on the outside. Look about you: the giant comes down in his own time.', who: 'narrator' },
         { set: 'dungeoned' },
         { end: true }
@@ -658,9 +669,11 @@
         stand: { x: 21 * T + 8, y: 9 * T + 12 } },
 
       // The cell door: the giant comes for them on Friday, again on Saturday,
-      // and the key opens it at the last.
+      // and the key opens it at the last. Until the giant has gone out through it
+      // and the bolt is home, it is not a thing to stand at and read: the arrival
+      // is on the map, and a scene opened on the door would be cut over it.
       { id: 'door', x: 15 * T, y: 8 * T, use: true, scene: 'look.door',
-        not: ['counselHeard'],
+        if: ['dungeoned'], not: ['counselHeard'],
         stand: { x: 14 * T + 8, y: 9 * T + 12 } },
       { id: 'door', x: 15 * T, y: 8 * T, use: true, scene: 'act4.castle.second',
         if: ['counselHeard'], not: ['secondVisit'],
@@ -688,6 +701,12 @@
         stand: { x: 58 * T + 8, y: 10 * T + 12 } }
     ],
     cast: [
+      // The giant is a body for one beat of the level and no more: he stands in
+      // the doorway, hidden, until the enter scene walks him in to the straw and
+      // takes him out again. From `dungeoned` on he is not cast at all -- the lit
+      // window and the voice at the door, never a man standing in the cell.
+      { id: 'despair', sprite: 'despair', cellW: 48, cellH: 64,
+        x: 15 * T - 18, y: 9 * T + 14, hidden: true, not: ['dungeoned'] },
       // Hopeful is on the floor of the cell from the first night. Until the key
       // is found he walks the middle of it, between the knife and the slot, so a
       // tap always finds him clear of both stands; the line is short because a

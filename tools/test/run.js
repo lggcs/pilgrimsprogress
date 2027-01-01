@@ -3922,11 +3922,15 @@ async function main() {
     g.state.journal.some((e) => e.id === 'a4.castle'));
   check('the giant\'s charge is the book\'s',
     byText('act4.bypath.caught').indexOf('You have this night trespassed on me, by trampling in and lying on my grounds') >= 0);
-  check('the dungeon is described with Bunyan\'s psalm against it',
-    byText('act4.bypath.caught').indexOf('nasty and stinking to the spirits of these two men. [Ps. 88:18]') >= 0);
-  check('the Wednesday prison is told once, when the giant has reached them',
-    byText('act4.bypath.caught').indexOf('Here, then, they lay from Wednesday morning till Saturday night') >= 0 &&
-    byText('act4.castle.enter').indexOf('Here, then, they lay from Wednesday morning till Saturday night') < 0);
+  // The meadow's scene stops at the driving: the dungeon and the cell are the
+  // castle's own two pictures, taken once the giant has walked in through the
+  // door on the map, so neither paragraph is told twice and no plate is reused.
+  check('the drive into the dungeon is told in the dungeon, not in the meadow',
+    byText('act4.castle.enter').indexOf('nasty and stinking to the spirits of these two men. [Ps. 88:18]') >= 0 &&
+    byText('act4.bypath.caught').indexOf('nasty and stinking') < 0);
+  check('the Wednesday prison is told once, in the castle',
+    byText('act4.castle.enter').indexOf('Here, then, they lay from Wednesday morning till Saturday night') >= 0 &&
+    byText('act4.bypath.caught').indexOf('Here, then, they lay from Wednesday morning till Saturday night') < 0);
 
   section('Doubting Castle');
   g.flags.reset();
@@ -3945,7 +3949,17 @@ async function main() {
   check('the castle puts the dreamer on the floor of his cell',
     !g.world.isSolidPx(g.world.player.x, g.world.player.y));
   check('the giant is a presence and not a figure in the room',
-    (castle.cast || []).every((a) => a.sprite !== 'despair'));
+    (castle.cast || []).filter((a) => a.sprite === 'despair')
+      .every((a) => a.hidden && (a.not || []).indexOf('dungeoned') >= 0),
+    (castle.cast || []).filter((a) => a.sprite === 'despair' && !a.hidden).length + ' standing');
+  // He is cast for the arrival and nothing else: the enter scene walks him in
+  // from the doorway and puts him out again, and from `dungeoned` on the cell has
+  // Hopeful in it and no giant.
+  const doorGiant = (castle.cast || []).filter((a) => a.sprite === 'despair')[0];
+  check('the giant waits in the doorway, on the floor, out of the cell',
+    !!doorGiant && doorGiant.cellW === 48 && doorGiant.hidden === true &&
+    doorGiant.x > 13 * g.TILE && !g.world.isSolidPx(doorGiant.x, 9 * g.TILE + 14),
+    doorGiant ? 'x=' + doorGiant.x + ' y=' + doorGiant.y : 'not cast');
   // Hopeful is in the cell with him from the first night. The zone used to carry
   // an empty cast while nine of its beats were his, so the one man who answers the
   // giant was a voice with no body in the room.
@@ -4208,6 +4222,38 @@ async function main() {
   check('the plate is blitted whole, at 2x, to the whole screen',
     draws.length > 1 && draws[0].join(',') === '0,0,240,135,0,0,480,270',
     JSON.stringify(draws[0] || []));
+
+  // The Giant is a body before he is a paragraph. The words of the driving are
+  // read over the picture of the door; then the picture lifts and the walk from
+  // the doorway to the straw plays out on the map, where it can be seen. The cell
+  // -- and `dungeoned`, which all four days hang from -- opens only once he has
+  // gone out again and the bolt is home.
+  const arrive = g.world.actors.filter((a) => a.id === 'despair')[0];
+  const doorwayX = arrive ? arrive.x : 0;
+  g.dlg.typed = g.dlg.page.text.length;
+  g.dlg.advance();
+  let approachTicks = 0;
+  while (g.dlg.awaitId && approachTicks++ < 2000) {
+    g.world.update(1 / 30);
+    g.dlg.update(1 / 30);
+  }
+  check('the giant walks in from the doorway to stand over them',
+    !!arrive && doorwayX > 200 && arrive.x < doorwayX - 60 &&
+    Math.abs(arrive.x - (7 * g.TILE + 8)) < 6 && Math.abs(arrive.y - (9 * g.TILE + 14)) < 6,
+    arrive ? 'x ' + doorwayX.toFixed(0) + ' -> ' + arrive.x.toFixed(0) : 'no giant');
+  check('and the dungeon does not begin until he has gone out again',
+    !g.flags.has('dungeoned') && g.dlg.plate === 'castle_cell' && !!arrive && arrive.hidden,
+    (g.dlg.plate || 'no plate') + ' dungeoned=' + g.flags.has('dungeoned') +
+    ' hidden=' + (arrive && arrive.hidden));
+  let arrivePages = 0;
+  while (g.dlg.active && arrivePages++ < 20) {
+    if (g.dlg.page) g.dlg.typed = g.dlg.page.text.length;
+    g.dlg.advance();
+  }
+  check('the four days are open once the bolt is home',
+    g.flags.has('dungeoned') && !!arrive && arrive.hidden && !g.dlg.active,
+    'dungeoned=' + g.flags.has('dungeoned') + ' hidden=' + (arrive && arrive.hidden));
+  if (g.dlg.active) g.dlg.end();
 
   // A moving plate is a strip, and its second cell is a beat of its own. The
   // lock that gives back is the dungeon door's, which the escape is one page
