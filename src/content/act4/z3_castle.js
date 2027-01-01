@@ -18,12 +18,15 @@
     beats: {
       start: [
         { if: { flag: 'dungeoned', then: 'again' } },
+        { plate: 'castle_dungeon_door' },
         { text: 'The door of the dungeon shut, and the bolt went home, and there was no light left in the world but what came under it.', who: 'narrator' },
+        { plate: 'castle_cell' },
         { text: 'The cell is a stone box with a straw pallet in one corner, a pot in another, and a slot high in the wall with the grey of the sky on its sill. There is a door on the east side, and it is barred on the outside. Look about you: the giant comes down in his own time.', who: 'narrator' },
         { set: 'dungeoned' },
         { end: true }
       ],
       again: [
+        { plate: 'castle_cell' },
         { text: 'The cell: the pallet, the pot, the tally scratched in the plaster, and the slot with its one bar of grey.', who: 'narrator' },
         { end: true }
       ]
@@ -65,15 +68,26 @@
       start: [
         { if: { flag: 'beaten', then: 'after' } },
         { if: { not: 'dungeoned', then: 'wait' } },
+        { plate: 'castle_wife_bed' },
         { text: 'Now, Giant Despair had a wife, and her name was Diffidence. So when he was gone to bed, he told his wife what he had done; to wit, that he had taken a couple of prisoners and cast them into his dungeon, for trespassing on his grounds.', who: 'narrator' },
         { text: 'So she asked him what they were, whence they came, and whither they were bound; and he told her. Then she counselled him that when he arose in the morning he should beat them without any mercy.', who: 'narrator' },
+        { plate: 'castle_cudgel' },
         { text: 'So, when he arose, he getteth him a grievous crab-tree cudgel, and goes down into the dungeon to them, and there first falls to rating of them as if they were dogs, although they never gave him a word of distaste.', who: 'narrator' },
+        { plate: 'castle_beaten_floor' },
         { text: 'Then he falls upon them, and beats them fearfully, in such sort that they were not able to help themselves, or to turn them upon the floor.', who: 'narrator' },
         { text: 'This done, he withdraws and leaves them there to condole their misery and to mourn under their distress. So all that day they spent the time in nothing but sighs and bitter lamentations.', who: 'narrator' },
-        { set: 'beaten' },
+        { set: ['beaten', 'wounded'] },
+        // The beating reaches the sheets they are standing in: the dungeon is not
+        // reloaded, so the road dresses Christian here and Hopeful is dressed by
+        // name, or the two of them stand unmarked until the next door.
+        { call: function () {
+          PG.world.dress();
+          PG.world.dressActor('hopeful', 'hopeful_wounded');
+        } },
         { end: true }
       ],
       after: [
+        { plate: 'castle_cudgel' },
         { text: 'The crab-tree cudgel stands in the corner of the cell, and neither of them can lift an arm to it.', who: 'narrator' },
         { end: true }
       ],
@@ -93,9 +107,13 @@
       start: [
         { if: { flag: 'counselHeard', then: 'after' } },
         { if: { not: 'beaten', then: 'wait' } },
+        { plate: 'castle_counsel_giant' },
         { text: 'The next night, she, talking with her husband about them further, and understanding they were yet alive, did advise him to counsel them to make away themselves.', who: 'narrator' },
+        { plate: 'castle_knife_light' },
         { text: 'So when morning was come, he goes to them in a surly manner as before, and perceiving them to be very sore with the stripes that he had given them the day before, he told them, that since they were never like to come out of that place, their only way would be forthwith to make an end of themselves, either with knife, halter, or poison, for why, said he, should you choose life, seeing it is attended with so much bitterness?', who: 'narrator' },
+        { plate: 'castle_giant_rage' },
         { text: 'But they desired him to let them go. With that he looked ugly upon them, and, rushing to them, had doubtless made an end of them himself, but that he fell into one of his fits, (for he sometimes, in sunshiny weather, fell into fits), and lost for a time the use of his hand; wherefore he withdrew, and left them as before, to consider what to do.', who: 'narrator' },
+        { plate: 'castle_knife_light' },
         { text: 'Then did the prisoners consult between themselves whether it was best to take his counsel or no.', who: 'narrator' },
         { choice: {
           prompt: 'The giant has left a knife on the floor of the cell, and gone up. It is the only thing in the room that catches the light.',
@@ -106,10 +124,12 @@
         } }
       ],
       despair: [
+        { plate: 'castle_hopeful_dark' },
         { text: 'The life that we now live is miserable. For my part I know not whether is best, to live thus, or to die out of hand. "My soul chooseth strangling rather than life", and the grave is more easy for me than this dungeon. [Job 7:15] Shall we be ruled by the Giant?', who: 'christian' },
         { goto: 'answer' }
       ],
       silent: [
+        { plate: 'castle_hopeful_dark' },
         { text: 'Christian sat with his back to the wall and his eyes on the knife until Hopeful spoke, because he had no answer that was not the giant\'s answer.', who: 'narrator' },
         { goto: 'answer' }
       ],
@@ -124,10 +144,12 @@
         { end: true }
       ],
       after: [
-        { text: 'The knife is still on the floor. Neither of them has touched it.', who: 'narrator' },
+        { plate: 'castle_knife_light' },
+        { text: 'The knife is still on the floor, and the halter, and the phial. Neither of them has touched any of it.', who: 'narrator' },
         { end: true }
       ],
       wait: [
+        { plate: 'castle_cell' },
         { text: 'Nothing has been done to them yet. The giant\'s wife is still talking to him upstairs.', who: 'narrator' },
         { end: true }
       ]
@@ -141,9 +163,12 @@
     beats: {
       start: [
         { if: { flag: 'secondVisit', then: 'after' } },
+        { plate: 'castle_giant_rage' },
         { text: 'Well, towards evening, the Giant goes down into the dungeon again, to see if his prisoners had taken his counsel; but when he came there he found them alive; and truly, alive was all; for now, what for want of bread and water, and by reason of the wounds they received when he beat them, they could do little but breathe.', who: 'narrator' },
         { text: 'But, I say, he found them alive; at which he fell into a grievous rage, and told them that, seeing they had disobeyed his counsel, it should be worse with them than if they had never been born.', who: 'narrator' },
+        { plate: 'castle_swoon' },
         { text: 'At this they trembled greatly, and I think that Christian fell into a swoon; but, coming a little to himself again, they renewed their discourse about the Giant\'s counsel; and whether yet they had best to take it or no.', who: 'narrator' },
+        { plate: 'castle_hopeful_dark' },
         { text: 'My brother, said he, rememberest thou not how valiant thou hast been heretofore? Apollyon could not crush thee, nor could all that thou didst hear, or see, or feel, in the Valley of the Shadow of Death. What hardship, terror, and amazement hast thou already gone through! And art thou now nothing but fear!', who: 'hopeful' },
         { text: 'Thou seest that I am in the dungeon with thee, a far weaker man by nature than thou art; also, this Giant has wounded me as well as thee, and hath also cut off the bread and water from my mouth; and with thee I mourn without the light.', who: 'hopeful' },
         { text: 'But let us exercise a little more patience; remember how thou playedst the man at Vanity Fair, and wast neither afraid of the chain, nor cage, nor yet of bloody death. Wherefore let us (at least to avoid the shame, that becomes not a Christian to be found in) bear up with patience as well as we can.', who: 'hopeful' },
@@ -151,6 +176,7 @@
         { end: true }
       ],
       after: [
+        { plate: 'castle_cell' },
         { text: 'The slot of the door is grey with daylight. Hopeful is counting the days on the wall with his thumbnail.', who: 'narrator' },
         { end: true }
       ]
@@ -166,18 +192,24 @@
     beats: {
       start: [
         { if: { flag: 'sawBones', then: 'after' } },
+        { plate: 'castle_bed_talk' },
         { text: 'Now, night being come again, and the Giant and his wife being in bed, she asked him concerning the prisoners, and if they had taken his counsel. To which he replied, They are sturdy rogues, they choose rather to bear all hardship, than to make away themselves.', who: 'narrator' },
-        { text: 'Then said she, Take them into the castle-yard to-morrow, and show them the bones and skulls of those that thou hast already despatched, and make them believe, ere a week comes to an end, thou also wilt tear them in pieces, as thou hast done their fellows before them.', who: 'narrator' },
+        { text: 'Take them into the castle-yard to-morrow, and show them the bones and skulls of those that thou hast already despatched, and make them believe, ere a week comes to an end, thou also wilt tear them in pieces, as thou hast done their fellows before them.', who: 'diffidence' },
+        { plate: 'castle_bones_yard' },
         { text: 'So when the morning was come, the Giant goes to them again, and takes them into the castle-yard, and shows them, as his wife had bidden him.', who: 'narrator' },
         { text: 'These, said he, were pilgrims as you are, once, and they trespassed in my grounds, as you have done; and when I thought fit, I tore them in pieces, and so, within ten days, I will do you. Go, get you down to your den again.', who: 'despair' },
+        { plate: 'castle_beaten_back' },
         { text: 'And with that he beat them all the way thither. They lay, therefore, all day on Saturday in a lamentable case, as before.', who: 'narrator' },
+        { plate: 'castle_bed_talk' },
         { text: 'Now, when night was come, and when Mrs. Diffidence and her husband, the Giant, were got to bed, they began to renew their discourse of their prisoners; and withal the old Giant wondered, that he could neither by his blows nor his counsel bring them to an end.', who: 'narrator' },
-        { text: 'And with that his wife replied, I fear, said she, that they live in hope that some will come to relieve them, or that they have picklocks about them, by the means of which they hope to escape. And sayest thou so, my dear? said the Giant; I will, therefore, search them in the morning.', who: 'narrator' },
+        { text: 'I fear that they live in hope that some will come to relieve them, or that they have picklocks about them, by the means of which they hope to escape.', who: 'diffidence' },
+        { text: 'And sayest thou so, my dear? I will, therefore, search them in the morning.', who: 'despair' },
         { set: ['sawBones', 'giantAbed'] },
         { journal: 'a4.castle' },
         { end: true }
       ],
       after: [
+        { plate: 'castle_cell' },
         { text: 'The bolt is home again. The yard, and what is stacked in it, is on the other side of the door now.', who: 'narrator' },
         { end: true }
       ]
@@ -193,7 +225,9 @@
       start: [
         { if: { item: 'key', then: 'after' } },
         { if: { not: 'sawBones', then: 'wait' } },
+        { plate: 'castle_prayer' },
         { text: 'Well, on Saturday, about midnight, they began to pray, and continued in prayer till almost break of day.', who: 'narrator' },
+        { plate: 'castle_dawn_slot' },
         { text: 'Now a little before it was day, good Christian, as one half amazed, brake out in passionate speech:', who: 'narrator' },
         { text: 'What a fool, quoth he, am I, thus to lie in a stinking Dungeon, when I may as well walk at liberty. I have a Key in my bosom called Promise, that will, I am persuaded, open any Lock in Doubting Castle.', who: 'christian' },
         { text: 'That\'s good news; good Brother pluck it out of thy bosom and try.', who: 'hopeful' },
@@ -201,14 +235,19 @@
         // beside it because the doors, the guide marks and the lock read that.
         { give: 'key' },
         { set: 'hasKey' },
+        // From here Hopeful is company and not a man pacing a cell: he walks the
+        // castle at Christian's heel, through every door the key opens, and out.
+        { follow: { id: 'hopeful', gap: 24 } },
         { journal: 'a4.key' },
         { end: true }
       ],
       after: [
+        { plate: 'castle_cell' },
         { text: 'Hopeful says the key is in his bosom and always was, and that a man must be brought to the end of himself before he will look there.', who: 'narrator' },
         { end: true }
       ],
       wait: [
+        { plate: 'castle_cell' },
         { text: 'It is not midnight yet, and neither of them has the strength to pray.', who: 'narrator' },
         { end: true }
       ]
@@ -217,23 +256,27 @@
 
   // The first lock: the dungeon door. Its bolt gives back as he turns the key.
   PG.content.scene('act4.castle.escape', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     onEnter: [{ music: 'relief', part: 2 }],
     beats: {
       start: [
         { if: { flag: 'castleEscaped', then: 'after' } },
         { if: { noItem: 'key', then: 'locked' } },
+        { plate: 'castle_key_bosom' },
         { text: 'Then Christian pulled it out of his bosom, and began to try at the Dungeon door, whose bolt (as he turned the Key) gave back, and the door flew open with ease, and Christian and Hopeful both came out.', who: 'narrator' },
         { call: function () { PG.world.setDoor('cellOpen', true); } },
+        { plate: 'castle_key_lock' },
         { text: 'The undercroft is cold and high, with a stair going up into the dark and a lantern on its hook. At the far end is the outward door that leads into the Castle-yard.', who: 'narrator' },
         { end: true }
       ],
       after: [
+        { plate: 'castle_undercroft' },
         { text: 'The dungeon door stands open on the undercroft, and the stair goes up into the dark.', who: 'narrator' },
         { end: true }
       ],
       locked: [
+        { plate: 'castle_cell' },
         { text: 'The lock is iron and the key is still in his bosom, and he has not thought to look for it.', who: 'narrator' },
         { end: true }
       ]
@@ -242,22 +285,26 @@
 
   // The second lock: the outward door into the yard.
   PG.content.scene('act4.castle.outward', {
-    mode: 'inline',
+    mode: 'stage',
     entry: 'start',
     beats: {
       start: [
         { if: { noItem: 'key', then: 'locked' } },
         { if: { flag: 'outwardOpen', then: 'after' } },
+        { plate: 'castle_outward_door' },
         { text: 'Then he went to the outward door that leads into the Castle-yard, and with his Key opened that door also.', who: 'narrator' },
         { call: function () { PG.world.setDoor('outwardOpen', true); } },
+        { plate: 'castle_bones_yard' },
         { text: 'The yard is open to the night: flagstones, weeds in the joints, and the bones of the pilgrims who came before, stacked along the wall where the giant left them. Above, in the keep, one window is lit.', who: 'narrator' },
         { end: true }
       ],
       after: [
+        { plate: 'castle_bones_yard' },
         { text: 'The outward door stands open on the yard.', who: 'narrator' },
         { end: true }
       ],
       locked: [
+        { plate: 'castle_undercroft' },
         { text: 'Bolted on the yard side. The key is still in his bosom.', who: 'narrator' },
         { end: true }
       ]
@@ -296,6 +343,7 @@
     beats: {
       start: [
         { if: { flag: 'castleEscaped', then: 'after' } },
+        { plate: 'castle_gate_creak' },
         { text: 'Then they thrust open the Gate to make their escape with speed; but that Gate as it opened made such a creaking, that it waked Giant Despair, who hastily rising to pursue his Prisoners, felt his limbs to fail, for his Fits took him again, so that he could by no means go after them.', who: 'narrator' },
         { call: function () {
           PG.world.setDoor('gateOpen', true);
@@ -303,10 +351,18 @@
           PG.world.setDoor('castleEscaped', true);
         } },
         { text: 'The lit window in the keep went dark, and there was no sound out of the castle but the gate\'s hinge running down.', who: 'narrator' },
+        // Out of his jurisdiction: the wounds close with the castle behind them,
+        // because `wounded` is the castle's and the road past the gate is whole.
         { set: 'castleEscaped' },
+        { unset: 'wounded' },
+        { call: function () {
+          PG.world.dress();
+          PG.world.dressActor('hopeful', 'hopeful');
+        } },
         { end: true }
       ],
       after: [
+        { plate: 'castle_gate_creak' },
         { text: 'The gate stands open, and the yard behind it is empty.', who: 'narrator' },
         { end: true }
       ]
@@ -321,6 +377,7 @@
       start: [
         { if: { flag: 'pillarCut', then: 'after' } },
         { if: { not: 'castleEscaped', then: 'wait' } },
+        { plate: 'castle_pillar' },
         { text: 'Now, when they were over the stile, they began to contrive with themselves what they should do at that stile to prevent those that should come after from falling into the hands of Giant Despair.', who: 'narrator' },
         { text: 'So they consented to erect there a pillar, and to engrave upon the side thereof this sentence--"Over this stile is the way to Doubting Castle, which is kept by Giant Despair, who despiseth the King of the Celestial Country, and seeks to destroy his holy pilgrims." Many, therefore, that followed after read what was written, and escaped the danger.', who: 'narrator' },
         { call: function () { PG.world.setDoor('pillarCut', true); } },
@@ -329,10 +386,12 @@
         { end: true }
       ],
       after: [
+        { plate: 'castle_pillar' },
         { text: 'The pillar stands cut and lettered at the stile, and the highway runs on east.', who: 'narrator' },
         { end: true }
       ],
       wait: [
+        { plate: 'castle_pillar' },
         { text: 'A block of the castle\'s own stone, waiting to be raised and cut. Not until they are over the stile.', who: 'narrator' },
         { end: true }
       ]
@@ -350,6 +409,38 @@
       ],
       after: [
         { text: 'The knife is still on the floor. It has been looked at, and looked past, and left there.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.halter', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'counselHeard', then: 'after' } },
+        { text: 'The halter he left with the knife: a length of hemp with the noose already tied and the loop laid open on the flags. Neither of them has touched it.', who: 'narrator' },
+        { end: true }
+      ],
+      after: [
+        { text: 'The noose is still open on the floor, and nobody has looked at it twice.', who: 'narrator' },
+        { end: true }
+      ]
+    }
+  });
+
+  PG.content.scene('look.vial', {
+    mode: 'inline',
+    entry: 'start',
+    beats: {
+      start: [
+        { if: { flag: 'counselHeard', then: 'after' } },
+        { text: 'The third of his three: a phial of poison, corked, standing where he set it down. It smells through the cork, sweetish, the way a cellar smells when something in it has gone wrong.', who: 'narrator' },
+        { end: true }
+      ],
+      after: [
+        { text: 'The phial stands where he left it. The cork has not been drawn.', who: 'narrator' },
         { end: true }
       ]
     }
@@ -551,6 +642,15 @@
       { id: 'knife', x: 7 * T, y: 9 * T, look: true, scene: 'look.knife',
         if: ['counselHeard'],
         stand: { x: 7 * T + 8, y: 9 * T + 8 } },
+      // The other two things of the giant's three, laid on the flags beside the
+      // knife: the halter with its noose open, and the phial corked. They arrive
+      // with the counsel because that is when he names them.
+      { id: 'halter', x: 6 * T, y: 9 * T, look: true, scene: 'look.halter',
+        if: ['beaten'],
+        stand: { x: 6 * T + 8, y: 9 * T + 8 } },
+      { id: 'vial', x: 8 * T, y: 9 * T, look: true, scene: 'look.vial',
+        if: ['beaten'],
+        stand: { x: 8 * T + 8, y: 9 * T + 8 } },
       { id: 'tally', x: 8 * T, y: 5 * T, use: true, scene: 'act4.castle.prayer',
         if: ['sawBones'], not: ['hasKey'],
         stand: { x: 8 * T + 8, y: 7 * T + 12 } },
@@ -588,14 +688,29 @@
         stand: { x: 58 * T + 8, y: 10 * T + 12 } }
     ],
     cast: [
-      // Hopeful is on the floor of the cell from the first night. He walks the
-      // middle of it, between the knife and the slot, so a tap always finds him
-      // clear of both stands; the line is short because a man paces a dungeon,
-      // he does not parade it.
+      // Hopeful is on the floor of the cell from the first night. Until the key
+      // is found he walks the middle of it, between the knife and the slot, so a
+      // tap always finds him clear of both stands; the line is short because a
+      // man paces a dungeon, he does not parade it. From the key on he is
+      // company at Christian's heel, and the four entries are the four states a
+      // saved game can come back to: pacing or following, beaten or whole.
       { id: 'hopeful', sprite: 'hopeful', x: 9 * T + 8, y: 9 * T + 8,
-        if: ['hopefulJoined'],
+        if: ['hopefulJoined'], not: ['wounded', 'hasKey'],
         speed: 26,
-        patrol: { x0: 9 * T + 8, x1: 11 * T + 8, y: 9 * T + 8, dir: 1 },
+        patrol: { x0: 10 * T + 8, x1: 12 * T + 8, y: 9 * T + 8, dir: 1 },
+        scene: 'look.hopeful' },
+      { id: 'hopeful', sprite: 'hopeful_wounded', x: 9 * T + 8, y: 9 * T + 8,
+        if: ['hopefulJoined', 'wounded'], not: ['hasKey'],
+        speed: 26,
+        patrol: { x0: 10 * T + 8, x1: 12 * T + 8, y: 9 * T + 8, dir: 1 },
+        scene: 'look.hopeful' },
+      { id: 'hopeful', sprite: 'hopeful_wounded', x: 9 * T + 8, y: 9 * T + 8,
+        if: ['hopefulJoined', 'wounded', 'hasKey'],
+        speed: 62, follow: { gap: 24 }, block: false,
+        scene: 'look.hopeful' },
+      { id: 'hopeful', sprite: 'hopeful', x: 9 * T + 8, y: 9 * T + 8,
+        if: ['hopefulJoined', 'hasKey'], not: ['wounded'],
+        speed: 62, follow: { gap: 24 }, block: false,
         scene: 'look.hopeful' }
     ]
   });

@@ -634,6 +634,10 @@
     // missing one never means the load has come back, which is what a roll-keyed
     // fallback said every time a zone was jumped into.
     road() {
+      // A beaten man walks out of Doubting Castle in the armour he was beaten in:
+      // `wounded` is the castle's flag and the gate puts it back, because the
+      // sheet is a state of the road and not a costume for one room.
+      if (PG.flags.has('wounded')) return { sprite: 'christian_wounded', speed: 62 };
       // The sword leaves the sheath for the one meeting the book fights. `drawn` is
       // the valley's, set when Apollyon straddles the way and put back by the scene
       // that lays him, so the road before and after carries it on the hip.
@@ -642,6 +646,29 @@
       if (PG.flags.has('armoured')) return { sprite: 'christian_armoured', speed: 76 };
       if (PG.flags.has('crossed')) return { sprite: 'christian_raiment', speed: 72 };
       return { sprite: 'christian_burden', speed: 56 };
+    },
+
+    // The live figure, for the scenes that change the road under him: the cross
+    // that takes the load, the armoury that puts the steel on. Nothing else
+    // should write `player.sprite` by hand, and nothing writes the speaker table.
+    dress() {
+      if (!this.player) return null;
+      const r = this.road();
+      this.player.sprite = r.sprite;
+      this.player.speed = r.speed;
+      return r.sprite;
+    },
+
+    // A body that changes inside a scene rather than at a zone's edge. The cast
+    // only dresses an actor when the room loads, so the man who was beaten in the
+    // dungeon would stand there unmarked until the next door; Hopeful is beaten
+    // with him, and `dressActor` is how the beating reaches the sheet he stands in.
+    dressActor(id, sprite) {
+      if (!id || !sprite) return false;
+      const a = this.actors.filter((x) => x.id === id)[0];
+      if (!a) return false;
+      a.sprite = sprite;
+      return true;
     },
 
     // The live figure, for the scenes that change the road under him: the cross
@@ -1083,6 +1110,11 @@
       a.leaving = false;
       a.follow = { gap: s.gap == null ? 26 : s.gap };
       if (s.close != null) a.follow.close = s.close;
+      // A man given to the dreamer's heel is not also pacing a line: the cell's
+      // Hopeful walks between the knife and the slot until the key turns, and a
+      // patrol left standing would take his feet back every time the follower
+      // came within his gap and cleared the path.
+      a.patrol = null;
       return true;
     },
 

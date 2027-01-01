@@ -4143,6 +4143,180 @@ async function main() {
     byText('act4.castle.pillar').indexOf('Out of the way we went, and then we found') >= 0);
   check('the escape is recorded in the journal', g.state.journal.some((e) => e.id === 'a4.escape'));
 
+  // ---- the castle is a cut-scene -----------------------------------------
+  // The episode used to be eight paragraphs of white on black. Every stage scene
+  // now names plates -- 240x135 pictures drawn at the level's own 2x, or a strip
+  // of two cells when the picture moves -- and the words are read over the bottom
+  // third of them.
+  section('the castle is a cut-scene');
+  const platesOf = (id) => {
+    const s = g.content.get(id);
+    return Object.keys(s.beats).reduce((acc, b) => acc.concat(
+      s.beats[b].filter((st) => st.plate).map((st) => st.plate)), []);
+  };
+  const stageIds = ['act4.castle.enter', 'act4.castle.beating', 'act4.castle.counsel',
+    'act4.castle.second', 'act4.castle.bones', 'act4.castle.prayer', 'act4.castle.escape',
+    'act4.castle.outward', 'act4.castle.creak', 'act4.castle.pillar'];
+  const unplated = stageIds.filter((id) => !platesOf(id).length);
+  check('every stage scene in the castle is cut from a picture',
+    unplated.length === 0, unplated.join(' '));
+  const namedPlates = stageIds.reduce((a, id) => a.concat(platesOf(id)), []);
+  const missingPlate = namedPlates.filter((n) => !g.assets.img(n));
+  check('every plate the castle names is a registered image',
+    missingPlate.length === 0, missingPlate.join(' '));
+  const badPlate = namedPlates.filter((n) => {
+    const im = g.assets.img(n);
+    return !im || im.height !== 135 || (im.width % 240) !== 0;
+  });
+  check('a plate is 240x135 at the level\'s own 2x, or a strip of cells',
+    badPlate.length === 0, badPlate.join(' '));
+  const distinctPlates = namedPlates.filter((n, i) => namedPlates.indexOf(n) === i);
+  check('the episode is twenty-one pictures and not one plate reused',
+    distinctPlates.length === 21, distinctPlates.length + ' plates');
+  // No plate is drawn and then never mentioned again: the spec, the file and the
+  // content are one set, or the art drifts away from the scene that wanted it.
+  const registeredPlates = Object.keys(g.assets.images).filter((n) => n.indexOf('castle_') === 0);
+  const usedPlates = distinctPlates.concat(platesOf('act4.bypath.caught'));
+  const orphanPlates = registeredPlates.filter((n) => usedPlates.indexOf(n) < 0);
+  check('every plate that ships is wanted by a scene',
+    orphanPlates.length === 0, orphanPlates.join(' '));
+  check('the capture in the meadow is a picture too',
+    platesOf('act4.bypath.caught').length >= 2,
+    platesOf('act4.bypath.caught').join(' '));
+
+  // The plate is the whole frame, and the cut is the difference between a page
+  // and a shot: the scene opens on the door it names.
+  g.flags.reset();
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  g.dlg.start('act4.castle.enter', 'start');
+  check('the dungeon opens on the picture of its door',
+    g.dlg.plate === 'castle_dungeon_door', String(g.dlg.plate));
+  check('a page with a picture is a stage page', g.dlg.stage === true);
+  const plateClock = g.dlg.plateT;
+  g.dlg.update(0.5);
+  check('the picture keeps its own clock, whatever the page is doing',
+    g.dlg.plateT > plateClock, String(g.dlg.plateT));
+  const draws = [];
+  const plateCtx = {
+    save() {}, restore() {}, fillRect() {},
+    drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh) { draws.push([sx, sy, sw, sh, dx, dy, dw, dh]); }
+  };
+  g.dlgUI.draw(plateCtx);
+  // The plate is the first blit of the page; the rest of the calls are the
+  // font's own glyphs landing on the scrim over it.
+  check('the plate is blitted whole, at 2x, to the whole screen',
+    draws.length > 1 && draws[0].join(',') === '0,0,240,135,0,0,480,270',
+    JSON.stringify(draws[0] || []));
+
+  // A moving plate is a strip, and its second cell is a beat of its own. The
+  // lock that gives back is the dungeon door's, which the escape is one page
+  // past by the time it is on screen.
+  g.flags.give('key');
+  g.dlg.start('act4.castle.escape', 'start');
+  check('the escape opens on the key out of his bosom',
+    g.dlg.plate === 'castle_key_bosom', String(g.dlg.plate));
+  let lockPages = 0;
+  while (g.dlg.active && g.dlg.plate !== 'castle_key_lock' && lockPages++ < 8) g.dlg.advance();
+  check('the lock that gives back is a two-frame picture',
+    g.dlg.plate === 'castle_key_lock' && g.assets.img('castle_key_lock').width === 480,
+    String(g.dlg.plate));
+  g.dlg.plateT = 0.95;
+  draws.length = 0;
+  g.dlgUI.draw(plateCtx);
+  check('a two-frame plate turns when its beat is up',
+    draws.length >= 1 && draws[0].join(',') === '240,0,240,135,0,0,480,270',
+    JSON.stringify(draws[0] || []));
+  g.dlg.plateT = 0;
+  draws.length = 0;
+  g.dlgUI.draw(plateCtx);
+  check('and turns back to its first cell at the top of the beat',
+    draws.length >= 1 && draws[0][0] === 0 && draws[0][2] === 240,
+    JSON.stringify(draws[0] || []));
+  g.flags.take('key', true);
+  if (g.dlg.active) g.dlg.end();
+
+  // The beating is a state of the body, not a flag the prose reads: both men come
+  // out of the dungeon marked, and the road dresses Christian in the sheet the
+  // beating made -- the armour he was beaten in, not a costume for one room.
+  check('the wounded sheets exist for both men',
+    !!g.assets.img('christian_wounded') && !!g.assets.img('hopeful_wounded'));
+  g.flags.setAll(['armoured', 'crossed', 'hopefulJoined', 'dungeoned']);
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  check('a whole man walks the castle in the armour',
+    g.world.road().sprite === 'christian_armoured', g.world.road().sprite);
+  const rBeat = playScene('act4.castle.beating', { pick: 'first' });
+  check('the beating leaves both men wounded',
+    rBeat.ok && g.flags.has('beaten') && g.flags.has('wounded'), rBeat.error || (rBeat.steps + ' steps'));
+  check('the road is the beaten man\'s from here',
+    g.world.road().sprite === 'christian_wounded', g.world.road().sprite);
+  const hopeBody = g.world.actors.filter((a) => a.id === 'hopeful')[0];
+  check('the beating reaches the sheet Hopeful is standing in',
+    !!hopeBody && hopeBody.sprite === 'hopeful_wounded', hopeBody && hopeBody.sprite);
+  // A save taken in the middle of the four days comes back to a beaten man: the
+  // cast has to carry the wounded entries as well as the whole ones.
+  const hopeCast = (castle.cast || []).filter((c) => c.id === 'hopeful');
+  check('the beaten Hopeful is cast in the beaten sheet',
+    hopeCast.some((c) => c.sprite === 'hopeful_wounded' && (c.if || []).indexOf('wounded') >= 0),
+    hopeCast.map((c) => c.sprite).join(' '));
+  check('and a whole Hopeful is cast for a dream that has not got there',
+    hopeCast.some((c) => c.sprite === 'hopeful' && (c.not || []).indexOf('wounded') >= 0));
+  // The gate puts the road back: `wounded` is the castle's, and the castle is
+  // behind them when the hinge has finished running down.
+  const rcWhole = playScene('act4.castle.creak', { pick: 'first' });
+  check('the gate puts the wounds back with the castle behind them',
+    rcWhole.ok && !g.flags.has('wounded') && g.world.road().sprite === 'christian_armoured',
+    rcWhole.error || (rcWhole.steps + ' steps'));
+
+  // The key gives Hopeful his feet back, and gives them to Christian's heel. A
+  // companion who paces his own line walks the other way when the door opens.
+  const prayerSteps = g.content.get('act4.castle.prayer').beats.start;
+  const giveAt = prayerSteps.findIndex((st) => st.give === 'key');
+  const followAt = prayerSteps.findIndex((st) => st.follow);
+  check('the key is given before Hopeful is given to him',
+    giveAt >= 0 && followAt > giveAt && prayerSteps[followAt].follow.id === 'hopeful',
+    giveAt + '/' + followAt);
+  g.flags.setAll(['beaten', 'counselHeard', 'secondVisit', 'sawBones']);
+  g.world.load('act4.castle', { silent: true, noSave: true });
+  if (g.dlg.active) g.dlg.end();
+  const rPray = playScene('act4.castle.prayer', { pick: 'first' });
+  const hopeNow = g.world.actors.filter((a) => a.id === 'hopeful')[0];
+  check('with the key in his hand Hopeful walks at his heel out of the cell',
+    rPray.ok && !!hopeNow && !!hopeNow.follow && !hopeNow.patrol,
+    rPray.error || (hopeNow ? 'follow ' + !!hopeNow.follow + ' patrol ' + !!hopeNow.patrol : 'no hopeful'));
+  check('and a save taken with the key casts him following, not pacing',
+    hopeCast.some((c) => !!c.follow && (c.if || []).indexOf('hasKey') >= 0));
+
+  // The other two of the giant's three, on the flags beside the knife.
+  ['halter', 'vial'].forEach((n) => {
+    const at = (castle.props || []).filter((p) => p.id === n);
+    check('the ' + n + ' is a thing in the cell, beside the knife',
+      at.length > 0 && at.every((p) => p.look && !!g.content.get(p.scene)),
+      at.map((p) => p.scene).join(' '));
+    check('the ' + n + ' is drawn from its own strip',
+      !!g.assets.img(n) && g.assets.img(n).height === 16);
+  });
+  check('the giant\'s three are named in his counsel',
+    byText('act4.castle.counsel').indexOf('either with knife, halter, or poison') >= 0);
+
+  // Diffidence is the counsel and not the hand, and the book quotes her: two
+  // sentences, both hers, both taken out of the narration they used to sit in.
+  const bonesSteps = g.content.get('act4.castle.bones').beats.start;
+  const herLines = bonesSteps.filter((st) => st.who === 'diffidence');
+  check('the giant\'s wife has a name and a voice of her own',
+    herLines.length === 2 && !!g.dlg.SPEAKERS.diffidence &&
+    g.dlg.SPEAKERS.diffidence.name === 'Mistress Diffidence', herLines.length + ' lines');
+  check('her counsel in the yard is hers, quoted and not narrated',
+    !!herLines[0] && herLines[0].text.indexOf('Take them into the castle-yard to-morrow') === 0);
+  check('and the picklocks are hers too',
+    !!herLines[1] && herLines[1].text.indexOf('I fear that they live in hope') === 0);
+  check('the giant answers her in his own voice',
+    bonesSteps.some((st) => st.who === 'despair' && st.text.indexOf('And sayest thou so, my dear?') === 0));
+  check('and her sentence is no longer spoken by the narrator',
+    byText('act4.castle.bones').indexOf('Then said she, Take them') < 0 &&
+    byText('act4.castle.bones').indexOf('I fear, said she') < 0);
+
   g.flags.reset();
   g.world.load('act1.home', { silent: true, noSave: true });
   if (g.dlg.active) g.dlg.end();

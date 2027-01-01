@@ -118,17 +118,21 @@
     beats: {
       start: [
         { if: { flag: 'caught', then: 'after' } },
+        { plate: 'castle_meadow_caught' },
         { text: 'Now there was, not far from the place where they lay, a castle called Doubting Castle, the owner whereof was Giant Despair; and it was in his grounds they now were sleeping: wherefore he, getting up in the morning early, and walking up and down in his fields, caught Christian and Hopeful asleep in his grounds.', who: 'narrator' },
         { text: 'Then, with a grim and surly voice, he bid them awake; and asked them whence they were, and what they did in his grounds. They told him they were pilgrims, and that they had lost their way.', who: 'narrator' },
         { text: 'You have this night trespassed on me, by trampling in and lying on my grounds, and therefore you must go along with me.', who: 'despair' },
         { text: 'So they were forced to go, because he was stronger than they. They also had but little to say, for they knew themselves in a fault.', who: 'narrator' },
+        { plate: 'castle_dungeon_door' },
         { text: 'The Giant, therefore, drove them before him, and put them into his castle, into a very dark dungeon, nasty and stinking to the spirits of these two men. [Ps. 88:18]', who: 'narrator' },
+        { plate: 'castle_cell' },
         { text: 'Here, then, they lay from Wednesday morning till Saturday night, without one bit of bread, or drop of drink, or light, or any to ask how they did; they were, therefore, here in evil case, and were far from friends and acquaintance. Now in this place Christian had double sorrow, because it was through his unadvised counsel that they were brought into this distress.', who: 'narrator' },
         { set: 'caught' },
         { journal: 'a4.castle' },
         { end: true }
       ],
       after: [
+        { plate: 'castle_meadow_caught' },
         { text: 'The giant stands in his own fields with his hands behind him, and the castle gate is open.', who: 'narrator' },
         { end: true }
       ]

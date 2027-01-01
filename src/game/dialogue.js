@@ -71,6 +71,10 @@
     // as well as standing on the bypath, so his cell width travels with the entry
     // rather than with a live actor.
     despair: { name: 'Giant Despair', sprite: 'despair', cellW: 48 },
+    // The giant's wife, who is the counsel and not the hand: she says the worst
+    // of it from her bed upstairs, so she has no sheet and the book stands in her
+    // frame, the way it does for the dreamer's own voice.
+    diffidence: { name: 'Mistress Diffidence', sprite: null },
     // The Delectable Mountains: four shepherds who own the flocks, and the lad out
     // of the country of Conceit who will not come in at the gate.
     knowledge: { name: 'Knowledge', sprite: 'shepherd' },
