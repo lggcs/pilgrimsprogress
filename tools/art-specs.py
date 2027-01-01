@@ -1787,6 +1787,41 @@ figure('ape',
 
 # ---------------------------------------------------------------------------
 
+# The stripes the giant's cudgel leaves. Bunyan gives the pair three days of
+# wounds -- "alive was all", "very sore with the stripes" -- and the castle reads
+# them on the body: the same two figures with the breast of the tunic opened and
+# the blood under it. A wounded sheet is derived, never drawn twice, so a change
+# to the tunic or the belt reaches it too.
+def _wounded(src_name, out_name):
+    src = FIGURES[src_name]
+    fig = {'legend': dict(src['legend']), 'cells': {}}
+    fig['legend'].setdefault('r', '#a3262b')
+    fig['legend'].setdefault('q', '#7a2a2a')
+    for ci, (key, rows) in enumerate(src['cells'].items()):
+        body = [list(r) for r in rows]
+        # Three cuts across the breast and a torn hem, placed by cell so the
+        # walking frames carry the same wounds as the standing one.
+        for i, y in enumerate((16, 18, 20)):
+            if y >= len(body):
+                continue
+            x0 = 8 + ((ci * 3 + i * 4) % 7)
+            for j in range(4):
+                x = x0 + j - 1
+                if 0 <= x < len(body[y]) and body[y][x] not in '.k':
+                    body[y][x] = 'r' if j % 2 == 0 else 'q'
+        for y in (22, 23):
+            if y >= len(body):
+                continue
+            for x in range(6, 17, 2):
+                if body[y][x] not in '.k' and (x + y + ci) % 3 == 0:
+                    body[y][x] = 'k'
+        fig['cells'][key] = [''.join(r) for r in body]
+    FIGURES[out_name] = fig
+
+
+_wounded('christian_armoured', 'christian_wounded')
+_wounded('hopeful', 'hopeful_wounded')
+
 ORDER = ['front-stand', 'front-step', 'front-face', 'front-step2',
          'back-stand', 'back-step', 'back-face', 'back-step2',
          'side-stand', 'side-step', 'side-face', 'side-step2']

@@ -1397,6 +1397,79 @@ def knife():
     return {'cellw': 10, 'h': 18, 'frames': [build(4), build(6), build(0)]}
 
 
+def halter():
+    """The rope the giant leaves with them: 16x16, one frame, drawn the way the
+    knife is drawn -- upright, because the game stands these things on a tile and
+    the object has to read as itself.
+
+    A noose: the standing part, the knot, and the loop open below it, because the
+    whole of the offer is the size of that loop. Straw rather than iron, so it is
+    the lightest thing in a stone vault and the eye finds it in the dark; two
+    pixels of rope with the near edge shaded, so it still reads as rope and not as
+    a ring at phone scale."""
+    def loop(g, cx, cy, rx, ry):
+        for y in range(16):
+            for x in range(16):
+                v = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+                if 0.3 < v <= 1.0:
+                    # Light from the upper left, which is where the lamp is in
+                    # every plate this rope is drawn into.
+                    if (x - cx) + (y - cy) * 1.7 < -0.6:
+                        px(g, x, y, 'n')
+                    elif (y - cy) > ry * 0.35:
+                        px(g, x, y, 'e')
+                    else:
+                        px(g, x, y, 'c')
+
+    g = canvas(16, 16)
+    for y in range(0, 5):        # the standing part, held up out of frame
+        px(g, 7, y, 'n')
+        px(g, 8, y, 'c')
+    rect(g, 5, 5, 9, 7, 'c')     # the knot, clumped where the rope turns back
+    rect(g, 5, 5, 7, 5, 'n')
+    px(g, 7, 6, 'e')
+    px(g, 5, 7, 'e')
+    px(g, 9, 7, 'e')
+    loop(g, 7, 11, 4.2, 3.2)     # and the noose, open
+    return {'cellw': 16, 'h': 16, 'frames': [rows_of(g)]}
+
+
+def vial():
+    """The phial that came with the knife: 16x16, one frame, standing on the
+    floor. Deep red under glass, corked, as wide as a thumb.
+
+    Glass is the one transparent thing in the vault, so the body is drawn as its
+    outline with the draught inside it: a lit wall down the left, a deep wall down
+    the right and under the base, and one line of red catching the light where the
+    level sits. The cork is straw and clay like everything else the giant owns."""
+    g = canvas(16, 16)
+    spans = {3: (7, 8), 4: (7, 8), 5: (7, 8),
+             6: (6, 9), 7: (5, 10),
+             13: (5, 10), 14: (6, 9)}
+    for y in range(8, 13):
+        spans[y] = (4, 11)                   # the belly
+    for y, (x0, x1) in spans.items():
+        for x in range(x0, x1 + 1):
+            g[y][x] = 'm'
+    for y, (x0, x1) in spans.items():
+        px(g, x0, y, 'U' if y < 11 else 'V')  # lit wall left, deep wall under
+        px(g, x1, y, 'V')
+    for y in range(8, 11):
+        px(g, 5, y, 'r')                     # the level, catching the light
+    px(g, 6, 9, 'r')
+    px(g, 7, 9, 'r')
+    px(g, 8, 9, 'r')
+    px(g, 9, 9, 'r')
+    # The cork, seated in the neck with its rim standing proud of it.
+    rect(g, 6, 1, 9, 2, 'c')
+    rect(g, 6, 1, 9, 1, 'n')
+    px(g, 6, 2, 'e')
+    px(g, 9, 2, 'e')
+    px(g, 7, 0, 'n')
+    px(g, 8, 0, 'c')
+    return {'cellw': 16, 'h': 16, 'frames': [rows_of(g)]}
+
+
 def sword():
     """A townsman's arming sword, 18x20, three frames: at rest by his side, lifted
     high, and thrust out level to the right. Steel is pewter two-tone with brass
@@ -2008,6 +2081,8 @@ CREATURES = {
     'scourge': scourge(),
     'cudgel': cudgel(),
     'knife': knife(),
+    'halter': halter(),
+    'vial': vial(),
     'sword': sword(),
     'stone': stone(),
     'stone_hit': stone_hit(),

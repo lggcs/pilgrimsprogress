@@ -94,6 +94,11 @@
     choice: null,
     speaker: null,
     stage: false,
+    // The picture behind a stage page, and how long it has been on screen: a
+    // plate is a frame of the scene, not a decoration, so it changes when the
+    // beat does and its own clock starts again from the cut.
+    plate: null,
+    plateT: 0,
     wait: 0,
     // A body the scene is waiting to arrive: the other man in the irons has to
     // reach his hole in the plank before the lid can come down on two pairs of
@@ -118,6 +123,8 @@
       this.typed = 0;
       this.wait = 0;
       this.awaitId = null;
+      this.plate = null;
+      this.plateT = 0;
       if (scene.onEnter) this.queue.push.apply(this.queue, scene.onEnter);
       this.queue.push({ goto: beatId || scene.entry });
       this.beatId = beatId || scene.entry;
@@ -187,6 +194,14 @@
       if (step.choice) { this._choice(step.choice); return; }
       if (step.music) { PG.audio.music(step.music, step.part); return; }
       if (step.sfx) { PG.audio.sfx(step.sfx); return; }
+      // The picture the page is read against. A plate names its own frame in the
+      // assets, and `null` takes it away again, so a scene can be a cut-scene for
+      // three beats and plain text for the fourth.
+      if (step.plate !== undefined) {
+        this.plate = step.plate;
+        this.plateT = 0;
+        return;
+      }
       // The world can be changed from inside a sentence: a fire kindled, a prop
       // hidden, a man walked off the road, the dreamer led by the arm somewhere he
       // did not choose to go. `lead` and not `take`, because `take` above is the
@@ -223,8 +238,11 @@
       // reader; the long argument scenes declare `mode: 'stage'` instead.
       const stage = !!step.stage || this.scene.mode === 'stage';
       const sc = PG.state.settings.text === 2 ? 2 : 1;
-      const maxChars = Math.floor((stage ? 68 : 58) / sc);
-      const maxLines = stage ? 8 : 3;
+      // A plate costs the page its bottom third, so the words page at the width
+      // and height that third actually holds; the old stage size would run the
+      // last two lines off the scrim and into the picture.
+      const maxChars = Math.floor((this.plate ? 58 : (stage ? 68 : 58)) / sc);
+      const maxLines = this.plate ? 5 : (stage ? 8 : 3);
       const pages = PG.text.page(step.text, maxChars, maxLines);
       this.stage = stage;
       this.speaker = { id: who, name: sp.name, sprite: sp.sprite };
@@ -289,6 +307,10 @@
 
     update(dt) {
       if (!this.active) return;
+      // The plate keeps its own clock whatever the scene is waiting on: a walk,
+      // a pause and a page are all time the picture is on screen, and a second
+      // frame that only advanced between sentences would judder.
+      if (this.plate) this.plateT += dt;
       if (this.wait > 0) {
         this.wait -= dt;
         // A wait that has run out is over, however far the frame clock overshot:
@@ -327,6 +349,8 @@
       this.choice = null;
       this.queue = [];
       this.awaitId = null;
+      this.plate = null;
+      this.plateT = 0;
       this.done = true;
       const f = this.onFinish;
       this.onFinish = null;

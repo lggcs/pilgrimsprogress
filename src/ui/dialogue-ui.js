@@ -94,9 +94,48 @@
     },
 
     _stage(ctx, d) {
+      const img = d.plate ? PG.assets.img(d.plate) : null;
+      if (!img) { this._stagePanel(ctx, d); return; }
+
+      // A plate is 240x135, drawn at 2x: the whole frame, at the castle's own
+      // pixel size. A two-frame plate is a strip, one cell per frame, and the
+      // cell width is the plate's, not the image's.
+      const FW = 240, FH = 135;
+      const frames = Math.max(1, Math.round(img.width / FW));
+      const calm = PG.state.settings.reduceMotion;
+      const frame = (calm || frames < 2) ? 0 : Math.floor(d.plateT / 0.9) % frames;
+      ctx.drawImage(img, frame * FW, 0, FW, Math.min(FH, img.height), 0, 0, PG.W, PG.H);
+
+      // The cut: a plate arrives out of black rather than appearing under the
+      // reader's eye, which is the whole difference between a page and a shot.
+      if (!calm && d.plateT < 0.16) {
+        PG.render.rect(0, 0, PG.W, PG.H,
+          'rgba(13,11,15,' + (1 - d.plateT / 0.16).toFixed(3) + ')');
+      }
+
+      // The scrim: eight bands, not a gradient, so the bottom third is dark
+      // enough for parchment and still reads as pixels.
+      const TOP = PG.H - 96;
+      for (let i = 0; i < 8; i++) {
+        PG.render.rect(0, TOP + i * 12, PG.W, 12,
+          'rgba(13,11,15,' + (0.32 + i * 0.088).toFixed(3) + ')');
+      }
+
+      const sc = d.page && d.page.sc ? d.page.sc : 1;
+      this._name(ctx, 18, TOP + 8);
+      const lines = PG.text.wrap(d.visibleText(), Math.floor(58 / sc));
+      PG.text.drawLines(ctx, lines, 18, TOP + 22, C.parchment, sc, 11 * sc);
+      if (!d.isTyping() && !d.choice) {
+        const t = Math.floor(PG.loop.time * 2) % 2;
+        PG.text.draw(ctx, '>', PG.W - 20, PG.H - 14 - t, C.gold, 1);
+      }
+    },
+
+    // A stage scene with no plate: the page as it was before the pictures, for
+    // the scenes that are only speech and do not want a frame built for them.
+    _stagePanel(ctx, d) {
       PG.render.clear('rgba(13,11,15,0.92)');
       PG.render.panel(8, 8, PG.W - 16, PG.H - 16, '#171a26', C.earth);
-      const sp = d.speakerInfo();
       const sc = d.page && d.page.sc ? d.page.sc : 1;
       this._name(ctx, 24, 22);
       const lines = PG.text.wrap(d.visibleText(), Math.floor(68 / sc));

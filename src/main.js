@@ -30,14 +30,24 @@
       PG.assets.add('tiles_castle', 'assets/tiles_castle.png');
       PG.assets.add('items', 'assets/sprites/items.png');
       ['christian_burden', 'christian', 'christian_raiment', 'christian_armoured', 'christian_drawn',
-        'christian_champion', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'lotwife', 'child',
+        'christian_wounded', 'christian_champion', 'obstinate', 'pliable', 'help', 'wiseman', 'evangelist', 'goodwill', 'wife', 'lotwife', 'child',
         'street_woman', 'street_man', 'vain', 'juggler', 'fool', 'ape', 'shining', 'dog', 'cat', 'chicken', 'sheep', 'carriage', 'candle', 'burden',
-        'handcart', 'bale', 'stall', 'hoop', 'bucket', 'apollyon', 'dragon', 'faithful', 'hopeful', 'talkative', 'hategood', 'shepherd',
+        'handcart', 'bale', 'stall', 'hoop', 'bucket', 'apollyon', 'dragon', 'faithful', 'hopeful', 'hopeful_wounded', 'talkative', 'hategood', 'shepherd',
         'cage', 'stocks', 'chain', 'stake', 'stake_fire', 'despair', 'doubting_castle',
-        'scourge', 'cudgel', 'knife', 'sword', 'stone', 'stone_hit',
+        'scourge', 'cudgel', 'knife', 'halter', 'vial', 'sword', 'stone', 'stone_hit',
         'returner_1', 'returner_2', 'hobgoblin', 'satyr', 'pit_dragon', 'imp', 'pit_fire',
         'quag_bubbles']
         .forEach((n) => PG.assets.add(n, 'assets/sprites/' + n + '.png'));
+
+      // The castle's cut-scene plates: 240x135 pictures drawn at the castle's own
+      // 2x, one per beat of the Doubting Castle episode. A stage page names one by
+      // its file stem -- the same name the spec and the file carry -- and the page
+      // is read over it.
+      ['dungeon_door', 'cell', 'wife_bed', 'cudgel', 'beaten_floor', 'counsel_giant',
+        'knife_light', 'hopeful_dark', 'giant_rage', 'swoon', 'bones_yard', 'beaten_back',
+        'bed_talk', 'prayer', 'dawn_slot', 'key_bosom', 'key_lock', 'outward_door',
+        'undercroft', 'meadow_caught', 'gate_creak', 'pillar']
+        .forEach((n) => PG.assets.add('castle_' + n, 'assets/plates/castle_' + n + '.png'));
 
       PG.assets.loadAll().then((ok) => {
         PG.text.init(PG.assets.img('font'));
